@@ -23,10 +23,15 @@ const CATEGORY_OPTIONS = [
   { value: "G_EMPLOYEE_RELATION", label: "Family Relationship" },
   { value: "G_EMPLOYEE_NATIONALITY", label: "Nationality" },
   { value: "G_EMPLOYEE_MARITAL_STATUS", label: "Marital Status" },
+  { value: "G_EMPLOYEE_BANK_ACCOUNT_TYPE", label: "Bank Account Type" },
+  { value: "G_EMPLOYEE_DOCUMENT_CATEGORY", label: "Document Category" },
+  { value: "G_EMPLOYEE_LEAVING_REASON", label: "Leaving Reason" },
 ];
 
 export default function ListOfValuesPage() {
-  const [selectedCategory, setSelectedCategory] = useState("G_EMPLOYEE_BLOODGROUP");
+  const [selectedCategory, setSelectedCategory] = useState(
+    "G_EMPLOYEE_BLOODGROUP",
+  );
   const [searchTerm, setSearchTerm] = useState("");
   const [showAddModal, setShowAddModal] = useState(false);
   const [newCode, setNewCode] = useState("");
@@ -37,17 +42,31 @@ export default function ListOfValuesPage() {
   const [errorMessage, setErrorMessage] = useState("");
 
   let itemsData: any = undefined;
-  try { itemsData = useQuery(api.systemSettings.getListOfValues, { category: selectedCategory }); } catch (e) { itemsData = undefined; }
+  try {
+    itemsData = useQuery(api.systemSettings.getListOfValues, {
+      category: selectedCategory,
+    });
+  } catch (e) {
+    itemsData = undefined;
+  }
   const items: any[] = itemsData || [];
   let saveLov: any = null;
-  try { saveLov = useMutation(api.systemSettings.saveListOfValue); } catch (e) { saveLov = null; }
+  try {
+    saveLov = useMutation(api.systemSettings.saveListOfValue);
+  } catch (e) {
+    saveLov = null;
+  }
   let deleteLov: any = null;
-  try { deleteLov = useMutation(api.systemSettings.deleteListOfValue); } catch (e) { deleteLov = null; }
+  try {
+    deleteLov = useMutation(api.systemSettings.deleteListOfValue);
+  } catch (e) {
+    deleteLov = null;
+  }
 
   const filteredItems = items.filter(
     (i) =>
       i.code.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      i.description.toLowerCase().includes(searchTerm.toLowerCase())
+      i.description.toLowerCase().includes(searchTerm.toLowerCase()),
   );
 
   const handleCreate = async (e: React.FormEvent) => {
@@ -100,11 +119,17 @@ export default function ListOfValuesPage() {
     <div className="space-y-6">
       {/* Breadcrumb matching greytHR */}
       <div className="flex items-center gap-1.5 text-xs text-slate-500 font-medium">
-        <Link href="/admin/system-settings/general/company-info" className="hover:text-blue-600">
+        <Link
+          href="/admin/system-settings/general/company-info"
+          className="hover:text-blue-600"
+        >
           Settings
         </Link>
         <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
-        <Link href="/admin/system-settings/general/company-info" className="hover:text-blue-600">
+        <Link
+          href="/admin/system-settings/general/company-info"
+          className="hover:text-blue-600"
+        >
           General
         </Link>
         <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
@@ -119,7 +144,10 @@ export default function ListOfValuesPage() {
             List of Values Setup
           </p>
           <p className="text-slate-600 leading-relaxed">
-            The List of Values page enables you to configure standard system lookup lists (such as Blood Groups, Leaving Feedback, and PF Schemes). Values defined here appear across all employee forms and reports.
+            The List of Values page enables you to configure standard system
+            lookup lists (such as Blood Groups, Leaving Feedback, and PF
+            Schemes). Values defined here appear across all employee forms and
+            reports.
           </p>
         </div>
       </div>
@@ -130,11 +158,13 @@ export default function ListOfValuesPage() {
         <div className="p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-4 bg-slate-50/50">
           <div className="flex flex-wrap items-center gap-4">
             <div className="flex items-center gap-2">
-              <label className="text-xs font-bold text-slate-700">Category:</label>
+              <label className="text-xs font-bold text-slate-700">
+                Category:
+              </label>
               <select
                 value={selectedCategory}
                 onChange={(e) => setSelectedCategory(e.target.value)}
-                className="h-9 px-3 text-xs font-semibold rounded-lg border border-slate-300 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm"
+                className="h-9 px-3 py-1 text-xs font-semibold rounded-lg border border-slate-300 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm"
               >
                 {CATEGORY_OPTIONS.map((c) => (
                   <option key={c.value} value={c.value}>
@@ -182,17 +212,32 @@ export default function ListOfValuesPage() {
             <tbody className="divide-y divide-slate-100">
               {filteredItems.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-10 text-center text-slate-400 font-medium">
-                    No values configured for this category yet. Click &quot;Add New Value&quot; to create one.
+                  <td
+                    colSpan={6}
+                    className="py-10 text-center text-slate-400 font-medium"
+                  >
+                    No values configured for this category yet. Click &quot;Add
+                    New Value&quot; to create one.
                   </td>
                 </tr>
               ) : (
                 filteredItems.map((item, idx) => (
-                  <tr key={item._id || item.code} className="hover:bg-slate-50/75 transition">
-                    <td className="py-3 px-5 text-slate-500 font-semibold">{idx + 1}</td>
-                    <td className="py-3 px-5 font-bold text-slate-900">{item.code}</td>
-                    <td className="py-3 px-5 text-slate-700 font-medium">{item.description}</td>
-                    <td className="py-3 px-5 text-slate-600">{item.sortOrder || idx + 1}</td>
+                  <tr
+                    key={item._id || item.code}
+                    className="hover:bg-slate-50/75 transition"
+                  >
+                    <td className="py-3 px-5 text-slate-500 font-semibold">
+                      {idx + 1}
+                    </td>
+                    <td className="py-3 px-5 font-bold text-slate-900">
+                      {item.code}
+                    </td>
+                    <td className="py-3 px-5 text-slate-700 font-medium">
+                      {item.description}
+                    </td>
+                    <td className="py-3 px-5 text-slate-600">
+                      {item.sortOrder || idx + 1}
+                    </td>
                     <td className="py-3 px-5">
                       <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
                         Active
@@ -200,7 +245,9 @@ export default function ListOfValuesPage() {
                     </td>
                     <td className="py-3 px-5 text-right">
                       {item.isSystem ? (
-                        <span className="text-[10px] text-slate-400 font-semibold italic">System</span>
+                        <span className="text-[10px] text-slate-400 font-semibold italic">
+                          System
+                        </span>
                       ) : (
                         <button
                           type="button"
@@ -234,9 +281,17 @@ export default function ListOfValuesPage() {
       {showAddModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4">
           <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95 duration-150">
-            <h3 className="text-sm font-black text-slate-900 mb-1">Add List of Value Item</h3>
+            <h3 className="text-sm font-black text-slate-900 mb-1">
+              Add List of Value Item
+            </h3>
             <p className="text-xs text-slate-500 mb-4">
-              Adding to category: <span className="font-bold text-blue-600">{CATEGORY_OPTIONS.find(c => c.value === selectedCategory)?.label}</span>
+              Adding to category:{" "}
+              <span className="font-bold text-blue-600">
+                {
+                  CATEGORY_OPTIONS.find((c) => c.value === selectedCategory)
+                    ?.label
+                }
+              </span>
             </p>
 
             {errorMessage && (
@@ -298,7 +353,9 @@ export default function ListOfValuesPage() {
                   disabled={isSaving}
                   className="flex items-center gap-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg shadow-sm transition disabled:opacity-50"
                 >
-                  {isSaving ? <RefreshCw className="h-3.5 w-3.5 animate-spin" /> : null}
+                  {isSaving ? (
+                    <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+                  ) : null}
                   <span>Save Value</span>
                 </button>
               </div>

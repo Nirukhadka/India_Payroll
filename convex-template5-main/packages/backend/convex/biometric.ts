@@ -39,7 +39,7 @@ export async function decryptSecret(ciphertextHex: string, ivHex: string): Promi
   const key = await getMasterAesKey();
   const cipherBuf = hexToBuf(ciphertextHex);
   const iv = hexToBuf(ivHex);
-  const decryptedBuf = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, cipherBuf);
+  const decryptedBuf = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: iv as BufferSource }, key, cipherBuf as BufferSource);
   return new TextDecoder().decode(decryptedBuf);
 }
 

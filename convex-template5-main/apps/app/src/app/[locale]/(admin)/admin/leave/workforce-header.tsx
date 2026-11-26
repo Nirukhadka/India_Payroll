@@ -59,8 +59,8 @@ export function WorkforceHeader({
       <AdminTopbar />
 
       {/* Workforce Management Secondary Header */}
-      <div className="flex h-12 items-center justify-between px-6 border-t border-slate-100 bg-white">
-        <div className="flex items-center space-x-6">
+      <div className="flex h-12 items-center justify-between px-3 sm:px-6 border-t border-slate-100 bg-white overflow-x-auto">
+        <div className="flex items-center space-x-2 sm:space-x-6 shrink-0">
           <Link
             href="/admin/leave/overview"
             className={`flex items-center gap-2 text-sm font-semibold transition-colors ${
@@ -145,7 +145,7 @@ export function WorkforceHeader({
         </div>
 
         {/* Right Controls */}
-        <div className="flex items-center gap-3">
+        <div className="hidden sm:flex items-center gap-3">
           <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded px-2.5 py-1 text-xs">
             <span className="text-slate-500 font-medium">Payroll Month:</span>
             <select

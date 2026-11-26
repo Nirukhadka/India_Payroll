@@ -37,10 +37,17 @@ export const ResendOTP = Email({
           text: `Your sign-in code is ${token}`,
         }),
       });
-      if (!res.ok) {
-        const errorText = await res.text();
-        throw new Error(`Resend API error: ${errorText}`);
+      if (res.ok) return;
+      const errorText = await res.text();
+      if (process.env.SMTP_HOST) {
+        await ctx?.runAction(internal.email.sendEmail, {
+          to: email,
+          subject: "Your sign-in code",
+          text: `Your sign-in code is ${token}`,
+        });
+        return;
       }
+      throw new Error(`Resend API error: ${errorText}`);
     } else {
       await ctx?.runAction(internal.email.sendEmail, {
         to: email,

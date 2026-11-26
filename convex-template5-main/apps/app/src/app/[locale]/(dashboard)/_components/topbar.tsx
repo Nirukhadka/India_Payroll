@@ -26,25 +26,39 @@ const TITLES: Record<string, string> = {
   "/": "Home",
   "/engage": "Engage",
   "/worklife": "My Worklife",
-  "/todo": "To Do",
-  "/salary": "Salary",
+  "/worklife/kudos": "Kudos",
+  "/worklife/feedback": "Feedback",
+  "/todo": "Review",
+  "/todo/review": "Review",
+  "/salary": "Payslips",
+  "/salary/payslip": "Payslips",
+  "/salary/ytd-reports": "YTD Reports",
+  "/salary/it-statement": "IT Statement",
+  "/salary/it-declaration": "IT Declaration",
+  "/salary/loans-and-advances": "Loans and Advances",
+  "/salary/reimbursement": "Reimbursement",
+  "/salary/proof-of-investment": "Proof Of Investment",
+  "/salary/salary-revision": "Salary Revision",
+  "/salary/final-settlement": "Final Settlement",
   "/leave": "Leave Apply",
   "/leave/apply": "Leave Apply",
   "/leave/balances": "Leave Balances",
+  "/leave/leave-balance": "Leave Balances",
   "/leave/calendar": "Leave Calendar",
+  "/leave/leave-calendar": "Leave Calendar",
   "/leave/holiday-calendar": "Holiday Calendar",
   "/documents": "Document Center",
   "/people": "People",
   "/helpdesk": "Helpdesk",
   "/delegates": "Workflow Delegates",
-  "/my-portal": "My Info",
+  "/my-portal": "Employee Information",
   "/employees": "Employees",
   "/salaries": "Salaries",
   "/payroll": "Payroll",
   "/attendance": "Attendance",
   "/compliance": "Compliance",
   "/reports": "Reports",
-  "/settings": "Settings",
+  "/settings": "Account Settings",
 };
 
 // Exact greytHR 9-dot SVG
@@ -69,7 +83,8 @@ export function GreytHRNineDotIcon({
 
 export function Topbar() {
   const pathname = usePathname();
-  const title = TITLES[pathname] ?? "Home";
+  const normalizedPath = pathname.replace(/^\/(en|es|fr)(?=\/|$)/, "") || "/";
+  const title = TITLES[normalizedPath] ?? "Home";
   const [quickLinksOpen, setQuickLinksOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [launcherOpen, setLauncherOpen] = useState(false);
@@ -265,7 +280,8 @@ export function Topbar() {
       <div className="flex items-center gap-4 sm:gap-6">
         {/* Quick Links Menu */}
         <div className="relative">
-          <button type="button"
+          <button
+            type="button"
             onClick={() => setQuickLinksOpen(!quickLinksOpen)}
             className="flex items-center gap-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-white transition"
           >
@@ -314,7 +330,8 @@ export function Topbar() {
         <NotificationsBell />
 
         {/* Power / Logout Control */}
-        <button type="button"
+        <button
+          type="button"
           onClick={handleLogout}
           title="Sign out"
           className="text-slate-500 hover:text-red-600 dark:text-zinc-400 dark:hover:text-red-400 transition"

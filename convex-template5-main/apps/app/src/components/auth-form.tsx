@@ -1,7 +1,9 @@
 "use client";
 
+import { determinePostLoginRedirect } from "@/lib/auth-redirect";
 import { useAuthActions } from "@convex-dev/auth/react";
 import { Button } from "@v1/ui/button";
+import { useConvex } from "convex/react";
 import { useState } from "react";
 
 type Mode = "signIn" | "signUp" | "verify" | "forgot" | "reset";
@@ -27,18 +29,19 @@ function Shell({
 }) {
   return (
     <form
-      action="#"
       className="flex w-72 flex-col gap-3"
       onSubmit={(e) => {
         e.preventDefault();
+        e.stopPropagation();
         onSubmit(e);
       }}
     >
       {children}
       <Button
-        type="submit"
+        type="button"
         onClick={(e) => {
           e.preventDefault();
+          e.stopPropagation();
           onSubmit(e);
         }}
         disabled={pending}
@@ -64,6 +67,7 @@ const Switch = ({ label, onClick }: { label: string; onClick: () => void }) => (
 
 export function AuthForm() {
   const { signIn } = useAuthActions();
+  const convex = useConvex();
   const [mode, setMode] = useState<Mode>("signIn");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -102,7 +106,12 @@ export function AuthForm() {
 
   const submitSignIn = go(async () => {
     await signIn("password", { email, password, flow: "signIn" });
-    window.location.href = "/";
+    try {
+      const destination = await determinePostLoginRedirect(convex);
+      window.location.replace(destination);
+    } catch {
+      window.location.replace("/");
+    }
   });
   const submitSignUp = go(async () => {
     await signIn("password", { email, password, flow: "signUp" });
@@ -113,7 +122,8 @@ export function AuthForm() {
   });
   const submitVerify = go(async () => {
     await signIn("password", { email, code, flow: "email-verification" });
-    window.location.href = "/";
+    const destination = await determinePostLoginRedirect(convex);
+    window.location.href = destination;
   });
   const submitForgot = go(async () => {
     await signIn("password", { email, flow: "reset" });

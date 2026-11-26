@@ -36,7 +36,7 @@ const ALLOWED_EXTENSIONS = [
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
 
 export default function HelpdeskPage() {
-  const { current: workspaceId, workspaces } = useWorkspace();
+  const { current: workspaceId, workspaces, isLoading } = useWorkspace();
   const scoped = workspaceId ? { workspaceId } : "skip";
 
   const me = useQuery(api.employees.getMyProfile, scoped);
@@ -361,6 +361,14 @@ export default function HelpdeskPage() {
       setIsSubmitting(false);
     }
   };
+
+  if (isLoading) {
+    return (
+      <div className="flex h-64 w-full items-center justify-center text-primary/40">
+        <Loader2 className="h-6 w-6 animate-spin" />
+      </div>
+    );
+  }
 
   if (!workspaceId) {
     return <div className="p-8 text-muted-foreground">Select a workspace.</div>;

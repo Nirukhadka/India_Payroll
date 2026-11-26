@@ -30,8 +30,8 @@ async function run() {
   await new Promise(r => ws.on('open', r));
 
   const accounts = [
-    { email: 'admin@indiapaypayroll.com', pass: 'AdminTest@2026!' },
-    { email: 'owner@indiapaypayroll.com', pass: 'OwnerTest@2026!' }
+    { email: 'admin@indiapaypayroll.com', pass: (process.env.DEMO_ADMIN_PASSWORD || '') },
+    { email: 'owner@indiapaypayroll.com', pass: (process.env.DEMO_OWNER_PASSWORD || '') }
   ];
 
   for (const acc of accounts) {

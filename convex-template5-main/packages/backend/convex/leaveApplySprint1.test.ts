@@ -13,6 +13,10 @@ const modules: Record<string, () => Promise<any>> =
         "./leaves.ts": () => import("./leaves"),
         "./orgs.ts": () => import("./orgs"),
         "./schema.ts": () => import("./schema"),
+        "./auditLog.ts": () => import("./auditLog"),
+        "./audit.ts": () => import("./audit"),
+        "./_generated/api.js": () => import("./_generated/api.js"),
+        "./_generated/server.js": () => import("./_generated/server.js"),
       };
 
 describe("Leave Apply Sprint 1 - Comprehensive Functional, Validation & Security Suite", () => {

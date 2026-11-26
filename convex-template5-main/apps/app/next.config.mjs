@@ -8,6 +8,26 @@ const nextConfig = {
   experimental: {
     instrumentationHook: true,
   },
+  async rewrites() {
+    return [
+      {
+        source: "/salary/payslips",
+        destination: "/salary",
+      },
+      {
+        source: "/:locale/salary/payslips",
+        destination: "/:locale/salary",
+      },
+      {
+        source: "/salary/revisions",
+        destination: "/salary/salary-revision",
+      },
+      {
+        source: "/:locale/salary/revisions",
+        destination: "/:locale/salary/salary-revision",
+      },
+    ];
+  },
   async headers() {
     return [
       {

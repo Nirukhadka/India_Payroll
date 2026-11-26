@@ -2,6 +2,7 @@ import { WorkspaceProvider } from "@/lib/workspace-provider";
 import { convexAuthNextjsToken } from "@convex-dev/auth/nextjs/server";
 import { api } from "@v1/backend/convex/_generated/api";
 import { fetchQuery } from "convex/nextjs";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { Toaster } from "sonner";
 import { CommandPalette } from "./_components/command-palette";
@@ -12,8 +13,9 @@ export default async function Layout({
   children,
 }: { children: React.ReactNode }) {
   let user = null;
+  let token: string | undefined = undefined;
   try {
-    const token = await convexAuthNextjsToken();
+    token = await convexAuthNextjsToken();
     if (!token) {
       return redirect("/login");
     }
@@ -37,6 +39,54 @@ export default async function Layout({
   if (!user.username) {
     return redirect("/onboarding");
   }
+
+  // Server-side check for valid workspace membership
+  try {
+    interface WorkspaceMembership {
+      _id: string;
+      name: string;
+      role: string;
+      status?: "active" | "suspended" | "pending";
+    }
+
+    const workspaces = (await fetchQuery(
+      api.orgs.myWorkspaces,
+      {},
+      { token },
+    )) as WorkspaceMembership[];
+
+    if (!workspaces || workspaces.length === 0) {
+      console.log("[DashboardLayout] User has no workspaces.");
+      return redirect("/onboarding");
+    }
+
+    const cookieStore = await cookies();
+    const activeWsCookie =
+      cookieStore.get("ws")?.value ||
+      cookieStore.get("indiapay_active_ws")?.value;
+
+    let activeWorkspace = workspaces.find((w) => w._id === activeWsCookie);
+    if (!activeWorkspace) {
+      activeWorkspace = workspaces[0];
+    }
+
+    if (!activeWorkspace || activeWorkspace.status === "suspended") {
+      console.log("[DashboardLayout] Active workspace is invalid or suspended.");
+      return redirect("/login?expired=1");
+    }
+  } catch (error: unknown) {
+    if (
+      error &&
+      typeof error === "object" &&
+      "digest" in error &&
+      typeof (error as { digest: unknown }).digest === "string" &&
+      (error as { digest: string }).digest.startsWith("NEXT_REDIRECT")
+    ) {
+      throw error;
+    }
+    console.error("[DashboardLayout] Workspace check error:", error);
+  }
+
   return (
     <WorkspaceProvider>
       <div className="min-h-screen w-full bg-secondary dark:bg-black md:flex">

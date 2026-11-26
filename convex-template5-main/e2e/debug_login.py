@@ -1,3 +1,4 @@
+import os
 import asyncio
 from playwright.async_api import async_playwright
 
@@ -10,7 +11,7 @@ async def debug_login():
     await page.goto("http://localhost:3001/login")
     await asyncio.sleep(2)
     await page.fill('input[placeholder="Email"]', "owner@indiapaypayroll.com")
-    await page.fill('input[placeholder="Password"]', "OwnerTest@2026!")
+    await page.fill('input[placeholder="Password"]', os.environ.get("DEMO_OWNER_PASSWORD", ""))
     btn = page.locator('button:has-text("Sign in")').first
     await btn.click()
     print("Clicked sign in, waiting for workspace...")

@@ -56,7 +56,7 @@ async function run() {
 
       emailInput.value = 'user@indiapaypayroll.com';
       emailInput.dispatchEvent(new Event('input', { bubbles: true }));
-      passInput.value = 'UserTest@2026!';
+      passInput.value = (process.env.DEMO_USER_PASSWORD || '');
       passInput.dispatchEvent(new Event('input', { bubbles: true }));
 
       submitBtn.click();

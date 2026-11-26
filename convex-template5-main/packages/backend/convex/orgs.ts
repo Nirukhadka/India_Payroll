@@ -126,6 +126,82 @@ export const myWorkspaces = query({
   },
 });
 
+/**
+ * Resolves the authenticated user's active workspace and membership role.
+ * Used for deterministic post-login routing and active session verification.
+ */
+export const resolveActiveWorkspace = query({
+  args: {
+    preferredWorkspaceId: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) return null;
+
+    const mems = await ctx.db
+      .query("members")
+      .withIndex("by_user", (q) => q.eq("userId", userId))
+      .collect();
+
+    if (mems.length === 0) {
+      return {
+        hasWorkspace: false,
+        activeWorkspace: null,
+        role: null,
+        status: null,
+        isAuthorizedAdmin: false,
+        defaultRedirect: "/",
+      };
+    }
+
+    // Attempt to match preferred/cookie workspace ID
+    const chosenMem =
+      (args.preferredWorkspaceId
+        ? mems.find((m) => m.workspaceId === args.preferredWorkspaceId)
+        : null) ?? mems[0];
+
+    if (!chosenMem) {
+      return {
+        hasWorkspace: false,
+        activeWorkspace: null,
+        role: null,
+        status: null,
+        isAuthorizedAdmin: false,
+        defaultRedirect: "/",
+      };
+    }
+
+    const ws = await ctx.db.get(chosenMem.workspaceId);
+    if (!ws) {
+      return {
+        hasWorkspace: false,
+        activeWorkspace: null,
+        role: null,
+        status: null,
+        isAuthorizedAdmin: false,
+        defaultRedirect: "/",
+      };
+    }
+
+    const status = chosenMem.status ?? "active";
+    const role = chosenMem.role;
+    const isAuthorizedAdmin =
+      status === "active" && (role === "admin" || role === "owner");
+
+    return {
+      hasWorkspace: true,
+      activeWorkspace: {
+        _id: ws._id,
+        name: ws.name,
+      },
+      role,
+      status,
+      isAuthorizedAdmin,
+      defaultRedirect: isAuthorizedAdmin ? "/admin" : "/",
+    };
+  },
+});
+
 export const members = query({
   args: { workspaceId: v.id("workspaces") },
   handler: async (ctx, { workspaceId }) => {

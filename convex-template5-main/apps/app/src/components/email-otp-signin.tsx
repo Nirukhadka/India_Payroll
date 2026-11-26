@@ -1,7 +1,9 @@
 "use client";
 
+import { determinePostLoginRedirect } from "@/lib/auth-redirect";
 import { useAuthActions } from "@convex-dev/auth/react";
 import { Button } from "@v1/ui/button";
+import { useConvex } from "convex/react";
 import { useState } from "react";
 
 const inputCls =
@@ -9,6 +11,7 @@ const inputCls =
 
 export function EmailOtpSignin() {
   const { signIn } = useAuthActions();
+  const convex = useConvex();
   const [step, setStep] = useState<"signIn" | { email: string }>("signIn");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -77,8 +80,9 @@ export function EmailOtpSignin() {
         }
         setPending(true);
         void signIn("resend-otp", { email: step.email, code: codeVal })
-          .then(() => {
-            window.location.href = "/";
+          .then(async () => {
+            const destination = await determinePostLoginRedirect(convex);
+            window.location.href = destination;
           })
           .catch((err) => {
             console.error("OTP verification error:", err);

@@ -776,7 +776,9 @@ describe("Employee Banking & Statutory Master Data — Convex Workflow & RBAC Su
     });
 
     // Verify employee is in directory before removal
-    const beforeList = await asAdmin.query(api.employees.list, { workspaceId: ws });
+    const beforeList = await asAdmin.query(api.employees.list, {
+      workspaceId: ws,
+    });
     expect(beforeList.some((e) => e._id === empId)).toBe(true);
 
     // Non-admin cannot remove employee
@@ -794,7 +796,9 @@ describe("Employee Banking & Statutory Master Data — Convex Workflow & RBAC Su
     });
 
     // Verify employee is removed from directory listing
-    const afterList = await asAdmin.query(api.employees.list, { workspaceId: ws });
+    const afterList = await asAdmin.query(api.employees.list, {
+      workspaceId: ws,
+    });
     expect(afterList.some((e) => e._id === empId)).toBe(false);
 
     // Verify database record has safe soft-removal flags and historical data is preserved
@@ -1020,5 +1024,77 @@ describe("Employee Banking & Statutory Master Data — Convex Workflow & RBAC Su
     expect(legacyInList?.employeeIdNumber).toBeUndefined();
     expect(legacyInList?.joiningDate).toBeUndefined();
   });
-});
 
+  test("7. revealSensitiveData: Only Admin/Owner can reveal unmasked sensitive values; regular members are rejected", async () => {
+    const t = convexTest(schema, modules);
+    const now = Date.now();
+    const { wsId, adminId, memberId, empId } = await t.run(
+      async (ctx: MutationCtx) => {
+        const admin = await ctx.db.insert("users", {
+          name: "Admin",
+          email: "admin-reveal@company.com",
+        });
+        const ws = await ctx.db.insert("workspaces", {
+          name: "Reveal Test Workspace",
+          ownerId: admin,
+          createdAt: now,
+        });
+        await ctx.db.insert("members", {
+          userId: admin,
+          workspaceId: ws,
+          role: "admin",
+          createdAt: now,
+        });
+
+        const member = await ctx.db.insert("users", {
+          name: "Employee",
+          email: "emp-reveal@company.com",
+        });
+        await ctx.db.insert("members", {
+          userId: member,
+          workspaceId: ws,
+          role: "member",
+          createdAt: now,
+        });
+
+        const emp = await ctx.db.insert("employees", {
+          workspaceId: ws,
+          firstName: "Vikram",
+          lastName: "Singhania",
+          email: "vikram@company.com",
+          employeeIdNumber: "EMP-9988",
+          status: "active",
+          pan: "ABCDE1234F",
+          uan: "100987654321",
+          bankAccountNumber: "98765432101234",
+          ifscCode: "HDFC0001234",
+          createdAt: now,
+          updatedAt: now,
+        });
+
+        return { wsId: ws, adminId: admin, memberId: member, empId: emp };
+      },
+    );
+
+    // 1. Regular member attempt must be strictly rejected
+    const asMember = t.withIdentity(as(memberId));
+    await expect(
+      asMember.query(api.employees.revealSensitiveData, {
+        workspaceId: wsId,
+        employeeId: empId,
+      }),
+    ).rejects.toThrow();
+
+    // 2. Admin attempt must succeed and return unmasked values
+    const asAdmin = t.withIdentity(as(adminId));
+    const revealed = await asAdmin.query(api.employees.revealSensitiveData, {
+      workspaceId: wsId,
+      employeeId: empId,
+    });
+    expect(revealed).not.toBeNull();
+    expect(revealed.pan).toBe("ABCDE1234F");
+    expect(revealed.uan).toBe("100987654321");
+    expect(revealed.bankAccountNumber).toBe("98765432101234");
+    expect(revealed.ifscCode).toBe("HDFC0001234");
+  });
+});

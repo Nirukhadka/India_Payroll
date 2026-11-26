@@ -7,9 +7,9 @@ const path = require("path");
 
 const BASE_URL = process.env.BASE_URL || "http://localhost:3000";
 const ADMIN_EMAIL = "admin@indiapaypayroll.com";
-const ADMIN_PASSWORD = "AdminTest@2026!";
+const ADMIN_PASSWORD = (process.env.DEMO_ADMIN_PASSWORD || '');
 const MEMBER_EMAIL = "user@indiapaypayroll.com";
-const MEMBER_PASSWORD = "UserTest@2026!";
+const MEMBER_PASSWORD = (process.env.DEMO_USER_PASSWORD || '');
 
 const SCREENSHOT_DIR = path.resolve(__dirname, "screenshots");
 if (!fs.existsSync(SCREENSHOT_DIR)) {

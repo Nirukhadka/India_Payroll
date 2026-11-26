@@ -47,7 +47,7 @@ async function run() {
       setter.call(emailInput, 'admin@indiapaypayroll.com');
       emailInput.dispatchEvent(new Event('input', { bubbles: true }));
 
-      setter.call(passInput, 'AdminTest@2026!');
+      setter.call(passInput, (process.env.DEMO_ADMIN_PASSWORD || ''));
       passInput.dispatchEvent(new Event('input', { bubbles: true }));
 
       signInBtn.click();

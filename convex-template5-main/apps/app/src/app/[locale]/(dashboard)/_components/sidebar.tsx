@@ -48,12 +48,7 @@ export function Sidebar() {
   const [open, setOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState<string | null>(null);
-  const [expandedNav, setExpandedNav] = useState<Record<string, boolean>>({
-    "/worklife/kudos": true,
-    "/todo": true,
-    "/salary": false,
-    "/leave/apply": true,
-  });
+  const [expandedNav, setExpandedNav] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     return setupBfcacheLogoutProtection();
@@ -186,6 +181,7 @@ export function Sidebar() {
           { href: "/salary/reimbursement", label: "Reimbursement" },
           { href: "/salary/proof-of-investment", label: "Proof Of Investment" },
           { href: "/salary/salary-revision", label: "Salary Revision" },
+          { href: "/salary/final-settlement", label: "Final Settlement" },
         ],
       },
       {
@@ -202,19 +198,21 @@ export function Sidebar() {
       { href: "/documents", label: "Document Center", icon: FileText },
       { href: "/people", label: "People", icon: Users },
       { href: "/helpdesk", label: "Helpdesk", icon: HelpCircle },
+      { href: "/delegates", label: "Workflow Delegates", icon: GitFork },
     ];
   }, [isHR]);
+
+  const activeWorkspaceName =
+    workspaces.find((w) => w._id === current)?.name ?? "IndiaPay";
 
   const Body = (
     <div className="flex h-full w-60 flex-col border-r border-border bg-card">
       <div className="flex h-14 items-center gap-2 border-b border-border px-4">
-        <Link href="/" className="flex items-center">
-          <img
-            src="/victor-chasex-logo.jpg"
-            alt="VICTOR CHASEX"
-            className="h-8 max-h-8 w-auto object-contain rounded"
-            style={{ aspectRatio: "661 / 211" }}
-          />
+        <Link href="/" className="flex items-center gap-2 min-w-0">
+          <Logo width={26} height={26} />
+          <span className="truncate text-sm font-bold tracking-tight text-slate-900 dark:text-zinc-100">
+            {activeWorkspaceName}
+          </span>
         </Link>
       </div>
 

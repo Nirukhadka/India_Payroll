@@ -12,6 +12,10 @@ const modules: Record<string, () => Promise<any>> =
         "./reports.ts": () => import("./reports"),
         "./orgs.ts": () => import("./orgs"),
         "./schema.ts": () => import("./schema"),
+        "./auditLog.ts": () => import("./auditLog"),
+        "./audit.ts": () => import("./audit"),
+        "./_generated/api.js": () => import("./_generated/api.js"),
+        "./_generated/server.js": () => import("./_generated/server.js"),
       };
 
 const as = (userId: Id<"users">) => ({

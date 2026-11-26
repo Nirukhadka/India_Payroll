@@ -1,4 +1,6 @@
 "use client";
+import { RoleGuard } from "@/components/role-guard";
+import { useWorkspace } from "@/lib/useWorkspace";
 import { I18nProviderClient, useScopedI18n } from "@/locales/client";
 import { buttonVariants } from "@v1/ui/button";
 import { cn } from "@v1/ui/utils";
@@ -8,8 +10,12 @@ import { usePathname } from "next/navigation";
 const LayoutContainer = ({ children }: { children: React.ReactNode }) => {
   const t = useScopedI18n("settings.sidebar");
   const pathname = usePathname();
-  const isSettingsPath = pathname === "/settings";
-  const isBillingPath = pathname === "/settings/billing";
+  const { workspaces, current } = useWorkspace();
+  const role = workspaces.find((w) => w._id === current)?.role;
+  const isAdminOrOwner = role === "owner" || role === "admin";
+  const normalized = pathname.replace(/^\/(en|es|fr)(?=\/|$)/, "") || "/";
+  const isSettingsPath = normalized === "/settings";
+  const isBillingPath = normalized === "/settings/billing";
   return (
     <div className="flex h-full w-full px-6 py-8">
       <div className="mx-auto flex h-full w-full max-w-screen-xl gap-12">
@@ -29,20 +35,22 @@ const LayoutContainer = ({ children }: { children: React.ReactNode }) => {
               {t("general")}
             </span>
           </Link>
-          <Link
-            href="/settings/billing"
-            className={cn(
-              `${buttonVariants({ variant: "ghost" })} ${isBillingPath && "bg-primary/5"} justify-start rounded-md`,
-            )}
-          >
-            <span
+          {isAdminOrOwner && (
+            <Link
+              href="/settings/billing"
               className={cn(
-                `text-sm text-primary/80 ${isBillingPath && "font-medium text-primary"}`,
+                `${buttonVariants({ variant: "ghost" })} ${isBillingPath && "bg-primary/5"} justify-start rounded-md`,
               )}
             >
-              {t("billing")}
-            </span>
-          </Link>
+              <span
+                className={cn(
+                  `text-sm text-primary/80 ${isBillingPath && "font-medium text-primary"}`,
+                )}
+              >
+                {t("billing")}
+              </span>
+            </Link>
+          )}
         </div>
         {children}
       </div>
@@ -50,14 +58,12 @@ const LayoutContainer = ({ children }: { children: React.ReactNode }) => {
   );
 };
 
-import { RoleGuard } from "@/components/role-guard";
-
 export default function Layout({
   children,
   params,
 }: { children: React.ReactNode; params: { locale: string } }) {
   return (
-    <RoleGuard allowedRoles={["admin"]}>
+    <RoleGuard allowedRoles={["admin", "member"]}>
       <I18nProviderClient locale={params.locale}>
         <LayoutContainer>{children}</LayoutContainer>
       </I18nProviderClient>

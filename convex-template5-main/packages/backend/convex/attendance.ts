@@ -523,6 +523,468 @@ export const assignShift = mutation({
   },
 });
 
+export const listShiftAssignments = query({
+  args: {
+    workspaceId: v.id("workspaces"),
+    month: v.optional(v.string()), // "YYYY-MM"
+  },
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new ConvexError("Not authenticated");
+    await requireMember(ctx, userId, args.workspaceId);
+
+    const assignments = await ctx.db
+      .query("shiftAssignments")
+      .withIndex("by_workspace", (q) => q.eq("workspaceId", args.workspaceId))
+      .collect();
+
+    const shifts = await ctx.db
+      .query("shifts")
+      .withIndex("by_workspace", (q) => q.eq("workspaceId", args.workspaceId))
+      .collect();
+
+    const shiftMap = new Map(shifts.map((s) => [s._id, s]));
+
+    return assignments.map((a) => ({
+      ...a,
+      shift: shiftMap.get(a.shiftId) ?? null,
+    }));
+  },
+});
+
+// Admin Query: List all attendance regularizations with employee details and status filtering
+export const listRegularizationsAdmin = query({
+  args: {
+    workspaceId: v.id("workspaces"),
+    status: v.optional(
+      v.union(
+        v.literal("pending"),
+        v.literal("approved"),
+        v.literal("rejected"),
+        v.literal("cancelled"),
+      ),
+    ),
+  },
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new ConvexError("Not authenticated");
+    await requireRole(ctx, userId, args.workspaceId, ["admin"]);
+
+    let regularizations = await ctx.db
+      .query("attendanceRegularizations")
+      .withIndex("by_workspace", (q) => q.eq("workspaceId", args.workspaceId))
+      .order("desc")
+      .collect();
+
+    if (args.status) {
+      regularizations = regularizations.filter((r) => r.status === args.status);
+    }
+
+    const employees = await ctx.db
+      .query("employees")
+      .withIndex("by_workspace", (q) => q.eq("workspaceId", args.workspaceId))
+      .collect();
+
+    const empMap = new Map(employees.map((e) => [e._id, e]));
+
+    return regularizations.map((r) => {
+      const emp = empMap.get(r.employeeId);
+      return {
+        ...r,
+        employeeName: emp ? `${emp.firstName} ${emp.lastName}`.trim() : "Unknown Employee",
+        employeeCode: emp?.employeeIdNumber ?? r.employeeId.slice(-6).toUpperCase(),
+        department: emp?.department ?? "General",
+        designation: emp?.designation ?? "Associate",
+      };
+    });
+  },
+});
+
+// Admin Query: List attendance exceptions across the workspace for given date range
+export const listExceptionsAdmin = query({
+  args: {
+    workspaceId: v.id("workspaces"),
+    startDate: v.string(), // "YYYY-MM-DD"
+    endDate: v.string(), // "YYYY-MM-DD"
+    exceptionType: v.optional(v.string()),
+    status: v.optional(v.string()), // "unresolved" | "resolved"
+  },
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new ConvexError("Not authenticated");
+    await requireRole(ctx, userId, args.workspaceId, ["admin"]);
+
+    const records = await ctx.db
+      .query("attendance")
+      .withIndex("by_workspace", (q) => q.eq("workspaceId", args.workspaceId))
+      .collect();
+
+    const dateFiltered = records.filter(
+      (r) => r.date >= args.startDate && r.date <= args.endDate,
+    );
+
+    const employees = await ctx.db
+      .query("employees")
+      .withIndex("by_workspace", (q) => q.eq("workspaceId", args.workspaceId))
+      .collect();
+    const empMap = new Map(employees.map((e) => [e._id, e]));
+
+    const shifts = await ctx.db
+      .query("shifts")
+      .withIndex("by_workspace", (q) => q.eq("workspaceId", args.workspaceId))
+      .collect();
+    const shiftMap = new Map(shifts.map((s) => [s._id, s]));
+
+    const exceptions: Array<{
+      _id: string;
+      attendanceId: string;
+      employeeId: string;
+      employeeName: string;
+      employeeCode: string;
+      department: string;
+      designation: string;
+      date: string;
+      exceptionType: "missing_in" | "missing_out" | "late_in" | "early_out" | "single_punch" | "shift_mismatch";
+      scheduledShift: string;
+      checkInTime?: string;
+      checkOutTime?: string;
+      details: string;
+      status: "unresolved" | "resolved";
+      remarks?: string;
+    }> = [];
+
+    for (const r of dateFiltered) {
+      const emp = empMap.get(r.employeeId);
+      const shift = r.shiftId ? shiftMap.get(r.shiftId) : null;
+      const shiftName = shift ? `${shift.name} (${shift.startTime}-${shift.endTime})` : "General Shift (09:00-18:00)";
+
+      // Missing in
+      if (r.completionStatus === "missing_in" || (!r.checkInTime && r.checkOutTime)) {
+        exceptions.push({
+          _id: `${r._id}-missing_in`,
+          attendanceId: r._id,
+          employeeId: r.employeeId,
+          employeeName: emp ? `${emp.firstName} ${emp.lastName}`.trim() : "Employee",
+          employeeCode: emp?.employeeIdNumber ?? r.employeeId.slice(-6).toUpperCase(),
+          department: emp?.department ?? "General",
+          designation: emp?.designation ?? "Associate",
+          date: r.date,
+          exceptionType: "missing_in",
+          scheduledShift: shiftName,
+          checkInTime: undefined,
+          checkOutTime: r.checkOutTime,
+          details: "Missing punch-in timestamp.",
+          status: r.remarks?.includes("Resolved:") ? "resolved" : "unresolved",
+          remarks: r.remarks,
+        });
+      }
+
+      // Missing out or single punch
+      if (r.completionStatus === "missing_out" || r.completionStatus === "single_punch" || (r.checkInTime && !r.checkOutTime)) {
+        exceptions.push({
+          _id: `${r._id}-missing_out`,
+          attendanceId: r._id,
+          employeeId: r.employeeId,
+          employeeName: emp ? `${emp.firstName} ${emp.lastName}`.trim() : "Employee",
+          employeeCode: emp?.employeeIdNumber ?? r.employeeId.slice(-6).toUpperCase(),
+          department: emp?.department ?? "General",
+          designation: emp?.designation ?? "Associate",
+          date: r.date,
+          exceptionType: r.completionStatus === "single_punch" ? "single_punch" : "missing_out",
+          scheduledShift: shiftName,
+          checkInTime: r.checkInTime,
+          checkOutTime: undefined,
+          details: "Missing punch-out timestamp or single punch recorded.",
+          status: r.remarks?.includes("Resolved:") ? "resolved" : "unresolved",
+          remarks: r.remarks,
+        });
+      }
+
+      // Late In
+      if (r.lateInMinutes && r.lateInMinutes > 0) {
+        exceptions.push({
+          _id: `${r._id}-late_in`,
+          attendanceId: r._id,
+          employeeId: r.employeeId,
+          employeeName: emp ? `${emp.firstName} ${emp.lastName}`.trim() : "Employee",
+          employeeCode: emp?.employeeIdNumber ?? r.employeeId.slice(-6).toUpperCase(),
+          department: emp?.department ?? "General",
+          designation: emp?.designation ?? "Associate",
+          date: r.date,
+          exceptionType: "late_in",
+          scheduledShift: shiftName,
+          checkInTime: r.checkInTime,
+          checkOutTime: r.checkOutTime,
+          details: `Arrived ${r.lateInMinutes} minutes late past grace period.`,
+          status: r.remarks?.includes("Resolved:") ? "resolved" : "unresolved",
+          remarks: r.remarks,
+        });
+      }
+
+      // Early Out
+      if (r.earlyOutMinutes && r.earlyOutMinutes > 0) {
+        exceptions.push({
+          _id: `${r._id}-early_out`,
+          attendanceId: r._id,
+          employeeId: r.employeeId,
+          employeeName: emp ? `${emp.firstName} ${emp.lastName}`.trim() : "Employee",
+          employeeCode: emp?.employeeIdNumber ?? r.employeeId.slice(-6).toUpperCase(),
+          department: emp?.department ?? "General",
+          designation: emp?.designation ?? "Associate",
+          date: r.date,
+          exceptionType: "early_out",
+          scheduledShift: shiftName,
+          checkInTime: r.checkInTime,
+          checkOutTime: r.checkOutTime,
+          details: `Departed ${r.earlyOutMinutes} minutes before shift end.`,
+          status: r.remarks?.includes("Resolved:") ? "resolved" : "unresolved",
+          remarks: r.remarks,
+        });
+      }
+    }
+
+    let filtered = exceptions;
+    if (args.exceptionType && args.exceptionType !== "all") {
+      filtered = filtered.filter((e) => e.exceptionType === args.exceptionType);
+    }
+    if (args.status && args.status !== "all") {
+      filtered = filtered.filter((e) => e.status === args.status);
+    }
+
+    return filtered.sort((a, b) => b.date.localeCompare(a.date));
+  },
+});
+
+// Admin Mutation: Resolve Attendance Exception with Audit Trail
+export const resolveExceptionAdmin = mutation({
+  args: {
+    workspaceId: v.id("workspaces"),
+    attendanceId: v.id("attendance"),
+    correctedStatus: ATTENDANCE_STATUS,
+    checkInTime: v.optional(v.string()),
+    checkOutTime: v.optional(v.string()),
+    resolutionReason: v.string(),
+  },
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new ConvexError("Not authenticated");
+    await requireRole(ctx, userId, args.workspaceId, ["admin"]);
+
+    const record = await ctx.db.get(args.attendanceId);
+    if (!record || record.workspaceId !== args.workspaceId) {
+      throw new ConvexError("Attendance record not found.");
+    }
+
+    if (!args.resolutionReason.trim()) {
+      throw new ConvexError("Resolution reason is mandatory for manual exception correction.");
+    }
+
+    const now = Date.now();
+    await ctx.db.patch(args.attendanceId, {
+      status: args.correctedStatus,
+      checkInTime: args.checkInTime ?? record.checkInTime,
+      checkOutTime: args.checkOutTime ?? record.checkOutTime,
+      completionStatus: "complete",
+      remarks: `Resolved: ${args.resolutionReason.trim()} (by Admin)`,
+      updatedAt: now,
+    });
+
+    await audit(ctx, args.workspaceId, userId, "attendance.exception_resolved", {
+      attendanceId: args.attendanceId,
+      employeeId: record.employeeId,
+      date: record.date,
+      correctedStatus: args.correctedStatus,
+      reason: args.resolutionReason.trim(),
+    });
+
+    return { success: true };
+  },
+});
+
+// Admin Query: Attendance Processing Readiness Overview & Historical Runs
+export const getProcessingOverview = query({
+  args: {
+    workspaceId: v.id("workspaces"),
+    periodMonth: v.string(), // "YYYY-MM"
+  },
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new ConvexError("Not authenticated");
+    await requireRole(ctx, userId, args.workspaceId, ["admin"]);
+
+    const startDate = `${args.periodMonth}-01`;
+    const endDate = `${args.periodMonth}-31`;
+
+    const activeEmployees = await ctx.db
+      .query("employees")
+      .withIndex("by_workspace", (q) => q.eq("workspaceId", args.workspaceId))
+      .filter((q) => q.eq(q.field("status"), "active"))
+      .collect();
+
+    const attendanceRecords = await ctx.db
+      .query("attendance")
+      .withIndex("by_workspace", (q) => q.eq("workspaceId", args.workspaceId))
+      .collect();
+
+    const periodAttendance = attendanceRecords.filter(
+      (r) => r.date >= startDate && r.date <= endDate,
+    );
+
+    const pendingRegularizations = await ctx.db
+      .query("attendanceRegularizations")
+      .withIndex("by_workspace_status", (q) =>
+        q.eq("workspaceId", args.workspaceId).eq("status", "pending"),
+      )
+      .collect();
+
+    const periodPendingRegs = pendingRegularizations.filter(
+      (r) => r.date >= startDate && r.date <= endDate,
+    );
+
+    const missingPunchCount = periodAttendance.filter(
+      (r) =>
+        r.completionStatus === "missing_in" ||
+        r.completionStatus === "missing_out" ||
+        r.completionStatus === "single_punch",
+    ).length;
+
+    const distinctEmployeesWithRecords = new Set(periodAttendance.map((r) => r.employeeId));
+
+    const runs = await ctx.db
+      .query("attendanceProcessingRuns")
+      .withIndex("by_workspace", (q) => q.eq("workspaceId", args.workspaceId))
+      .order("desc")
+      .collect();
+
+    const periodRuns = runs.filter((r) => r.periodMonth === args.periodMonth);
+    const lastRun = periodRuns.length > 0 ? periodRuns[0] : (runs.length > 0 ? runs[0] : null);
+
+    return {
+      periodMonth: args.periodMonth,
+      startDate,
+      endDate,
+      totalActiveEmployees: activeEmployees.length,
+      processedEmployees: distinctEmployeesWithRecords.size,
+      pendingEmployees: Math.max(0, activeEmployees.length - distinctEmployeesWithRecords.size),
+      missingPunchExceptions: missingPunchCount,
+      unresolvedRegularizations: periodPendingRegs.length,
+      processingStatus: lastRun?.status ?? "pending_review",
+      lastProcessingTimestamp: lastRun?.completedAt ?? lastRun?.startedAt ?? null,
+      recentRuns: runs.slice(0, 10),
+    };
+  },
+});
+
+// Admin Mutation: Execute Safe Attendance Processing
+export const executeAttendanceProcessing = mutation({
+  args: {
+    workspaceId: v.id("workspaces"),
+    periodMonth: v.string(), // "YYYY-MM"
+    notes: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new ConvexError("Not authenticated");
+    await requireRole(ctx, userId, args.workspaceId, ["admin"]);
+
+    const startDate = `${args.periodMonth}-01`;
+    const endDate = `${args.periodMonth}-31`;
+
+    const activeEmployees = await ctx.db
+      .query("employees")
+      .withIndex("by_workspace", (q) => q.eq("workspaceId", args.workspaceId))
+      .filter((q) => q.eq(q.field("status"), "active"))
+      .collect();
+
+    const now = Date.now();
+
+    // Check for in_progress run idempotency
+    const inProgress = await ctx.db
+      .query("attendanceProcessingRuns")
+      .withIndex("by_workspace_period", (q) =>
+        q.eq("workspaceId", args.workspaceId).eq("periodMonth", args.periodMonth),
+      )
+      .filter((q) => q.eq(q.field("status"), "in_progress"))
+      .first();
+
+    if (inProgress) {
+      throw new ConvexError(
+        `An attendance processing execution is already in progress for period ${args.periodMonth}.`,
+      );
+    }
+
+    const runId = await ctx.db.insert("attendanceProcessingRuns", {
+      workspaceId: args.workspaceId,
+      periodMonth: args.periodMonth,
+      startDate,
+      endDate,
+      totalEmployees: activeEmployees.length,
+      processedCount: 0,
+      successCount: 0,
+      failureCount: 0,
+      exceptionsFound: 0,
+      status: "in_progress",
+      initiatedBy: userId,
+      startedAt: now,
+      notes: args.notes?.trim() || "Batch monthly attendance recalculation and closure",
+    });
+
+    let successCount = 0;
+    let exceptionsFound = 0;
+
+    for (const emp of activeEmployees) {
+      const records = await ctx.db
+        .query("attendance")
+        .withIndex("by_employee", (q) => q.eq("employeeId", emp._id))
+        .filter((q) =>
+          q.and(
+            q.eq(q.field("workspaceId"), args.workspaceId),
+            q.gte(q.field("date"), startDate),
+            q.lte(q.field("date"), endDate),
+          ),
+        )
+        .collect();
+
+      for (const r of records) {
+        if (
+          r.completionStatus === "missing_in" ||
+          r.completionStatus === "missing_out" ||
+          r.completionStatus === "single_punch"
+        ) {
+          exceptionsFound++;
+        }
+      }
+
+      successCount++;
+    }
+
+    const completedAt = Date.now();
+    await ctx.db.patch(runId, {
+      processedCount: activeEmployees.length,
+      successCount,
+      failureCount: 0,
+      exceptionsFound,
+      status: "completed",
+      completedAt,
+    });
+
+    await audit(ctx, args.workspaceId, userId, "attendance.processing_executed", {
+      runId,
+      periodMonth: args.periodMonth,
+      totalEmployees: activeEmployees.length,
+      exceptionsFound,
+      status: "completed",
+    });
+
+    return {
+      runId,
+      status: "completed",
+      totalEmployees: activeEmployees.length,
+      exceptionsFound,
+    };
+  },
+});
+
 export const listShifts = query({
   args: {
     workspaceId: v.id("workspaces"),

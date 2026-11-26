@@ -374,7 +374,15 @@ const CATEGORIES = [
 ] as const;
 
 export default function DocumentCenterPage() {
-  const { current: workspaceId } = useWorkspace();
+  const { current: workspaceId, isLoading } = useWorkspace();
+
+  if (isLoading) {
+    return (
+      <div className="flex h-64 w-full items-center justify-center text-primary/40">
+        <div className="h-6 w-6 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+      </div>
+    );
+  }
 
   if (!workspaceId) {
     return <div className="p-8 text-sm text-gray-400">Select a workspace.</div>;

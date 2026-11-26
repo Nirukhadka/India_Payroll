@@ -43,7 +43,7 @@ async function run() {
       if (emailInput && passInput) {
         emailInput.value = 'owner@indiapaypayroll.com';
         emailInput.dispatchEvent(new Event('input', { bubbles: true }));
-        passInput.value = 'OwnerTest@2026!';
+        passInput.value = (process.env.DEMO_OWNER_PASSWORD || '');
         passInput.dispatchEvent(new Event('input', { bubbles: true }));
         if (submitBtn) submitBtn.click();
         return 'Submitted owner login';

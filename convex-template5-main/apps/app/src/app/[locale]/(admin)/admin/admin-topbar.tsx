@@ -341,7 +341,7 @@ export function AdminTopbar({
                 new KeyboardEvent("keydown", { key: "k", ctrlKey: true }),
               );
             }}
-            className="flex items-center gap-2.5 rounded-full border border-[#CBD5E0] bg-white px-3.5 py-1.5 text-xs text-[#A0AEC0] hover:border-slate-400 transition w-48 sm:w-60 justify-between"
+            className="flex items-center gap-2.5 rounded-full border border-[#CBD5E0] bg-white px-3.5 py-1.5 text-xs text-[#A0AEC0] hover:border-slate-400 transition hidden md:flex w-48 lg:w-60 justify-between"
           >
             <div className="flex items-center gap-2">
               <Search className="h-3.5 w-3.5 text-[#A0AEC0]" />

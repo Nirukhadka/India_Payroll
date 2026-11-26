@@ -1,8 +1,8 @@
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { ConvexError, v } from "convex/values";
 import { mutation, query } from "./_generated/server";
-import { requireMember, requireRole } from "./orgs";
 import { audit } from "./auditLog";
+import { requireMember, requireRole } from "./orgs";
 
 export const getMyResignation = query({
   args: {
@@ -211,14 +211,29 @@ export const reviewResignationAdmin = mutation({
     }
 
     const now = Date.now();
+    const resolvedLwd =
+      args.approvedLastWorkingDay ?? resignation.expectedLastWorkingDay;
     await ctx.db.patch(args.resignationId, {
       status: args.status,
-      approvedLastWorkingDay: args.approvedLastWorkingDay ?? resignation.expectedLastWorkingDay,
+      approvedLastWorkingDay: resolvedLwd,
       hrComments: args.hrComments?.trim(),
       reviewedBy: userId,
       reviewedAt: now,
       updatedAt: now,
     });
+
+    if (args.status === "approved") {
+      const emp = await ctx.db.get(resignation.employeeId);
+      if (emp && emp.workspaceId === args.workspaceId) {
+        await ctx.db.patch(emp._id, {
+          separationMode: "resigned",
+          resignationSubmittedDate: resignation.proposedResignationDate,
+          leavingDate: resolvedLwd,
+          leavingReason: resignation.reason ?? emp.leavingReason,
+          updatedAt: now,
+        });
+      }
+    }
 
     await audit(ctx, args.workspaceId, userId, "resignation.review", {
       resignationId: args.resignationId,

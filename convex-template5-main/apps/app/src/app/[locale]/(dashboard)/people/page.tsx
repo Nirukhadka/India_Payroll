@@ -24,7 +24,7 @@ import {
 import { useMemo, useState } from "react";
 
 export default function PeoplePage() {
-  const { current: workspaceId } = useWorkspace();
+  const { current: workspaceId, isLoading } = useWorkspace();
   const scoped = workspaceId ? { workspaceId } : "skip";
   const employees = useQuery(api.employees.list, scoped);
 
@@ -101,6 +101,14 @@ export default function PeoplePage() {
       return next;
     });
   };
+
+  if (isLoading) {
+    return (
+      <div className="flex h-64 w-full items-center justify-center text-primary/40">
+        <Loader2 className="h-6 w-6 animate-spin" />
+      </div>
+    );
+  }
 
   if (!workspaceId) {
     return <div className="p-8 text-muted-foreground">Select a workspace.</div>;
@@ -229,11 +237,17 @@ export default function PeoplePage() {
                       const isStarred = starredIds.has(emp._id);
 
                       return (
-                        <button
+                        <div
                           key={emp._id}
-                          type="button"
+                          role="button"
+                          tabIndex={0}
                           onClick={() => setSelectedEmpId(emp._id)}
-                          className={`w-full flex items-center justify-between p-3 rounded-md text-left transition ${
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter" || e.key === " ") {
+                              setSelectedEmpId(emp._id);
+                            }
+                          }}
+                          className={`w-full flex items-center justify-between p-3 rounded-md text-left transition cursor-pointer ${
                             isSelected
                               ? "bg-muted/80 border-l-4 border-blue-600 shadow-sm"
                               : "hover:bg-muted/40"
@@ -271,7 +285,7 @@ export default function PeoplePage() {
                               }`}
                             />
                           </button>
-                        </button>
+                        </div>
                       );
                     })
                   )}

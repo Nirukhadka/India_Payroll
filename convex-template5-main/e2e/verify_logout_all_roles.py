@@ -12,19 +12,19 @@ ACCOUNTS = [
     {
         "role": "Admin",
         "email": "admin@indiapaypayroll.com",
-        "password": "AdminTest@2026!",
+        "password": os.environ.get("DEMO_ADMIN_PASSWORD", ""),
         "expected_role_text": "(admin)",
     },
     {
         "role": "Owner",
         "email": "owner@indiapaypayroll.com",
-        "password": "OwnerTest@2026!",
+        "password": os.environ.get("DEMO_OWNER_PASSWORD", ""),
         "expected_role_text": "(owner)",
     },
     {
         "role": "Member",
         "email": "user@indiapaypayroll.com",
-        "password": "UserTest@2026!",
+        "password": os.environ.get("DEMO_USER_PASSWORD", ""),
         "expected_role_text": "(member)",
     },
 ]

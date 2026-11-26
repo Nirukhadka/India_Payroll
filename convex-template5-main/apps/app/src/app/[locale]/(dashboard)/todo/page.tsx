@@ -59,7 +59,7 @@ const NAV_GROUPS: NavGroup[] = [
 ];
 
 export default function ReviewPage() {
-  const { current: workspaceId } = useWorkspace();
+  const { current: workspaceId, isLoading } = useWorkspace();
   const scoped = workspaceId ? { workspaceId } : "skip";
 
   const me = useQuery(api.employees.getMyProfile, scoped);
@@ -127,6 +127,14 @@ export default function ReviewPage() {
     });
   }, [myLeaves, statusFilter, searchEmployee]);
 
+  if (isLoading) {
+    return (
+      <div className="flex h-64 w-full items-center justify-center text-primary/40">
+        <div className="h-6 w-6 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+      </div>
+    );
+  }
+
   if (!workspaceId) {
     return (
       <div className="flex h-64 items-center justify-center text-sm text-muted-foreground">
@@ -192,7 +200,7 @@ export default function ReviewPage() {
         </aside>
 
         {/* Right Content Area */}
-        <main className="flex-1 space-y-4">
+        <section aria-label="Review Content" className="flex-1 space-y-4">
           {/* Top Filters Row */}
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             {/* Active / Closed Segmented Switch (Aligned Right on desktop) */}
@@ -579,7 +587,7 @@ export default function ReviewPage() {
               </div>
             )}
           </div>
-        </main>
+        </section>
       </div>
     </div>
   );

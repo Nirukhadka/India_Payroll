@@ -159,7 +159,7 @@ export function EmployeeHeader({
           </div>
 
           {/* Right: Selectors & History */}
-          <div className="flex items-center gap-3 text-xs">
+          <div className="hidden sm:flex items-center gap-3 text-xs">
             {/* Payroll Month Picker */}
             <div className="flex items-center gap-1.5 rounded border border-[#CBD5E1] bg-white px-2.5 py-1 text-slate-700 shadow-2xs">
               <Calendar className="h-3.5 w-3.5 text-slate-400" />

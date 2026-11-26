@@ -45,6 +45,14 @@ export default function MyPortal() {
 
   const me = useQuery(api.employees.getMyProfile, scoped);
   const linkMyAccount = useMutation(api.employees.linkMyAccount);
+  const updateMyFamily = useMutation(api.employees.updateMyFamily);
+  const [familyModalOpen, setFamilyModalOpen] = useState(false);
+  const [famName, setFamName] = useState("");
+  const [famRelation, setFamRelation] = useState("Spouse");
+  const [famDob, setFamDob] = useState("");
+  const [famPhone, setFamPhone] = useState("");
+  const [famDependent, setFamDependent] = useState(true);
+  const [famSaving, setFamSaving] = useState(false);
 
   const [activeTab, setActiveTab] = useState<SubTab>("personal");
   const [linkState, setLinkState] = useState<
@@ -1002,12 +1010,204 @@ export default function MyPortal() {
             </div>
           )}
 
-          {/* TAB 3: FAMILY (Matches Screenshot 3) */}
+          {/* TAB 3: FAMILY */}
           {activeTab === "family" && (
-            <div className="min-h-[300px] flex items-center justify-center bg-white dark:bg-card border border-slate-200 dark:border-border rounded-md shadow-2xs p-12">
-              <p className="text-xs text-slate-400 font-medium">
-                No Data For Family
-              </p>
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2.5">
+                  <div className="h-4 w-1 bg-cyan-500 rounded-full" />
+                  <h2 className="text-sm font-semibold text-slate-800 dark:text-slate-100">
+                    Family
+                  </h2>
+                </div>
+                {me && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setFamilyModalOpen(true)}
+                  >
+                    + Add Family Member
+                  </Button>
+                )}
+              </div>
+
+              {(me?.familyMembers?.length ?? 0) === 0 ? (
+                <div className="min-h-[260px] flex items-center justify-center bg-white dark:bg-card border border-slate-200 dark:border-border rounded-md shadow-2xs p-12">
+                  <p className="text-xs text-slate-400 font-medium">
+                    No Data For Family
+                  </p>
+                </div>
+              ) : (
+                <div className="overflow-x-auto bg-white dark:bg-card border border-slate-200 dark:border-border rounded-md">
+                  <table className="min-w-full divide-y divide-slate-200 dark:divide-border text-xs">
+                    <thead className="bg-slate-50 dark:bg-muted/40 text-left text-slate-500">
+                      <tr>
+                        <th className="px-4 py-2.5 font-medium">Name</th>
+                        <th className="px-4 py-2.5 font-medium">
+                          Relationship
+                        </th>
+                        <th className="px-4 py-2.5 font-medium">DOB</th>
+                        <th className="px-4 py-2.5 font-medium">Phone</th>
+                        <th className="px-4 py-2.5 font-medium">Dependent</th>
+                        <th className="px-4 py-2.5 text-right font-medium">
+                          Action
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 dark:divide-border">
+                      {(me?.familyMembers ?? []).map((fm, idx) => (
+                        <tr key={`${fm.name}-${fm.relationship}`}>
+                          <td className="px-4 py-2.5 font-medium text-slate-800 dark:text-slate-200">
+                            {fm.name}
+                          </td>
+                          <td className="px-4 py-2.5 text-slate-600 dark:text-slate-400">
+                            {fm.relationship}
+                          </td>
+                          <td className="px-4 py-2.5 text-slate-600 dark:text-slate-400">
+                            {fm.dob || "-"}
+                          </td>
+                          <td className="px-4 py-2.5 text-slate-600 dark:text-slate-400">
+                            {fm.phone || "-"}
+                          </td>
+                          <td className="px-4 py-2.5">
+                            {fm.isDependent ? "Yes" : "No"}
+                          </td>
+                          <td className="px-4 py-2.5 text-right">
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                if (!workspaceId || !me) return;
+                                const next = (me.familyMembers ?? []).filter(
+                                  (_, i) => i !== idx,
+                                );
+                                await updateMyFamily({
+                                  workspaceId,
+                                  familyMembers: next,
+                                });
+                              }}
+                              className="text-rose-600 hover:underline"
+                            >
+                              Remove
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+
+              {familyModalOpen && me && workspaceId && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+                  <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl dark:bg-card">
+                    <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+                      Add Family Member
+                    </h3>
+                    <div className="mt-4 space-y-3 text-xs">
+                      <div>
+                        <label className="mb-1 block font-medium">Name *</label>
+                        <input
+                          type="text"
+                          value={famName}
+                          onChange={(e) => setFamName(e.target.value)}
+                          className="w-full rounded border border-slate-300 px-3 py-2 text-sm"
+                          placeholder="Full name"
+                        />
+                      </div>
+                      <div>
+                        <label className="mb-1 block font-medium">
+                          Relationship *
+                        </label>
+                        <select
+                          value={famRelation}
+                          onChange={(e) => setFamRelation(e.target.value)}
+                          className="w-full rounded border border-slate-300 px-3 py-2 text-sm"
+                        >
+                          <option value="Spouse">Spouse</option>
+                          <option value="Child">Child</option>
+                          <option value="Father">Father</option>
+                          <option value="Mother">Mother</option>
+                          <option value="Sibling">Sibling</option>
+                        </select>
+                      </div>
+                      <div className="grid grid-cols-2 gap-3">
+                        <div>
+                          <label className="mb-1 block font-medium">
+                            Date of Birth
+                          </label>
+                          <input
+                            type="date"
+                            value={famDob}
+                            onChange={(e) => setFamDob(e.target.value)}
+                            className="w-full rounded border border-slate-300 px-3 py-2 text-sm"
+                          />
+                        </div>
+                        <div>
+                          <label className="mb-1 block font-medium">
+                            Phone
+                          </label>
+                          <input
+                            type="text"
+                            value={famPhone}
+                            onChange={(e) => setFamPhone(e.target.value)}
+                            className="w-full rounded border border-slate-300 px-3 py-2 text-sm"
+                          />
+                        </div>
+                      </div>
+                      <label className="flex items-center gap-2">
+                        <input
+                          type="checkbox"
+                          checked={famDependent}
+                          onChange={(e) => setFamDependent(e.target.checked)}
+                        />
+                        <span>Dependent</span>
+                      </label>
+                    </div>
+                    <div className="mt-5 flex justify-end gap-2">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setFamilyModalOpen(false)}
+                      >
+                        Cancel
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        disabled={!famName.trim() || famSaving}
+                        onClick={async () => {
+                          setFamSaving(true);
+                          try {
+                            await updateMyFamily({
+                              workspaceId,
+                              familyMembers: [
+                                ...(me.familyMembers ?? []),
+                                {
+                                  name: famName.trim(),
+                                  relationship: famRelation,
+                                  dob: famDob || undefined,
+                                  phone: famPhone || undefined,
+                                  isDependent: famDependent,
+                                },
+                              ],
+                            });
+                            setFamName("");
+                            setFamDob("");
+                            setFamPhone("");
+                            setFamilyModalOpen(false);
+                          } finally {
+                            setFamSaving(false);
+                          }
+                        }}
+                      >
+                        Save
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           )}
 

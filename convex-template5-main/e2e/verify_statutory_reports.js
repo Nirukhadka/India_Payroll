@@ -32,7 +32,7 @@ async function verifyStatutoryReports() {
 
     console.log("2. Submitting Admin credentials (admin@indiapaypayroll.com)...");
     await page.fill('input[type="email"]', "admin@indiapaypayroll.com");
-    await page.fill('input[type="password"]', "AdminTest@2026!");
+    await page.fill('input[type="password"]', (process.env.DEMO_ADMIN_PASSWORD || ''));
     await page.locator('button:has-text("Sign in")').first().click();
 
     await page.waitForURL((url) => !url.pathname.includes("/login"), { timeout: 25000 });

@@ -30,7 +30,7 @@ export async function calculateSalaryRegister(ctx: any, pCtx: PayrollReportConte
   if (run) {
     items = await ctx.db
       .query("payrollItems")
-      .withIndex("by_payroll_run", (q: any) => q.eq("payrollRunId", run._id))
+      .withIndex("by_run", (q: any) => q.eq("payrollRunId", run._id))
       .collect();
   }
 
@@ -101,7 +101,7 @@ export async function calculatePaymentRegister(ctx: any, pCtx: PayrollReportCont
   if (run) {
     items = await ctx.db
       .query("payrollItems")
-      .withIndex("by_payroll_run", (q: any) => q.eq("payrollRunId", run._id))
+      .withIndex("by_run", (q: any) => q.eq("payrollRunId", run._id))
       .collect();
   }
 

@@ -114,13 +114,13 @@ export const deleteCurrentUserAccount = action({
     if (!userId) {
       return;
     }
-    const subscription = await polar.getCurrentSubscription(ctx, {
+    const subscription = await polar.getCurrentSubscription(ctx as any, {
       userId,
     });
     if (!subscription) {
       console.error("No subscription found");
     } else {
-      await polar.cancelSubscription(ctx, {
+      await polar.cancelSubscription(ctx as any, {
         revokeImmediately: true,
       });
     }
@@ -222,6 +222,7 @@ export const changeUserPassword = mutation({
 
 export const recordLoginEvent = mutation({
   args: {
+    workspaceId: v.optional(v.id("workspaces")),
     eventType: v.union(
       v.literal("login_success"),
       v.literal("login_failure"),
@@ -238,8 +239,28 @@ export const recordLoginEvent = mutation({
     const user = await ctx.db.get(userId);
     if (!user) return { success: false, reason: "User not found" };
 
+    // Resolve and verify workspace membership without exposing other tenants
+    let resolvedWorkspaceId = args.workspaceId;
+    if (resolvedWorkspaceId) {
+      const mem = await ctx.db
+        .query("members")
+        .withIndex("by_user_workspace", (q) =>
+          q.eq("userId", userId).eq("workspaceId", resolvedWorkspaceId!),
+        )
+        .unique();
+      if (!mem) resolvedWorkspaceId = undefined;
+    }
+    if (!resolvedWorkspaceId) {
+      const firstMem = await ctx.db
+        .query("members")
+        .withIndex("by_user", (q) => q.eq("userId", userId))
+        .first();
+      resolvedWorkspaceId = firstMem?.workspaceId;
+    }
+
     const now = Date.now();
     await ctx.db.insert("loginHistory", {
+      workspaceId: resolvedWorkspaceId,
       userId,
       userEmail: user.email || "user@domain.com",
       userName: user.name || user.username,

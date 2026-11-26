@@ -121,7 +121,7 @@ export default function EmployeeDirectoryPage() {
         </div>
 
         {/* Directory Table */}
-        <div className="overflow-hidden rounded-lg border border-[#E2E8F0] bg-white shadow-2xs">
+        <div className="overflow-x-auto rounded-lg border border-[#E2E8F0] bg-white shadow-2xs">
           <table className="w-full text-left text-xs border-collapse">
             <thead>
               <tr className="border-b border-[#E2E8F0] bg-slate-50/75 text-slate-600 font-semibold">

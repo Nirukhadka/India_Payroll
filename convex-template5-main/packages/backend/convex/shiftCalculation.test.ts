@@ -7,7 +7,16 @@ import schema from "./schema";
 const modules: Record<string, () => Promise<any>> =
   typeof (import.meta as any).glob === "function"
     ? (import.meta as any).glob(["./**/*.*s", "!./**/*.test.*"])
-    : {};
+    : {
+        "./attendance.ts": () => import("./attendance"),
+        "./shiftCalculation.ts": () => import("./shiftCalculation"),
+        "./orgs.ts": () => import("./orgs"),
+        "./schema.ts": () => import("./schema"),
+        "./auditLog.ts": () => import("./auditLog"),
+        "./audit.ts": () => import("./audit"),
+        "./_generated/api.js": () => import("./_generated/api.js"),
+        "./_generated/server.js": () => import("./_generated/server.js"),
+      };
 
 describe("IndiaPay Attendance Phase 2 — Step 2.3 Shift Engine & Punch Pairing Tests", () => {
   async function createWorkspaceFixture(t: ReturnType<typeof convexTest>, name: string) {

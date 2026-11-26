@@ -4,14 +4,21 @@ import { useWorkspace } from "@/lib/useWorkspace";
 import { api } from "@v1/backend/convex/_generated/api";
 import { useQuery } from "convex/react";
 import {
+  AlertCircle,
   Building2,
   Calendar,
   CheckCircle2,
   CreditCard,
   Edit,
+  Eye,
+  EyeOff,
+  Landmark,
+  Lock,
   Mail,
   MapPin,
   Phone,
+  Shield,
+  ShieldAlert,
   ShieldCheck,
   User,
 } from "lucide-react";
@@ -24,6 +31,11 @@ export default function EmployeeProfilePage() {
   const employeeId = searchParams.get("id");
   const { current, workspaces } = useWorkspace();
   const effectiveWorkspaceId = current ?? workspaces[0]?._id;
+  const currentWorkspace = workspaces.find(
+    (w) => w._id === effectiveWorkspaceId,
+  );
+  const isPrivilegedAdmin =
+    currentWorkspace?.role === "owner" || currentWorkspace?.role === "admin";
 
   const employees = useQuery(
     api.employees.list,
@@ -33,10 +45,24 @@ export default function EmployeeProfilePage() {
   const selectedEmployee =
     (employees ?? []).find((e) => e._id === employeeId) || employees?.[0];
 
-  const [isEditing, setIsEditing] = useState(false);
   const [activeTab, setActiveTab] = useState<
-    "personal" | "employment" | "contact"
+    "personal" | "employment" | "contact" | "statutory" | "banking"
   >("personal");
+  const [showSensitive, setShowSensitive] = useState(false);
+
+  // Secure Admin-Only Query for Sensitive Data Reveal
+  const sensitiveRecords = useQuery(
+    api.employees.revealSensitiveData,
+    effectiveWorkspaceId &&
+      selectedEmployee?._id &&
+      isPrivilegedAdmin &&
+      showSensitive
+      ? {
+          workspaceId: effectiveWorkspaceId,
+          employeeId: selectedEmployee._id,
+        }
+      : "skip",
+  );
 
   return (
     <div className="flex min-h-screen w-full flex-col bg-[#F8FAFC] text-slate-800">
@@ -60,12 +86,12 @@ export default function EmployeeProfilePage() {
                     {selectedEmployee?.firstName}{" "}
                     {selectedEmployee?.lastName || ""}
                   </h2>
-                  <span className="rounded bg-emerald-50 text-emerald-700 px-2 py-0.5 text-[10px] font-semibold border border-emerald-200">
+                  <span className="rounded bg-emerald-50 text-emerald-700 px-2 py-0.5 text-[10px] font-semibold border border-emerald-200 uppercase">
                     {selectedEmployee?.status || "Active"}
                   </span>
                 </div>
                 <p className="text-xs text-slate-500">
-                  {selectedEmployee?.designation || "Software Engineer"} &bull;{" "}
+                  {selectedEmployee?.designation || "Staff Engineer"} &bull;{" "}
                   {selectedEmployee?.department || "Technology"}
                 </p>
                 <p className="text-[11px] text-slate-400 font-mono mt-0.5">
@@ -75,30 +101,51 @@ export default function EmployeeProfilePage() {
             </div>
 
             <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setIsEditing(!isEditing)}
-                className="inline-flex items-center gap-1.5 rounded-md border border-[#CBD5E1] bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition shadow-2xs"
-              >
-                <Edit className="h-3.5 w-3.5" />
-                {isEditing ? "Save Profile" : "Edit Profile"}
-              </button>
+              {isPrivilegedAdmin && (
+                <button
+                  type="button"
+                  onClick={() => setShowSensitive((prev) => !prev)}
+                  className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-semibold transition shadow-2xs ${
+                    showSensitive
+                      ? "border-amber-300 bg-amber-50 text-amber-900"
+                      : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+                  }`}
+                >
+                  {showSensitive ? (
+                    <EyeOff className="h-3.5 w-3.5 text-amber-700" />
+                  ) : (
+                    <Eye className="h-3.5 w-3.5 text-slate-600" />
+                  )}
+                  {showSensitive
+                    ? "Hide Sensitive Data"
+                    : "Reveal Sensitive Identifiers"}
+                </button>
+              )}
             </div>
           </div>
 
           {/* Sub Navigation */}
-          <div className="flex items-center gap-4 border-t border-slate-100 mt-5 pt-3 text-xs">
-            {(["personal", "employment", "contact"] as const).map((tab) => (
-              <button type="button"
+          <div className="flex items-center gap-4 border-t border-slate-100 mt-5 pt-3 text-xs overflow-x-auto">
+            {(
+              [
+                "personal",
+                "employment",
+                "contact",
+                "statutory",
+                "banking",
+              ] as const
+            ).map((tab) => (
+              <button
+                type="button"
                 key={tab}
                 onClick={() => setActiveTab(tab)}
-                className={`capitalize pb-1 font-semibold transition border-b-2 ${
+                className={`capitalize pb-1 font-semibold transition border-b-2 whitespace-nowrap ${
                   activeTab === tab
                     ? "border-sky-600 text-sky-600"
                     : "border-transparent text-slate-500 hover:text-slate-800"
                 }`}
               >
-                {tab} Information
+                {tab} Details
               </button>
             ))}
           </div>
@@ -107,7 +154,8 @@ export default function EmployeeProfilePage() {
         {/* Tab Content Cards */}
         {activeTab === "personal" && (
           <div className="rounded-lg border border-[#E2E8F0] bg-white p-5 shadow-2xs space-y-4">
-            <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
+            <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
+              <User className="h-4 w-4 text-blue-600" />
               Personal Details
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-5 text-xs">
@@ -129,19 +177,25 @@ export default function EmployeeProfilePage() {
               </div>
               <div>
                 <span className="text-slate-400 block mb-0.5">
-                  Date of Birth
+                  Official Email
                 </span>
-                <span className="font-medium text-slate-800">15-Aug-1992</span>
+                <span className="font-medium text-slate-800">
+                  {selectedEmployee?.email || "arun@company.com"}
+                </span>
               </div>
               <div>
                 <span className="text-slate-400 block mb-0.5">
-                  Marital Status
+                  Mobile Number
                 </span>
-                <span className="font-medium text-slate-800">Single</span>
+                <span className="font-medium text-slate-800">
+                  {selectedEmployee?.phone || "+91 98765 43210"}
+                </span>
               </div>
               <div>
-                <span className="text-slate-400 block mb-0.5">Blood Group</span>
-                <span className="font-medium text-slate-800">O+</span>
+                <span className="text-slate-400 block mb-0.5">Status</span>
+                <span className="font-medium text-slate-800 capitalize">
+                  {selectedEmployee?.status || "Active"}
+                </span>
               </div>
             </div>
           </div>
@@ -149,8 +203,9 @@ export default function EmployeeProfilePage() {
 
         {activeTab === "employment" && (
           <div className="rounded-lg border border-[#E2E8F0] bg-white p-5 shadow-2xs space-y-4">
-            <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
-              Employment Details
+            <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
+              <Building2 className="h-4 w-4 text-blue-600" />
+              Employment Position &amp; Organization
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-5 text-xs">
               <div>
@@ -167,7 +222,7 @@ export default function EmployeeProfilePage() {
               </div>
               <div>
                 <span className="text-slate-400 block mb-0.5">
-                  Joining Date
+                  Date of Joining
                 </span>
                 <span className="font-medium text-slate-800">
                   {selectedEmployee?.joiningDate || "01-Apr-2024"}
@@ -177,20 +232,20 @@ export default function EmployeeProfilePage() {
                 <span className="text-slate-400 block mb-0.5">
                   Employment Type
                 </span>
-                <span className="font-medium text-slate-800">
-                  Permanent (Full-time)
-                </span>
-              </div>
-              <div>
-                <span className="text-slate-400 block mb-0.5">
-                  Probation Period
-                </span>
-                <span className="font-medium text-slate-800">Confirmed</span>
+                <span className="font-medium text-slate-800">Permanent</span>
               </div>
               <div>
                 <span className="text-slate-400 block mb-0.5">Location</span>
                 <span className="font-medium text-slate-800">
                   Bangalore (HQ)
+                </span>
+              </div>
+              <div>
+                <span className="text-slate-400 block mb-0.5">
+                  Notice Served
+                </span>
+                <span className="font-medium text-slate-800">
+                  {selectedEmployee?.noticeServed ? "Yes" : "No"}
                 </span>
               </div>
             </div>
@@ -199,8 +254,9 @@ export default function EmployeeProfilePage() {
 
         {activeTab === "contact" && (
           <div className="rounded-lg border border-[#E2E8F0] bg-white p-5 shadow-2xs space-y-4">
-            <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
-              Contact &amp; Address
+            <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
+              <Phone className="h-4 w-4 text-blue-600" />
+              Contact Information
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-5 text-xs">
               <div>
@@ -208,7 +264,7 @@ export default function EmployeeProfilePage() {
                   Official Email
                 </span>
                 <span className="font-medium text-slate-800">
-                  {selectedEmployee?.email || "arun@abc.com"}
+                  {selectedEmployee?.email || "arun@company.com"}
                 </span>
               </div>
               <div>
@@ -221,10 +277,144 @@ export default function EmployeeProfilePage() {
               </div>
               <div>
                 <span className="text-slate-400 block mb-0.5">
-                  City / State
+                  Work Location
                 </span>
                 <span className="font-medium text-slate-800">
                   Bangalore, Karnataka
+                </span>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ── SECURE STATUTORY IDENTIFIERS WITH MASKING / REVEAL ── */}
+        {activeTab === "statutory" && (
+          <div className="rounded-lg border border-[#E2E8F0] bg-white p-5 shadow-2xs space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
+                <ShieldCheck className="h-4 w-4 text-blue-600" />
+                Statutory Identifiers (TDS, PF &amp; ESI)
+              </h3>
+              <div className="flex items-center gap-1.5 text-[11px] text-slate-500">
+                <Lock className="h-3 w-3 text-amber-600" />
+                <span>Masked by Default</span>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-5 text-xs">
+              {/* PAN */}
+              <div className="p-3 rounded-lg border border-slate-100 bg-slate-50/50">
+                <span className="text-slate-500 block mb-1 font-semibold">
+                  Permanent Account Number (PAN)
+                </span>
+                <span className="font-mono font-bold text-slate-900 text-sm">
+                  {showSensitive && sensitiveRecords?.pan
+                    ? sensitiveRecords.pan
+                    : selectedEmployee?.maskedPan || "••••••••••"}
+                </span>
+              </div>
+
+              {/* UAN */}
+              <div className="p-3 rounded-lg border border-slate-100 bg-slate-50/50">
+                <span className="text-slate-500 block mb-1 font-semibold">
+                  EPFO Universal Account Number (UAN)
+                </span>
+                <span className="font-mono font-bold text-slate-900 text-sm">
+                  {showSensitive && sensitiveRecords?.uan
+                    ? sensitiveRecords.uan
+                    : selectedEmployee?.maskedUan || "••••••••••••"}
+                </span>
+              </div>
+
+              {/* ESIC IP Number */}
+              <div className="p-3 rounded-lg border border-slate-100 bg-slate-50/50">
+                <span className="text-slate-500 block mb-1 font-semibold">
+                  ESIC IP Insurance Number
+                </span>
+                <span className="font-mono font-bold text-slate-900 text-sm">
+                  {showSensitive && sensitiveRecords?.esicIpNumber
+                    ? sensitiveRecords.esicIpNumber
+                    : selectedEmployee?.esicIpNumber
+                      ? `•••••••••••••${selectedEmployee.esicIpNumber.slice(-4)}`
+                      : "Not Enrolled"}
+                </span>
+              </div>
+
+              {/* PF Membership */}
+              <div>
+                <span className="text-slate-400 block mb-0.5">PF Coverage</span>
+                <span className="font-medium text-slate-800">
+                  {selectedEmployee?.isPfMember
+                    ? "Applicable (EPF + EPS)"
+                    : "Opted Out"}
+                </span>
+              </div>
+
+              {/* ESI Membership */}
+              <div>
+                <span className="text-slate-400 block mb-0.5">
+                  ESI Coverage
+                </span>
+                <span className="font-medium text-slate-800">
+                  {selectedEmployee?.isEsiMember
+                    ? "Covered under ESIC"
+                    : "Exempt / Not Covered"}
+                </span>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ── SECURE BANKING & PAYMENT DETAILS WITH MASKING / REVEAL ── */}
+        {activeTab === "banking" && (
+          <div className="rounded-lg border border-[#E2E8F0] bg-white p-5 shadow-2xs space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
+                <Landmark className="h-4 w-4 text-blue-600" />
+                Banking &amp; Direct Deposit Details
+              </h3>
+              <div className="flex items-center gap-1.5 text-[11px] text-slate-500">
+                <Lock className="h-3 w-3 text-amber-600" />
+                <span>Encrypted &amp; Masked</span>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-5 text-xs">
+              <div>
+                <span className="text-slate-400 block mb-0.5">
+                  Account Holder Name
+                </span>
+                <span className="font-medium text-slate-800">
+                  {selectedEmployee?.bankAccountHolderName ||
+                    `${selectedEmployee?.firstName} ${selectedEmployee?.lastName || ""}`}
+                </span>
+              </div>
+
+              <div>
+                <span className="text-slate-400 block mb-0.5">Bank Name</span>
+                <span className="font-medium text-slate-800">
+                  {selectedEmployee?.bankName || "HDFC Bank"}
+                </span>
+              </div>
+
+              <div>
+                <span className="text-slate-400 block mb-0.5">
+                  Bank IFSC Code
+                </span>
+                <span className="font-mono font-bold text-slate-900">
+                  {selectedEmployee?.ifscCode || "HDFC0001234"}
+                </span>
+              </div>
+
+              <div className="p-3 rounded-lg border border-slate-100 bg-slate-50/50 md:col-span-2">
+                <span className="text-slate-500 block mb-1 font-semibold">
+                  Account Number
+                </span>
+                <span className="font-mono font-bold text-slate-900 text-sm">
+                  {showSensitive && sensitiveRecords?.bankAccountNumber
+                    ? sensitiveRecords.bankAccountNumber
+                    : selectedEmployee?.maskedBankAccountNumber ||
+                      "••••••••••••"}
                 </span>
               </div>
             </div>

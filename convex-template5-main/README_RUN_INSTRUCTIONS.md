@@ -40,8 +40,8 @@ Pre-configured credentials with live payroll and statutory records:
 
 | Role | Email | Password | Access Level |
 | :--- | :--- | :--- | :--- |
-| **Admin** | `admin@indiapaypayroll.com` | `AdminTest@2026!` | Full payroll management, runs, and statutory reporting |
-| **Owner** | `owner@indiapaypayroll.com` | `OwnerTest@2026!` | Executive approval, audit oversight, and company financials |
+| **Admin** | `admin@indiapaypayroll.com` | `[REDACTED_DEMO_ADMIN_PASSWORD]` | Full payroll management, runs, and statutory reporting |
+| **Owner** | `owner@indiapaypayroll.com` | `[REDACTED_DEMO_OWNER_PASSWORD]` | Executive approval, audit oversight, and company financials |
 
 ---
 

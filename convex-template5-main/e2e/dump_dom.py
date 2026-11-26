@@ -1,3 +1,4 @@
+import os
 import asyncio
 from playwright.async_api import async_playwright
 
@@ -7,7 +8,7 @@ async def check():
     page = await b.new_page()
     await page.goto("http://localhost:3000/login")
     await page.fill('input[type="email"]', "admin@indiapaypayroll.com")
-    await page.fill('input[type="password"]', "AdminTest@2026!")
+    await page.fill('input[type="password"]', os.environ.get("DEMO_ADMIN_PASSWORD", ""))
     await page.locator('button:has-text("Sign in")').first.click()
     await page.wait_for_url(lambda u: "/login" not in u, timeout=20000)
     await page.wait_for_function('() => !document.body.innerText.includes("Loading workspaces...")', timeout=20000)

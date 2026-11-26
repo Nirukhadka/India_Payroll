@@ -21,7 +21,7 @@ export function GreytHRAdminDashboard({
   // Queries
   const adminData = useQuery(api.dashboard.adminOperations, { workspaceId });
   const pendingLeaves = adminData?.pendingLeaves ?? [];
-  const activeCount = adminData?.activeEmployeesCount ?? 33;
+  const activeCount = adminData?.activeEmployeesCount ?? 0;
 
   return (
     <div className="w-full bg-[#FFFFFF] min-h-screen overflow-x-hidden">
@@ -219,9 +219,7 @@ export function GreytHRAdminDashboard({
                       </div>
                       <div className="moniter-count">
                         <div className="text-[28px] font-semibold text-[#EA580C] leading-none">
-                          {pendingLeaves.length > 0
-                            ? pendingLeaves.length
-                            : 2}
+                          {pendingLeaves.length}
                         </div>
                         <div className="mt-1 text-[12px] text-[#3B4452]">
                           Things to monitor
@@ -243,7 +241,7 @@ export function GreytHRAdminDashboard({
                           <div className="text-[13px] text-[#94A3B8]">
                             {pendingLeaves.length > 0
                               ? `${pendingLeaves.length} tasks pending for others’ review.`
-                              : "2 tasks pending for others’ review."}
+                              : "0 tasks pending for others’ review."}
                           </div>
                         </div>
                       </div>
@@ -271,7 +269,7 @@ export function GreytHRAdminDashboard({
       ) : (
         /* ── View 2: Operational Dashboard Canvas ────────────────────────────── */
         <div className="w-full">
-          <AdminDashboardView activeCount={activeCount} />
+          <AdminDashboardView workspaceId={workspaceId} activeCount={activeCount} />
         </div>
       )}
     </div>

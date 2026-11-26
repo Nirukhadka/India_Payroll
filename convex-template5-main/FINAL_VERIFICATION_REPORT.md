@@ -907,18 +907,18 @@ MetaMask content script (`inpage.js`) injects `window.ethereum` into all browsin
 - **Email OTP Sco1pe**: Excluded from functional scope per instructions; email OTP configuration is managed separately.
 - **Authentication Mechanism**: Standard supported password authentication flow verified live across all roles without bypass.
 - **Accounts Preserved**:
-  - Owner: `owner@indiapaypayroll.com` / `OwnerTest@2026!`
-  - Admin: `admin@indiapaypayroll.com` / `AdminTest@2026!`
-  - User: `user@indiapaypayroll.com` / `UserTest@2026!`
+  - Owner: `owner@indiapaypayroll.com` / `[REDACTED_DEMO_OWNER_PASSWORD]`
+  - Admin: `admin@indiapaypayroll.com` / `[REDACTED_DEMO_ADMIN_PASSWORD]`
+  - User: `user@indiapaypayroll.com` / `[REDACTED_DEMO_USER_PASSWORD]`
 - **Strict Safety Rules**: No production environment variables altered, zero credentials overwritten, zero test data created in production.
 
 ### 14.2 Live Authentication & Role-Based Session Verification
 
 | Role | Email | Password Verified | Redirection | Workspace Indicator | Route Security | Logout Cleanup | Status |
 |---|---|---|---|---|---|---|---|
-| **Owner** | `owner@indiapaypayroll.com` | `OwnerTest@2026!` | Clean redirect to `/` | `IndiaPay Dev (owner)` | Access to `/payroll` with approve/reject enabled | Awaited sign-out, cleared storage, redirected to `/login` | **PASS** |
-| **Admin** | `admin@indiapaypayroll.com` | `AdminTest@2026!` | Clean redirect to `/` | `IndiaPay Dev (admin)` | Can prepare/submit; approve/reject buttons strictly disabled | Awaited sign-out, cleared storage, redirected to `/login` | **PASS** |
-| **Member**| `user@indiapaypayroll.com`  | `UserTest@2026!`  | Clean redirect to `/` | `IndiaPay Dev (member)`| Direct access to admin routes redirected to `/my-portal` | Awaited sign-out, cleared storage, redirected to `/login` | **PASS** |
+| **Owner** | `owner@indiapaypayroll.com` | `[REDACTED_DEMO_OWNER_PASSWORD]` | Clean redirect to `/` | `IndiaPay Dev (owner)` | Access to `/payroll` with approve/reject enabled | Awaited sign-out, cleared storage, redirected to `/login` | **PASS** |
+| **Admin** | `admin@indiapaypayroll.com` | `[REDACTED_DEMO_ADMIN_PASSWORD]` | Clean redirect to `/` | `IndiaPay Dev (admin)` | Can prepare/submit; approve/reject buttons strictly disabled | Awaited sign-out, cleared storage, redirected to `/login` | **PASS** |
+| **Member**| `user@indiapaypayroll.com`  | `[REDACTED_DEMO_USER_PASSWORD]`  | Clean redirect to `/` | `IndiaPay Dev (member)`| Direct access to admin routes redirected to `/my-portal` | Awaited sign-out, cleared storage, redirected to `/login` | **PASS** |
 
 #### Authentication Edge Cases & Defenses
 - **Invalid Password Rejection**: Tested `owner@indiapaypayroll.com` with incorrect password `IndiPay@83Kx!29` $\rightarrow$ Rejected with error; login refused (**PASS**).
@@ -981,7 +981,7 @@ MetaMask content script (`inpage.js`) injects `window.ethereum` into all browsin
 1. **Third-Party MetaMask Inpage Extension Collision**: Resolved by creating [`ExtensionErrorGuard`](file:///e:/convex-template5-main/convex-template5-main/apps/app/src/components/extension-error-guard.tsx) to capture and cancel browser extension errors before Next.js development overlay can intercept them.
 2. **Login Form Navigation Timing**: Synchronized navigation listeners to support both Next.js App Router SPA transitions and full browser page reloads.
 3. **Workspace Selector Query Loading State**: Ensured UI gracefully handles the Convex subscription loading cycle without throwing unhandled exceptions.
-4. **Owner Password Credential Clarification**: Verified live database state confirming that `OwnerTest@2026!` is the active working password for `owner@indiapaypayroll.com`.
+4. **Owner Password Credential Clarification**: Verified live database state confirming that `[REDACTED_DEMO_OWNER_PASSWORD]` is the active working password for `owner@indiapaypayroll.com`.
 
 ### 14.8 Remaining Blockers & Single Highest-Priority Next Step
 - **Statutory Exports Filing Validation**: Form 138 / Form 24Q and EPFO ECR formats match official Protean and EPFO schemas, but maintain the mandatory **`DRAFT PREVIEW ONLY`** designation until validated against an official CBDT desktop Java FVU binary.
@@ -1003,9 +1003,9 @@ MetaMask content script (`inpage.js`) injects `window.ethereum` into all browsin
 
 | Role | Username / Email | Verified Password | Login Redirect | Session Role Indicator | Authorization Enforced | Observed Result | Status |
 |---|---|---|---|---|---|---|---|
-| **Owner** | `owner@indiapaypayroll.com` | `OwnerTest@2026!` | `/` (Dashboard) | `IndiaPay Dev (owner)` | Full executive visibility; payroll approve/reject enabled | Successful login, full permissions active | **PASS** |
-| **Admin** | `admin@indiapaypayroll.com` | `AdminTest@2026!` | `/` (Dashboard) | `IndiaPay Dev (admin)` | Can create/submit payroll; approve/reject actions disabled | Successful login, submitter role active | **PASS** |
-| **Member**| `user@indiapaypayroll.com`  | `UserTest@2026!`  | `/` &rarr; `/my-portal` | `IndiaPay Dev (member)`| Admin routes redirected to `/my-portal`; access strictly limited to personal records | Successful login, portal isolation active | **PASS** |
+| **Owner** | `owner@indiapaypayroll.com` | `[REDACTED_DEMO_OWNER_PASSWORD]` | `/` (Dashboard) | `IndiaPay Dev (owner)` | Full executive visibility; payroll approve/reject enabled | Successful login, full permissions active | **PASS** |
+| **Admin** | `admin@indiapaypayroll.com` | `[REDACTED_DEMO_ADMIN_PASSWORD]` | `/` (Dashboard) | `IndiaPay Dev (admin)` | Can create/submit payroll; approve/reject actions disabled | Successful login, submitter role active | **PASS** |
+| **Member**| `user@indiapaypayroll.com`  | `[REDACTED_DEMO_USER_PASSWORD]`  | `/` &rarr; `/my-portal` | `IndiaPay Dev (member)`| Admin routes redirected to `/my-portal`; access strictly limited to personal records | Successful login, portal isolation active | **PASS** |
 | **Invalid Credential Defense** | `owner@indiapaypayroll.com` | `IndiPay@83Kx!29` | N/A | None | Authentication rejected; error displayed | Login refused; security intact | **PASS** |
 
 ### 15.3 End-to-End Payroll Workflow Verification (Using Identified Dummy Data)
@@ -1097,19 +1097,19 @@ Every command below was executed against the active repository and recorded live
 Please perform the following 5 checks directly in your browser at `https://roulette-bradley-operate-pets.trycloudflare.com/login`:
 
 1. **Verify Owner Session & Approval Authority**:
-   - Sign in with `owner@indiapaypayroll.com` / `OwnerTest@2026!`.
+   - Sign in with `owner@indiapaypayroll.com` / `[REDACTED_DEMO_OWNER_PASSWORD]`.
    - Confirm the workspace header shows `IndiaPay Dev (owner)`.
    - Navigate to `/payroll` and confirm the **Approve** and **Reject** action buttons are active on submitted runs.
    - Click the user avatar and select **Sign Out**. Verify you are cleanly redirected to `/login`.
 
 2. **Verify Admin Submitter Role & Maker-Checker Block**:
-   - Sign in with `admin@indiapaypayroll.com` / `AdminTest@2026!`.
+   - Sign in with `admin@indiapaypayroll.com` / `[REDACTED_DEMO_ADMIN_PASSWORD]`.
    - Confirm the workspace header shows `IndiaPay Dev (admin)`.
    - Navigate to `/payroll` and confirm you can prepare and submit payroll, but **Approve** / **Reject** buttons are disabled or hidden.
    - Click **Sign Out**. Verify clean redirection to `/login`.
 
 3. **Verify Member Portal & Privacy Isolation**:
-   - Sign in with `user@indiapaypayroll.com` / `UserTest@2026!`.
+   - Sign in with `user@indiapaypayroll.com` / `[REDACTED_DEMO_USER_PASSWORD]`.
    - Confirm you are redirected to `/my-portal` and only your personal profile, leaves, and payslips are displayed.
    - Try navigating directly in the address bar to `/employees` or `/salaries`. Verify you are blocked or redirected back to `/my-portal`.
    - Click **Sign Out**.
@@ -1171,14 +1171,14 @@ All 14 backend test suites and compilation checks were re-run and verified clean
 
 You can verify the 2-role behavior immediately at `https://roulette-bradley-operate-pets.trycloudflare.com/login`:
 
-1. **Sign in as Admin (`admin@indiapaypayroll.com` / `AdminTest@2026!`)**:
+1. **Sign in as Admin (`admin@indiapaypayroll.com` / `[REDACTED_DEMO_ADMIN_PASSWORD]`)**:
    - Confirm you land on the unified **Admin Executive Dashboard**.
    - Note the executive financial metrics: Net Payout, Total Cost, Employer Contributions, and Workforce Reconciliation.
    - Check the **Payroll Approval Queue**: If a run is pending approval, you have an active **Review & Authorize** button.
    - Navigate to `/payroll`: Notice that **Approve** and **Reject** buttons are active and fully operational.
    - Notice you have full access to `/employees`, `/salaries`, `/attendance`, `/reports`, `/compliance`, and `/settings`.
 
-2. **Sign in as User (`user@indiapaypayroll.com` / `UserTest@2026!`)**:
+2. **Sign in as User (`user@indiapaypayroll.com` / `[REDACTED_DEMO_USER_PASSWORD]`)**:
    - Confirm you are routed directly to your personal **Employee Portal** (`/my-portal`).
    - Confirm you only see your personal leave balance, payslips, and profile.
    - Try navigating to `/payroll` or `/employees` in the URL bar: Verify you are protected and restricted to your personal portal.

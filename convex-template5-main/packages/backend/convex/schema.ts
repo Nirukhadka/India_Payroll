@@ -201,6 +201,35 @@ export default defineSchema({
     isEsiMember: v.optional(v.boolean()),
     isRemoved: v.optional(v.boolean()),
     removedAt: v.optional(v.number()),
+    // Separation & Exit Tracking (greytHR-aligned)
+    separationMode: v.optional(
+      v.union(
+        v.literal("resigned"),
+        v.literal("terminated"),
+        v.literal("absconding"),
+        v.literal("retired"),
+        v.literal("contract_end"),
+        v.literal("other"),
+      ),
+    ),
+    resignationSubmittedDate: v.optional(v.string()), // "YYYY-MM-DD"
+    leavingDate: v.optional(v.string()), // "YYYY-MM-DD"
+    leavingReason: v.optional(v.string()),
+    noticeServed: v.optional(v.boolean()),
+    hasLeftOrganization: v.optional(v.boolean()),
+    fitForRehire: v.optional(v.boolean()),
+    clearanceCompleted: v.optional(v.boolean()),
+    familyMembers: v.optional(
+      v.array(
+        v.object({
+          name: v.string(),
+          relationship: v.string(),
+          dob: v.optional(v.string()),
+          phone: v.optional(v.string()),
+          isDependent: v.optional(v.boolean()),
+        }),
+      ),
+    ),
     createdAt: v.number(),
     updatedAt: v.number(),
   })
@@ -329,10 +358,17 @@ export default defineSchema({
     endDate: v.string(), // "YYYY-MM-DD"
     status: v.union(
       v.literal("draft"),
+      v.literal("validation_pending"),
+      v.literal("ready_for_processing"),
+      v.literal("processing"),
       v.literal("calculated"),
       v.literal("pending_approval"),
+      v.literal("statutory_verification_pending"),
+      v.literal("statutory_verified"),
       v.literal("approved"),
       v.literal("processed"),
+      v.literal("finalized"),
+      v.literal("locked"),
     ),
     totalEmployees: v.number(),
     totalGrossSalary: v.number(),
@@ -350,6 +386,33 @@ export default defineSchema({
     rejectionReason: v.optional(v.string()),
     finalizedBy: v.optional(v.id("users")),
     finalizedAt: v.optional(v.number()),
+    // Enterprise Month-End Closing & Statutory Status
+    isLocked: v.optional(v.boolean()),
+    lockedById: v.optional(v.id("users")),
+    lockedAt: v.optional(v.number()),
+    rolloverCompleted: v.optional(v.boolean()),
+    rolloverTargetPeriod: v.optional(v.string()),
+    statutoryFilingStatus: v.optional(
+      v.object({
+        epf: v.object({
+          status: v.string(), // "not_generated" | "generated" | "verified" | "filed" | "paid" | "failed"
+          verifiedAt: v.optional(v.number()),
+          challanRef: v.optional(v.string()),
+          amount: v.optional(v.number()),
+        }),
+        esi: v.object({
+          status: v.string(),
+          verifiedAt: v.optional(v.number()),
+          challanRef: v.optional(v.string()),
+          amount: v.optional(v.number()),
+        }),
+        ecr: v.object({
+          status: v.string(),
+          verifiedAt: v.optional(v.number()),
+          ackNumber: v.optional(v.string()),
+        }),
+      })
+    ),
     // Supplementary Run Fields (optional for full backward compatibility)
     runType: v.optional(
       v.union(v.literal("regular"), v.literal("supplementary")),
@@ -456,6 +519,174 @@ export default defineSchema({
     .index("by_workspace", ["workspaceId"])
     .index("by_run", ["payrollRunId"])
     .index("by_employee", ["employeeId"]),
+
+  // ── Month-End Closing & Next-Month Rollover Enterprise Tables ──────────
+  salaryRevisions: defineTable({
+    workspaceId: v.id("workspaces"),
+    employeeId: v.id("employees"),
+    previousGrossSalary: v.number(),
+    revisedGrossSalary: v.number(),
+    previousBasicSalary: v.number(),
+    revisedBasicSalary: v.number(),
+    allowances: v.array(v.object({ name: v.string(), amount: v.number() })),
+    deductions: v.array(v.object({ name: v.string(), amount: v.number() })),
+    effectiveDate: v.string(), // "YYYY-MM-DD"
+    reason: v.string(),
+    status: v.union(v.literal("pending_approval"), v.literal("approved"), v.literal("rejected")),
+    approvedById: v.optional(v.id("users")),
+    approvedAt: v.optional(v.number()),
+    createdAt: v.number(),
+  })
+    .index("by_workspace", ["workspaceId"])
+    .index("by_employee", ["employeeId"])
+    .index("by_employee_effective", ["employeeId", "effectiveDate"]),
+
+  incentivesAndVariablePay: defineTable({
+    workspaceId: v.id("workspaces"),
+    employeeId: v.id("employees"),
+    title: v.string(),
+    type: v.union(v.literal("one_time"), v.literal("recurring_monthly"), v.literal("bonus"), v.literal("variable")),
+    amount: v.number(),
+    periodMonth: v.string(), // target period "YYYY-MM"
+    endPeriodMonth: v.optional(v.string()), // for recurring
+    isTaxable: v.boolean(),
+    status: v.union(v.literal("draft"), v.literal("approved"), v.literal("paid"), v.literal("cancelled")),
+    payrollRunId: v.optional(v.id("payrollRuns")),
+    approvedById: v.optional(v.id("users")),
+    approvedAt: v.optional(v.number()),
+    createdAt: v.number(),
+  })
+    .index("by_workspace", ["workspaceId"])
+    .index("by_employee_period", ["employeeId", "periodMonth"])
+    .index("by_workspace_period", ["workspaceId", "periodMonth"]),
+
+  // ── Phase 5: Payroll Inputs, Governance & Audit Ledger ────────────────────
+  payrollInputs: defineTable({
+    workspaceId: v.id("workspaces"),
+    employeeId: v.id("employees"),
+    periodMonth: v.string(), // "YYYY-MM"
+    inputType: v.union(
+      v.literal("bonus"),
+      v.literal("variable_pay"),
+      v.literal("incentive"),
+      v.literal("reimbursement"),
+      v.literal("arrears"),
+      v.literal("custom_deduction"),
+      v.literal("advance_salary"),
+      v.literal("overtime"),
+      v.literal("one_time_allowance"),
+    ),
+    amount: v.number(),
+    effectiveDate: v.string(), // "YYYY-MM-DD"
+    description: v.string(),
+    supportingReference: v.optional(v.string()),
+    status: v.union(
+      v.literal("draft"),
+      v.literal("pending_approval"),
+      v.literal("approved"),
+      v.literal("rejected"),
+      v.literal("applied"),
+    ),
+    enteredById: v.id("users"),
+    approvedById: v.optional(v.id("users")),
+    approvedAt: v.optional(v.number()),
+    rejectedReason: v.optional(v.string()),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_workspace", ["workspaceId"])
+    .index("by_workspace_period", ["workspaceId", "periodMonth"])
+    .index("by_employee_period", ["employeeId", "periodMonth"]),
+
+  payrollGovernanceAudit: defineTable({
+    workspaceId: v.id("workspaces"),
+    periodMonth: v.string(), // "YYYY-MM"
+    event: v.string(), // "INPUT_LOCKED", "INPUT_UNLOCKED", "PROCESSING_INITIATED", "PROCESSING_COMPLETED", "VIEW_RELEASED", "VIEW_HELD", "PAYSLIP_RELEASED", "PAYSLIP_HELD", "INPUT_CREATED", "INPUT_UPDATED", "INPUT_APPROVED", "INPUT_REJECTED"
+    employeeId: v.optional(v.id("employees")),
+    actorUserId: v.id("users"),
+    actorName: v.string(),
+    reason: v.string(),
+    previousState: v.optional(v.string()),
+    newState: v.string(),
+    timestamp: v.number(),
+  })
+    .index("by_workspace", ["workspaceId"])
+    .index("by_workspace_period", ["workspaceId", "periodMonth"]),
+
+  // Phase 6: Employee Separation & Offboarding Clearance Tracking
+  offboardingClearances: defineTable({
+    workspaceId: v.id("workspaces"),
+    employeeId: v.id("employees"),
+    resignationId: v.optional(v.id("resignations")),
+    stage: v.union(
+      v.literal("pre_clearance"),
+      v.literal("clearance"),
+      v.literal("post_clearance"),
+    ),
+    separationMode: v.string(), // "resigned", "terminated", "absconding", "retired", "contract_end", "other"
+    resignationDate: v.string(), // "YYYY-MM-DD"
+    lastWorkingDay: v.string(), // "YYYY-MM-DD"
+    noticePeriodDays: v.number(),
+    noticeServed: v.boolean(),
+    assignedHrOwnerId: v.optional(v.id("users")),
+    exitReason: v.optional(v.string()),
+    remarks: v.optional(v.string()),
+    // Departmental Clearance Checklist Items
+    departmentChecklist: v.array(
+      v.object({
+        departmentKey: v.string(), // "it_assets", "finance_dues", "admin_access", "reporting_manager", "hr_formalities"
+        departmentLabel: v.string(),
+        status: v.union(
+          v.literal("pending"),
+          v.literal("completed"),
+          v.literal("blocked"),
+        ),
+        responsibleOwner: v.string(),
+        completedAt: v.optional(v.number()),
+        completedBy: v.optional(v.id("users")),
+        remarks: v.optional(v.string()),
+      }),
+    ),
+    // Audit / transition history
+    activityHistory: v.array(
+      v.object({
+        action: v.string(), // "stage_transition", "checklist_update", "exit_initiated", "remarks_added"
+        fromStage: v.optional(v.string()),
+        toStage: v.optional(v.string()),
+        actorUserId: v.id("users"),
+        actorName: v.string(),
+        remarks: v.optional(v.string()),
+        timestamp: v.number(),
+      }),
+    ),
+    clearanceCompletedAt: v.optional(v.number()),
+    exitFinalizedAt: v.optional(v.number()),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_workspace", ["workspaceId"])
+    .index("by_employee", ["employeeId"])
+    .index("by_workspace_stage", ["workspaceId", "stage"])
+    .index("by_workspace_employee", ["workspaceId", "employeeId"]),
+
+  leaveCarryForwardRecords: defineTable({
+    workspaceId: v.id("workspaces"),
+    employeeId: v.id("employees"),
+    leaveType: v.string(),
+    fromPeriod: v.string(), // "YYYY-MM"
+    toPeriod: v.string(), // "YYYY-MM"
+    openingBalance: v.number(),
+    accruedInPeriod: v.number(),
+    consumedInPeriod: v.number(),
+    closingBalance: v.number(),
+    carriedForwardAmount: v.number(),
+    lapsedAmount: v.number(),
+    encashedAmount: v.optional(v.number()),
+    rolloverTimestamp: v.number(),
+  })
+    .index("by_workspace", ["workspaceId"])
+    .index("by_employee_to_period", ["employeeId", "toPeriod"])
+    .index("by_from_to_period", ["workspaceId", "fromPeriod", "toPeriod"]),
 
   workspaceCompliance: defineTable({
     workspaceId: v.id("workspaces"),
@@ -851,6 +1082,30 @@ export default defineSchema({
   })
     .index("by_workspace", ["workspaceId"])
     .index("by_employee", ["employeeId"]),
+
+  // Attendance Processing Execution History Runs
+  attendanceProcessingRuns: defineTable({
+    workspaceId: v.id("workspaces"),
+    periodMonth: v.string(), // "YYYY-MM"
+    startDate: v.string(), // "YYYY-MM-DD"
+    endDate: v.string(), // "YYYY-MM-DD"
+    totalEmployees: v.number(),
+    processedCount: v.number(),
+    successCount: v.number(),
+    failureCount: v.number(),
+    exceptionsFound: v.number(),
+    status: v.union(
+      v.literal("in_progress"),
+      v.literal("completed"),
+      v.literal("failed"),
+    ),
+    initiatedBy: v.id("users"),
+    startedAt: v.number(),
+    completedAt: v.optional(v.number()),
+    notes: v.optional(v.string()),
+  })
+    .index("by_workspace", ["workspaceId"])
+    .index("by_workspace_period", ["workspaceId", "periodMonth"]),
 
   // Compensatory Off (Comp-Off) Grant Requests
   compOffRequests: defineTable({
@@ -1970,7 +2225,47 @@ export default defineSchema({
     ),
     calculatedBy: v.id("users"),
     approvedBy: v.optional(v.id("users")),
+    approvedAt: v.optional(v.number()),
     paidAt: v.optional(v.number()),
+    paidBy: v.optional(v.id("users")),
+    paymentMode: v.optional(v.string()),
+    paymentReference: v.optional(v.string()),
+    settlementDate: v.optional(v.string()), // "YYYY-MM-DD"
+    resignationSubmittedDate: v.optional(v.string()),
+    separationMode: v.optional(v.string()),
+    noticeRequired: v.optional(v.boolean()),
+    contractualNoticeDays: v.optional(v.number()),
+    noticeDaysServed: v.optional(v.number()),
+    noticeWaived: v.optional(v.boolean()),
+    employerNoticeCompensation: v.optional(v.number()),
+    totalDaysInPeriod: v.optional(v.number()),
+    daysEmployed: v.optional(v.number()),
+    daysWorked: v.optional(v.number()),
+    paidLeaveDays: v.optional(v.number()),
+    lopDays: v.optional(v.number()),
+    payableDays: v.optional(v.number()),
+    fullMonthGrossSalary: v.optional(v.number()),
+    regularPayrollAlreadyPaidGross: v.optional(v.number()),
+    regularPayrollAlreadyPaidNet: v.optional(v.number()),
+    regularPayrollAlreadyPaidStatutory: v.optional(v.number()),
+    approvedIncentivesAmount: v.optional(v.number()),
+    reimbursementsPayable: v.optional(v.number()),
+    otherPayableAmount: v.optional(v.number()),
+    statutoryDeductionsTotal: v.optional(v.number()),
+    statutoryBreakdown: v.optional(
+      v.array(v.object({ name: v.string(), amount: v.number() })),
+    ),
+    remarks: v.optional(v.string()),
+    warnings: v.optional(v.array(v.string())),
+    sourceIncentiveIds: v.optional(v.array(v.id("incentivesAndVariablePay"))),
+    sourceLoanIds: v.optional(v.array(v.id("loans"))),
+    sourceReimbursementIds: v.optional(v.array(v.id("reimbursementClaims"))),
+    isLocked: v.optional(v.boolean()),
+    lockedBy: v.optional(v.id("users")),
+    lockedAt: v.optional(v.number()),
+    cancelledBy: v.optional(v.id("users")),
+    cancelledAt: v.optional(v.number()),
+    cancellationReason: v.optional(v.string()),
     createdAt: v.number(),
     updatedAt: v.number(),
   })

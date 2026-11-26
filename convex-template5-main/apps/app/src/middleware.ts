@@ -32,6 +32,11 @@ function applySecurityHeaders<T extends { headers?: Headers }>(res: T): T {
 }
 
 export default convexAuthNextjsMiddleware(async (request, { convexAuth }) => {
+  // Pass through Next.js Server Actions (e.g. Convex Auth cookie sync) directly without i18n rewrite
+  if (request.headers.has("next-action")) {
+    return;
+  }
+
   const isSignIn = isSignInPage(request);
   const isExpired =
     request.nextUrl.searchParams.has("expired") ||

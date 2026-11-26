@@ -6,17 +6,25 @@ import { useMutation, useQuery } from "convex/react";
 import {
   AlertCircle,
   ArrowRight,
+  Calendar,
   CheckCircle2,
   ChevronRight,
   Clock,
   Download,
+  FileCheck2,
+  FileText,
   Info,
+  Layers,
   Loader2,
+  Lock,
   Play,
   RotateCcw,
   ShieldAlert,
   ShieldCheck,
   Sparkles,
+  TrendingUp,
+  UserCheck,
+  Users,
 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
@@ -25,7 +33,8 @@ import { PayrollHeader } from "../payroll-header";
 export default function ProcessPayrollPage() {
   const { current, workspaces } = useWorkspace();
   const effectiveWorkspaceId = current ?? workspaces[0]?._id;
-  const periodMonth = "2026-11";
+  const [selectedPeriod, setSelectedPeriod] = useState("2026-11");
+  const periodMonth = selectedPeriod;
 
   // Dynamic real checklist from Convex
   const checklistData = useQuery(
@@ -38,13 +47,29 @@ export default function ProcessPayrollPage() {
     effectiveWorkspaceId ? { workspaceId: effectiveWorkspaceId, periodMonth } : "skip"
   );
 
+  const overviewData = useQuery(
+    api.payrollLifecycle.getPayrollOverview,
+    effectiveWorkspaceId ? { workspaceId: effectiveWorkspaceId, periodMonth } : "skip"
+  );
+
+  const rolloverPreview = useQuery(
+    api.payrollLifecycle.previewNextMonthRollover,
+    effectiveWorkspaceId ? { workspaceId: effectiveWorkspaceId, currentPeriod: periodMonth } : "skip"
+  );
+
   const createRun = useMutation(api.payroll.createRun);
+  const updateStatutory = useMutation(api.payrollLifecycle.updateStatutoryFilingStatus);
+  const lockAndRollover = useMutation(api.payrollLifecycle.lockPeriodAndRolloverToNextMonth);
 
   const [helpOpen, setHelpOpen] = useState(true);
   const [processingState, setProcessingState] = useState<
     "ready" | "processing" | "completed" | "error"
   >("ready");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [rolloverState, setRolloverState] = useState<
+    "idle" | "locking" | "success" | "error"
+  >("idle");
+  const [rolloverMessage, setRolloverMessage] = useState<string | null>(null);
 
   const handleProcess = async () => {
     if (!effectiveWorkspaceId) return;
@@ -67,46 +92,45 @@ export default function ProcessPayrollPage() {
     }
   };
 
-  const tasks = checklistData?.tasks ?? [
-    {
-      id: "lock_prev",
-      label: "Lock Previous Payroll",
-      description: "Ensure previous month period is finalized",
-      completed: true,
-      isBlocking: true,
-    },
-    {
-      id: "salary_structures",
-      label: "Salary Structure Assignments",
-      description: "Validate employee salary structure assignments",
-      completed: true,
-      isBlocking: true,
-    },
-    {
-      id: "additions",
-      label: "Employee Additions",
-      description: "Check new joiners for current cutoff",
-      completed: true,
-      isBlocking: false,
-    },
-    {
-      id: "separations",
-      label: "Employee Separations",
-      description: "Check settled separation records",
-      completed: true,
-      isBlocking: false,
-    },
-    {
-      id: "attendance_lop",
-      label: "Attendance & LOP Verification",
-      description: "Verify attendance muster and Loss of Pay days",
-      completed: true,
-      isBlocking: false,
-    },
-  ];
+  const handleVerifyStatutory = async (type: "epf" | "esi" | "ecr") => {
+    if (!effectiveWorkspaceId || !overviewData?.payrollRunId) return;
+    try {
+      await updateStatutory({
+        workspaceId: effectiveWorkspaceId,
+        payrollRunId: overviewData.payrollRunId,
+        filingType: type,
+        status: "verified",
+        referenceNumber: `VERIFIED-${type.toUpperCase()}-${Date.now().toString().slice(-6)}`,
+      });
+    } catch (err: unknown) {
+      setErrorMessage((err as Error)?.message || "Failed to verify statutory filing");
+    }
+  };
 
+  const handleLockAndRollover = async () => {
+    if (!effectiveWorkspaceId) return;
+    setRolloverState("locking");
+    setRolloverMessage(null);
+    try {
+      const res = await lockAndRollover({
+        workspaceId: effectiveWorkspaceId,
+        currentPeriod: periodMonth,
+      });
+      setRolloverState("success");
+      setRolloverMessage(
+        `Successfully locked ${res.fromPeriod} and rolled over to ${res.nextPeriod}! Next month period initialized with ${res.eligibleHeadcount} eligible employees.`
+      );
+      setSelectedPeriod(res.nextPeriod);
+    } catch (err: unknown) {
+      setRolloverState("error");
+      setRolloverMessage((err as Error)?.message || "Failed to lock period and execute next-month rollover");
+    }
+  };
+
+  const tasks = checklistData?.tasks ?? [];
   const completedCount = tasks.filter((t) => t.completed).length;
-  const canProcess = checklistData?.canProcess ?? true;
+  const canProcess = checklistData?.canProcess ?? false;
+  const statStatus = overviewData?.statutoryFilingStatus;
 
   return (
     <div className="flex min-h-screen w-full flex-col bg-[#F7F7F7] text-[#394657] font-sans antialiased text-[14px]">
@@ -271,6 +295,285 @@ export default function ProcessPayrollPage() {
                 <AlertCircle className="h-4 w-4" />
                 {errorMessage}
               </span>
+            )}
+          </div>
+
+          {/* ══════════════════════════════════════════════════════════════════════ */}
+          {/* MONTH-END CLOSING & AUTOMATIC NEXT-MONTH ROLLOVER SECTION             */}
+          {/* ══════════════════════════════════════════════════════════════════════ */}
+          <div className="mt-12 pt-8 border-t-2 border-slate-200">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-slate-100">
+              <div>
+                <div className="flex items-center gap-2">
+                  <h2 className="text-lg font-bold text-slate-900">
+                    Enterprise Month-End Closing &amp; Next-Month Rollover
+                  </h2>
+                  <span className={`px-2 py-0.5 rounded text-[11px] font-bold uppercase tracking-wider ${
+                    overviewData?.isLocked
+                      ? "bg-purple-100 text-purple-800"
+                      : overviewData?.runStatus === "processed"
+                      ? "bg-emerald-100 text-emerald-800"
+                      : "bg-slate-100 text-slate-700"
+                  }`}>
+                    {overviewData?.isLocked ? "LOCKED" : overviewData?.runStatus ?? "NOT INITIALIZED"}
+                  </span>
+                </div>
+                <p className="text-xs text-slate-500 mt-1">
+                  Finalize statutory compliance filing, verify EPF/ESI/ECR reconciliation, and roll over to {rolloverPreview?.nextPeriod || "next period"}.
+                </p>
+              </div>
+
+              {/* Next Month Period Indicator */}
+              <div className="flex items-center gap-3">
+                <span className="text-xs text-slate-500">Active Period:</span>
+                <select
+                  value={selectedPeriod}
+                  onChange={(e) => setSelectedPeriod(e.target.value)}
+                  className="rounded border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-800 bg-white"
+                >
+                  <option value="2026-11">November 2026 (Closing)</option>
+                  <option value="2026-12">December 2026 (Next Period)</option>
+                </select>
+              </div>
+            </div>
+
+            {/* 4-Step Month-End Pipeline Stepper */}
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mt-6">
+              {/* Step 1: Process Payroll */}
+              <div className="p-3.5 rounded border border-slate-200 bg-slate-50/50">
+                <div className="flex items-center justify-between text-xs text-slate-500 mb-1">
+                  <span className="font-semibold text-slate-700">1. Calculate &amp; Process</span>
+                  {overviewData?.runStatus ? (
+                    <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                  ) : (
+                    <Clock className="h-4 w-4 text-slate-400" />
+                  )}
+                </div>
+                <div className="text-sm font-bold text-slate-900">
+                  {overviewData?.runStatus ? "Processed" : "Pending"}
+                </div>
+                <p className="text-[11px] text-slate-500 mt-1">
+                  Net payout calculated: ₹{overviewData?.netPay?.toLocaleString("en-IN") || 0}
+                </p>
+              </div>
+
+              {/* Step 2: Statutory Verification */}
+              <div className="p-3.5 rounded border border-slate-200 bg-slate-50/50">
+                <div className="flex items-center justify-between text-xs text-slate-500 mb-1">
+                  <span className="font-semibold text-slate-700">2. Statutory Records</span>
+                  {rolloverPreview?.statutoryReady ? (
+                    <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                  ) : (
+                    <AlertCircle className="h-4 w-4 text-amber-500" />
+                  )}
+                </div>
+                <div className="text-sm font-bold text-slate-900">
+                  {rolloverPreview?.statutoryReady ? "Verified" : "Verification Pending"}
+                </div>
+                <p className="text-[11px] text-slate-500 mt-1">
+                  EPF: {statStatus?.epf?.status || "unverified"} · ESI: {statStatus?.esi?.status || "unverified"}
+                </p>
+              </div>
+
+              {/* Step 3: Finalize & Release */}
+              <div className="p-3.5 rounded border border-slate-200 bg-slate-50/50">
+                <div className="flex items-center justify-between text-xs text-slate-500 mb-1">
+                  <span className="font-semibold text-slate-700">3. Finalize &amp; Payout</span>
+                  {overviewData?.finalizedAt ? (
+                    <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                  ) : (
+                    <Clock className="h-4 w-4 text-slate-400" />
+                  )}
+                </div>
+                <div className="text-sm font-bold text-slate-900">
+                  {overviewData?.finalizedAt ? "Finalized" : "Pending"}
+                </div>
+                <p className="text-[11px] text-slate-500 mt-1">
+                  Payslips and bank statements unlocked
+                </p>
+              </div>
+
+              {/* Step 4: Next-Month Rollover */}
+              <div className="p-3.5 rounded border border-slate-200 bg-slate-50/50">
+                <div className="flex items-center justify-between text-xs text-slate-500 mb-1">
+                  <span className="font-semibold text-slate-700">4. Lock &amp; Rollover</span>
+                  {overviewData?.isLocked ? (
+                    <Lock className="h-4 w-4 text-purple-600" />
+                  ) : (
+                    <Clock className="h-4 w-4 text-slate-400" />
+                  )}
+                </div>
+                <div className="text-sm font-bold text-slate-900">
+                  {overviewData?.isLocked ? `Locked (${overviewData.rolloverTargetPeriod})` : "Ready to Lock"}
+                </div>
+                <p className="text-[11px] text-slate-500 mt-1">
+                  Carries forward leave &amp; applies revisions
+                </p>
+              </div>
+            </div>
+
+            {/* Statutory Action Verification Panel */}
+            <div className="mt-6 rounded border border-blue-100 bg-blue-50/30 p-4">
+              <h4 className="text-xs font-bold text-blue-900 uppercase tracking-wider mb-2">
+                Mandatory Statutory Verification Gate
+              </h4>
+              <p className="text-xs text-blue-700 mb-4">
+                Statutory filing status must be verified before period lock. Confirm compliance records below:
+              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="bg-white p-3 rounded border border-blue-200 flex items-center justify-between">
+                  <div>
+                    <span className="text-xs font-semibold text-slate-800">EPFO Monthly ECR</span>
+                    <p className="text-[11px] text-slate-500">Status: {statStatus?.epf?.status ?? "not_generated"}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleVerifyStatutory("epf")}
+                    className="px-2.5 py-1 text-[11px] font-semibold rounded bg-blue-600 text-white hover:bg-blue-700 transition"
+                  >
+                    Verify EPF
+                  </button>
+                </div>
+
+                <div className="bg-white p-3 rounded border border-blue-200 flex items-center justify-between">
+                  <div>
+                    <span className="text-xs font-semibold text-slate-800">ESIC Monthly Return</span>
+                    <p className="text-[11px] text-slate-500">Status: {statStatus?.esi?.status ?? "not_generated"}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleVerifyStatutory("esi")}
+                    className="px-2.5 py-1 text-[11px] font-semibold rounded bg-blue-600 text-white hover:bg-blue-700 transition"
+                  >
+                    Verify ESI
+                  </button>
+                </div>
+
+                <div className="bg-white p-3 rounded border border-blue-200 flex items-center justify-between">
+                  <div>
+                    <span className="text-xs font-semibold text-slate-800">ECR Filing Text File</span>
+                    <p className="text-[11px] text-slate-500">Status: {statStatus?.ecr?.status ?? "not_generated"}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleVerifyStatutory("ecr")}
+                    className="px-2.5 py-1 text-[11px] font-semibold rounded bg-blue-600 text-white hover:bg-blue-700 transition"
+                  >
+                    Verify ECR
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Next Month Readiness Preview Card */}
+            {rolloverPreview && (
+              <div className="mt-6 rounded border border-slate-200 bg-white p-4">
+                <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                  <h4 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                    <Calendar className="h-4 w-4 text-purple-600" />
+                    Next-Month Rollover Preview ({rolloverPreview.nextPeriod})
+                  </h4>
+                  <span className="text-xs font-semibold text-slate-600">
+                    Eligible Headcount: {rolloverPreview.eligibleHeadcount} Employees
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-4 text-center">
+                  <div className="p-2.5 rounded bg-slate-50 border border-slate-100">
+                    <span className="text-[11px] text-slate-500">New Additions</span>
+                    <div className="text-lg font-bold text-slate-900 mt-0.5">
+                      {rolloverPreview.nextMonthAdditionsCount}
+                    </div>
+                  </div>
+                  <div className="p-2.5 rounded bg-slate-50 border border-slate-100">
+                    <span className="text-[11px] text-slate-500">Separations Excluded</span>
+                    <div className="text-lg font-bold text-slate-900 mt-0.5">
+                      {rolloverPreview.separationsExcludedCount}
+                    </div>
+                  </div>
+                  <div className="p-2.5 rounded bg-slate-50 border border-slate-100">
+                    <span className="text-[11px] text-slate-500">Approved Salary Revisions</span>
+                    <div className="text-lg font-bold text-slate-900 mt-0.5">
+                      {rolloverPreview.salaryRevisionsCount}
+                    </div>
+                  </div>
+                  <div className="p-2.5 rounded bg-slate-50 border border-slate-100">
+                    <span className="text-[11px] text-slate-500">Approved Incentives</span>
+                    <div className="text-lg font-bold text-slate-900 mt-0.5">
+                      ₹{rolloverPreview.totalIncentivesAmount.toLocaleString("en-IN")}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Blockers Alert if any */}
+                {rolloverPreview.blockers.length > 0 && !overviewData?.isLocked && (
+                  <div className="mt-4 p-3 rounded bg-amber-50 border border-amber-200 text-xs text-amber-800">
+                    <div className="font-bold flex items-center gap-1.5 mb-1">
+                      <AlertCircle className="h-4 w-4 text-amber-600" />
+                      Outstanding Month-End Closing Blockers:
+                    </div>
+                    <ul className="list-disc pl-5 space-y-0.5">
+                      {rolloverPreview.blockers.map((b, idx) => (
+                        <li key={idx}>{b}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {/* Final Rollover Action Button */}
+                <div className="mt-5 flex items-center justify-between pt-4 border-t border-slate-100">
+                  <p className="text-xs text-slate-500">
+                    {overviewData?.isLocked
+                      ? `Period ${periodMonth} is locked and rollover has completed.`
+                      : `Locking will permanently close ${periodMonth} and initialize ${rolloverPreview.nextPeriod}.`}
+                  </p>
+
+                  <button
+                    type="button"
+                    disabled={!rolloverPreview.canRollover || rolloverState === "locking" || overviewData?.isLocked}
+                    onClick={handleLockAndRollover}
+                    className={`px-5 py-2 rounded text-xs font-bold text-white transition flex items-center gap-2 ${
+                      overviewData?.isLocked
+                        ? "bg-purple-700 cursor-default opacity-90"
+                        : !rolloverPreview.canRollover
+                        ? "bg-slate-300 cursor-not-allowed"
+                        : "bg-purple-600 hover:bg-purple-700 cursor-pointer shadow-sm"
+                    }`}
+                  >
+                    {rolloverState === "locking" ? (
+                      <>
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        Executing Month-End Closing &amp; Rollover...
+                      </>
+                    ) : overviewData?.isLocked ? (
+                      <>
+                        <Lock className="h-3.5 w-3.5" />
+                        Period Locked &amp; Rolled Over
+                      </>
+                    ) : (
+                      <>
+                        <Lock className="h-3.5 w-3.5" />
+                        Lock Period &amp; Rollover to {rolloverPreview.nextPeriod}
+                      </>
+                    )}
+                  </button>
+                </div>
+
+                {rolloverMessage && (
+                  <div className={`mt-3 p-3 rounded text-xs font-semibold flex items-center gap-2 ${
+                    rolloverState === "success"
+                      ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
+                      : "bg-red-50 text-red-800 border border-red-200"
+                  }`}>
+                    {rolloverState === "success" ? (
+                      <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
+                    ) : (
+                      <AlertCircle className="h-4 w-4 text-red-600 shrink-0" />
+                    )}
+                    <span>{rolloverMessage}</span>
+                  </div>
+                )}
+              </div>
             )}
           </div>
         </div>

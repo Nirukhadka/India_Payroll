@@ -29,7 +29,7 @@ async function run() {
   const ws = new WebSocket(tab.webSocketDebuggerUrl);
   await new Promise(r => ws.on('open', r));
 
-  console.log('Testing sign in with admin@indiapaypayroll.com / AdminTest@2026!...');
+  console.log('Testing sign in with admin@indiapaypayroll.com / REDACTED_USE_ENV_DEMO_ADMIN_PASSWORD...');
 
   const result = await sendCDP(ws, 'Runtime.evaluate', {
     expression: `(async () => {
@@ -47,7 +47,7 @@ async function run() {
       nativeInputValueSetter.call(emailInput, 'admin@indiapaypayroll.com');
       emailInput.dispatchEvent(new Event('input', { bubbles: true }));
 
-      nativeInputValueSetter.call(passInput, 'AdminTest@2026!');
+      nativeInputValueSetter.call(passInput, (process.env.DEMO_ADMIN_PASSWORD || ''));
       passInput.dispatchEvent(new Event('input', { bubbles: true }));
 
       signInBtn.click();

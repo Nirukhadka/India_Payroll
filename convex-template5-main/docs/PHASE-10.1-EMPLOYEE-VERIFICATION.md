@@ -12,9 +12,9 @@ In accordance with strict security requirements:
 - The local development authentication relies on Convex Auth's Password provider and Scrypt hashing.
 - Dev test accounts are provisioned via `packages/backend/convex/devAccounts.ts` with no secrets or passwords hardcoded into source code.
 - Verified test credentials (case-sensitive):
-  - **Admin**: `admin@indiapaypayroll.com` / `AdminTest@2026!` (Access: Admin dashboard, full employee management, statutory payroll processing)
-  - **Member (User)**: `user@indiapaypayroll.com` / `UserTest@2026!` (Access: Employee Self-Service `/my-portal`)
-  - **Owner**: `owner@indiapaypayroll.com` / `OwnerTest@2026!` (Access: Organization settings & workspace management)
+  - **Admin**: `admin@indiapaypayroll.com` / `[REDACTED_DEMO_ADMIN_PASSWORD]` (Access: Admin dashboard, full employee management, statutory payroll processing)
+  - **Member (User)**: `user@indiapaypayroll.com` / `[REDACTED_DEMO_USER_PASSWORD]` (Access: Employee Self-Service `/my-portal`)
+  - **Owner**: `owner@indiapaypayroll.com` / `[REDACTED_DEMO_OWNER_PASSWORD]` (Access: Organization settings & workspace management)
 - Zero authentication bypasses, fake mock overrides, or plain-text secrets logged.
 
 ---

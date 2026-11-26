@@ -1,10 +1,18 @@
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { ConvexError, v } from "convex/values";
-import { mutation, query } from "./_generated/server";
+import type { Id } from "./_generated/dataModel";
+import {
+  type MutationCtx,
+  type QueryCtx,
+  mutation,
+  query,
+} from "./_generated/server";
 import { audit } from "./auditLog";
 import { requireMember, requireRole } from "./orgs";
 
 import { maskAccountNumber, maskPan, maskUan } from "./employees";
+import { calculateEmployeeLoanDeductions } from "./payrollLoanHelper";
+import { calculateEmployeeReimbursements } from "./payrollReimbursementHelper";
 import { isSalaryNewer } from "./salaries";
 import {
   type CalculationContext,
@@ -12,10 +20,353 @@ import {
   getDaysInMonth,
 } from "./statutory";
 import { numberToIndianWords } from "./statutoryReports";
-import { calculateEmployeeLoanDeductions } from "./payrollLoanHelper";
-import { calculateEmployeeReimbursements } from "./payrollReimbursementHelper";
 
 export { getDaysInMonth, type CalculationContext, computeEmployeePayrollItem };
+
+/**
+ * Shared payroll calculation helper used by both calculatePreview and createRun.
+ * Enforces joining-date eligibility, mid-month proration, and approved incentives.
+ */
+async function computeWorkspacePayrollItems(
+  ctx: QueryCtx | MutationCtx,
+  workspaceId: Id<"workspaces">,
+  periodMonth: string,
+) {
+  const parts = periodMonth.split("-");
+  const yearStr = parts[0] ?? "";
+  const monthStr = parts[1] ?? "";
+  const year = Number.parseInt(yearStr, 10);
+  const month = Number.parseInt(monthStr, 10);
+  if (!year || !month || month < 1 || month > 12) {
+    throw new ConvexError("Invalid period format. Use YYYY-MM.");
+  }
+
+  const totalDaysInMonth = getDaysInMonth(year, month);
+  const startDate = `${periodMonth}-01`;
+  const endDate = `${periodMonth}-${String(totalDaysInMonth).padStart(2, "0")}`;
+
+  // Get active employees eligible for this payroll period (exclude removed & future joiners)
+  const rawEmployees = await ctx.db
+    .query("employees")
+    .withIndex("by_workspace_status", (q) =>
+      q.eq("workspaceId", workspaceId).eq("status", "active"),
+    )
+    .collect();
+
+  // Retrieve F&F settlements to prevent double-paying exited/F&F-settled employees
+  const allFnf = await ctx.db
+    .query("fnfSettlements")
+    .withIndex("by_workspace", (q) => q.eq("workspaceId", workspaceId))
+    .collect();
+  const fnfByEmployee = new Map<string, (typeof allFnf)[0]>();
+  for (const s of allFnf) {
+    if (s.clearanceStatus === "CANCELLED") continue;
+    fnfByEmployee.set(s.employeeId, s);
+  }
+
+  const employees = rawEmployees.filter((emp) => {
+    if (emp.isRemoved) return false;
+    if (emp.joiningDate && emp.joiningDate > endDate) return false;
+    const fnf = fnfByEmployee.get(emp._id);
+    if (fnf) {
+      if (fnf.leavingDate < startDate) return false;
+      if (fnf.leavingDate <= endDate && fnf.clearanceStatus === "PAID") {
+        return false;
+      }
+    }
+    return true;
+  });
+
+  // Get latest salaries
+  const allSalaries = await ctx.db
+    .query("salaries")
+    .withIndex("by_workspace", (q) => q.eq("workspaceId", workspaceId))
+    .collect();
+
+  const currentSalaries = new Map<string, (typeof allSalaries)[0]>();
+  for (const s of allSalaries) {
+    const existing = currentSalaries.get(s.employeeId);
+    if (!existing || isSalaryNewer(s, existing)) {
+      currentSalaries.set(s.employeeId, s);
+    }
+  }
+
+  // Get approved incentives / variable pay for this period (exclude pending, rejected, cancelled)
+  const allIncentives = await ctx.db
+    .query("incentivesAndVariablePay")
+    .withIndex("by_workspace", (q) => q.eq("workspaceId", workspaceId))
+    .collect();
+
+  const incentivesByEmployee = new Map<
+    string,
+    Array<{ title: string; amount: number }>
+  >();
+  for (const inc of allIncentives) {
+    if (inc.status !== "approved") continue;
+    const isSinglePeriodMatch =
+      (inc.type === "one_time" ||
+        inc.type === "bonus" ||
+        inc.type === "variable") &&
+      inc.periodMonth === periodMonth;
+    const isRecurringMatch =
+      inc.type === "recurring_monthly" &&
+      inc.periodMonth <= periodMonth &&
+      (!inc.endPeriodMonth || periodMonth <= inc.endPeriodMonth);
+    if (!isSinglePeriodMatch && !isRecurringMatch) continue;
+    const list = incentivesByEmployee.get(inc.employeeId) ?? [];
+    list.push({ title: inc.title, amount: inc.amount });
+    incentivesByEmployee.set(inc.employeeId, list);
+  }
+
+  // Get LOP settings
+  const lopSettings = (await ctx.db
+    .query("lopSettings")
+    .withIndex("by_workspace", (q) => q.eq("workspaceId", workspaceId))
+    .first()) ?? {
+    calculationBasis: "calendar_days" as const,
+    includeUnpaidLeave: true,
+    includeAbsent: true,
+    halfDayFactor: 0.5,
+  };
+
+  // Get attendance records in period
+  const attendanceRecords = await ctx.db
+    .query("attendance")
+    .withIndex("by_workspace", (q) => q.eq("workspaceId", workspaceId))
+    .collect();
+
+  const periodAttendance = attendanceRecords.filter(
+    (a) => a.date >= startDate && a.date <= endDate,
+  );
+
+  // Get compliance settings
+  const workspaceCompliance = (await ctx.db
+    .query("workspaceCompliance")
+    .withIndex("by_workspace", (q) => q.eq("workspaceId", workspaceId))
+    .first()) ?? {
+    epfEnabled: false,
+    epfWageCeiling: 15000,
+    epfRestrictToCeiling: true,
+    epsEnabled: true,
+    epsWageCeiling: 15000,
+    edliEnabled: true,
+    adminChargesEnabled: true,
+    esiEnabled: false,
+    esiWageCeiling: 21000,
+    ptState: undefined,
+    ptEnabled: false,
+    lwfEnabled: false,
+    lwfState: undefined,
+  };
+
+  const allEmployeeCompliance = await ctx.db
+    .query("employeeCompliance")
+    .withIndex("by_workspace", (q) => q.eq("workspaceId", workspaceId))
+    .collect();
+
+  const empComplianceMap = new Map<string, (typeof allEmployeeCompliance)[0]>();
+  for (const ec of allEmployeeCompliance) {
+    empComplianceMap.set(ec.employeeId, ec);
+  }
+
+  // Retrieve active loans and existing repayments for this period
+  const activeLoans = await ctx.db
+    .query("loans")
+    .withIndex("by_workspace", (q) => q.eq("workspaceId", workspaceId))
+    .filter((q) => q.eq(q.field("status"), "ACTIVE"))
+    .collect();
+
+  const existingRepaymentsForPeriod = await ctx.db
+    .query("loanRepayments")
+    .withIndex("by_workspace_month", (q) =>
+      q.eq("workspaceId", workspaceId).eq("repaymentMonth", periodMonth),
+    )
+    .filter((q) => q.eq(q.field("deductionStatus"), "PROCESSED"))
+    .collect();
+
+  const processedLoanIds = new Set<string>(
+    existingRepaymentsForPeriod.map((r) => r.loanId),
+  );
+
+  // Retrieve approved reimbursements eligible for payout in this payroll period
+  const approvedReimbursements = await ctx.db
+    .query("reimbursementClaims")
+    .withIndex("by_workspace", (q) => q.eq("workspaceId", workspaceId))
+    .filter((q) => q.eq(q.field("status"), "APPROVED"))
+    .collect();
+
+  const items = employees.map((emp) => {
+    const rawSalary = currentSalaries.get(emp._id);
+    let effectiveSalary: typeof rawSalary | undefined = rawSalary;
+
+    // Mid-month joining and/or exit date proration with exact component reconciliation
+    if (rawSalary) {
+      let activeStartDay = 1;
+      if (
+        emp.joiningDate &&
+        emp.joiningDate > startDate &&
+        emp.joiningDate <= endDate
+      ) {
+        const joinDay = Number.parseInt(emp.joiningDate.slice(8, 10), 10);
+        if (
+          !Number.isNaN(joinDay) &&
+          joinDay > 1 &&
+          joinDay <= totalDaysInMonth
+        ) {
+          activeStartDay = joinDay;
+        }
+      }
+      let activeEndDay = totalDaysInMonth;
+      const fnfRecord = fnfByEmployee.get(emp._id);
+      const exitDateStr = fnfRecord?.leavingDate ?? emp.leavingDate;
+      if (exitDateStr && exitDateStr >= startDate && exitDateStr < endDate) {
+        const leaveDay = Number.parseInt(exitDateStr.slice(8, 10), 10);
+        if (
+          !Number.isNaN(leaveDay) &&
+          leaveDay >= 1 &&
+          leaveDay < totalDaysInMonth
+        ) {
+          activeEndDay = leaveDay;
+        }
+      }
+      const activeDays = Math.max(0, activeEndDay - activeStartDay + 1);
+      if (activeDays < totalDaysInMonth) {
+        const ratio = activeDays / totalDaysInMonth;
+        const proratedBasic = Math.round(rawSalary.basicSalary * ratio);
+        const proratedGross = Math.round(rawSalary.grossSalary * ratio);
+        const proratedAllowances = (rawSalary.allowances ?? []).map((al) => ({
+          ...al,
+          amount: Math.round(al.amount * ratio),
+        }));
+        if (proratedAllowances.length > 0) {
+          const sumAllowances = proratedAllowances.reduce(
+            (s, a) => s + a.amount,
+            0,
+          );
+          const diff = proratedGross - (proratedBasic + sumAllowances);
+          const lastIdx = proratedAllowances.length - 1;
+          proratedAllowances[lastIdx] = {
+            ...proratedAllowances[lastIdx]!,
+            amount: Math.max(0, proratedAllowances[lastIdx]!.amount + diff),
+          };
+        }
+        effectiveSalary = {
+          ...rawSalary,
+          basicSalary: proratedBasic,
+          grossSalary: proratedGross,
+          allowances: proratedAllowances,
+        };
+      }
+    }
+
+    // Apply approved incentives BEFORE statutory computation so ESI threshold & PT see eligible gross
+    const empIncentives = incentivesByEmployee.get(emp._id) ?? [];
+    const totalIncentives = empIncentives.reduce(
+      (sum, inc) => sum + inc.amount,
+      0,
+    );
+    if (empIncentives.length > 0 && effectiveSalary) {
+      effectiveSalary = {
+        ...effectiveSalary,
+        allowances: [
+          ...(effectiveSalary.allowances ?? []),
+          ...empIncentives.map((inc) => ({
+            name: inc.title,
+            amount: inc.amount,
+          })),
+        ],
+        grossSalary: (effectiveSalary.grossSalary ?? 0) + totalIncentives,
+      };
+    } else if (empIncentives.length > 0 && !effectiveSalary) {
+      effectiveSalary = {
+        _id: undefined as unknown as Id<"salaries">,
+        _creationTime: Date.now(),
+        workspaceId,
+        employeeId: emp._id,
+        basicSalary: 0,
+        allowances: empIncentives.map((inc) => ({
+          name: inc.title,
+          amount: inc.amount,
+        })),
+        deductions: [],
+        grossSalary: totalIncentives,
+        effectiveDate: Date.now(),
+        createdAt: Date.now(),
+      };
+    }
+
+    const empAttendance = periodAttendance.filter(
+      (a) => a.employeeId === emp._id,
+    );
+    const empComp = empComplianceMap.get(emp._id);
+    const baseItem = computeEmployeePayrollItem(
+      emp,
+      effectiveSalary,
+      empAttendance,
+      empComp,
+      {
+        totalDaysInMonth,
+        month,
+        lopSettings,
+        workspaceCompliance,
+      },
+    );
+
+    const loanSummary = calculateEmployeeLoanDeductions(
+      emp._id,
+      baseItem.netSalary,
+      activeLoans,
+      processedLoanIds,
+    );
+
+    const reimbSummary = calculateEmployeeReimbursements(
+      emp._id,
+      approvedReimbursements,
+    );
+
+    return {
+      ...baseItem,
+      loanDeductions: loanSummary.loanDeductions,
+      totalLoanDeductions: loanSummary.totalLoanDeduction,
+      reimbursementItems: reimbSummary.reimbursementItems,
+      totalReimbursements: reimbSummary.totalReimbursement,
+      totalDeductions:
+        baseItem.totalDeductions + loanSummary.totalLoanDeduction,
+      netSalary:
+        loanSummary.adjustedNetSalary + reimbSummary.totalReimbursement,
+      warnings: [...baseItem.warnings, ...loanSummary.warnings],
+    };
+  });
+
+  const totalGrossSalary = items.reduce((sum, i) => sum + i.grossSalary, 0);
+  const totalLopDeduction = items.reduce((sum, i) => sum + i.lopDeduction, 0);
+  const totalCustomDeductions = items.reduce(
+    (sum, i) => sum + i.totalCustomDeductions,
+    0,
+  );
+  const totalStatutoryDeductions = items.reduce(
+    (sum, i) => sum + i.totalStatutoryDeductions,
+    0,
+  );
+  const totalEmployerContributions = items.reduce(
+    (sum, i) => sum + i.totalEmployerContributions,
+    0,
+  );
+  const totalNetSalary = items.reduce((sum, i) => sum + i.netSalary, 0);
+
+  return {
+    startDate,
+    endDate,
+    totalEmployees: employees.length,
+    totalGrossSalary,
+    totalLopDeduction,
+    totalCustomDeductions,
+    totalStatutoryDeductions,
+    totalEmployerContributions,
+    totalNetSalary,
+    items,
+  };
+}
 
 // Calculate payroll preview in memory before saving run
 export const calculatePreview = query({
@@ -28,185 +379,15 @@ export const calculatePreview = query({
     if (!userId) throw new ConvexError("Not authenticated");
     await requireRole(ctx, userId, args.workspaceId, ["admin"]);
 
-    const parts = args.periodMonth.split("-");
-    const yearStr = parts[0] ?? "";
-    const monthStr = parts[1] ?? "";
-    const year = Number.parseInt(yearStr, 10);
-    const month = Number.parseInt(monthStr, 10);
-    if (!year || !month || month < 1 || month > 12) {
-      throw new ConvexError("Invalid period format. Use YYYY-MM.");
-    }
-
-    const totalDaysInMonth = getDaysInMonth(year, month);
-    const startDate = `${args.periodMonth}-01`;
-    const endDate = `${args.periodMonth}-${String(totalDaysInMonth).padStart(2, "0")}`;
-
-    // Get active employees
-    const employees = await ctx.db
-      .query("employees")
-      .withIndex("by_workspace_status", (q) =>
-        q.eq("workspaceId", args.workspaceId).eq("status", "active"),
-      )
-      .collect();
-
-    // Get latest salaries
-    const allSalaries = await ctx.db
-      .query("salaries")
-      .withIndex("by_workspace", (q) => q.eq("workspaceId", args.workspaceId))
-      .collect();
-
-    const currentSalaries = new Map<string, (typeof allSalaries)[0]>();
-    for (const s of allSalaries) {
-      const existing = currentSalaries.get(s.employeeId);
-      if (!existing || isSalaryNewer(s, existing)) {
-        currentSalaries.set(s.employeeId, s);
-      }
-    }
-
-    // Get LOP settings
-    const lopSettings = (await ctx.db
-      .query("lopSettings")
-      .withIndex("by_workspace", (q) => q.eq("workspaceId", args.workspaceId))
-      .first()) ?? {
-      calculationBasis: "calendar_days" as const,
-      includeUnpaidLeave: true,
-      includeAbsent: true,
-      halfDayFactor: 0.5,
-    };
-
-    // Get attendance records in period
-    const attendanceRecords = await ctx.db
-      .query("attendance")
-      .withIndex("by_workspace", (q) => q.eq("workspaceId", args.workspaceId))
-      .collect();
-
-    const periodAttendance = attendanceRecords.filter(
-      (a) => a.date >= startDate && a.date <= endDate,
+    const computed = await computeWorkspacePayrollItems(
+      ctx,
+      args.workspaceId,
+      args.periodMonth,
     );
-
-    // Get compliance settings
-    const workspaceCompliance = (await ctx.db
-      .query("workspaceCompliance")
-      .withIndex("by_workspace", (q) => q.eq("workspaceId", args.workspaceId))
-      .first()) ?? {
-      epfEnabled: false,
-      epfWageCeiling: 15000,
-      epfRestrictToCeiling: true,
-      epsEnabled: true,
-      epsWageCeiling: 15000,
-      edliEnabled: true,
-      adminChargesEnabled: true,
-      esiEnabled: false,
-      esiWageCeiling: 21000,
-      ptState: undefined,
-      ptEnabled: false,
-      lwfEnabled: false,
-      lwfState: undefined,
-    };
-
-    const allEmployeeCompliance = await ctx.db
-      .query("employeeCompliance")
-      .withIndex("by_workspace", (q) => q.eq("workspaceId", args.workspaceId))
-      .collect();
-
-    const empComplianceMap = new Map<
-      string,
-      (typeof allEmployeeCompliance)[0]
-    >();
-    for (const ec of allEmployeeCompliance) {
-      empComplianceMap.set(ec.employeeId, ec);
-    }
-
-    // Retrieve active loans and existing repayments for this period
-    const activeLoans = await ctx.db
-      .query("loans")
-      .withIndex("by_workspace", (q) => q.eq("workspaceId", args.workspaceId))
-      .filter((q) => q.eq(q.field("status"), "ACTIVE"))
-      .collect();
-
-    const existingRepaymentsForPeriod = await ctx.db
-      .query("loanRepayments")
-      .withIndex("by_workspace_month", (q) =>
-        q.eq("workspaceId", args.workspaceId).eq("repaymentMonth", args.periodMonth)
-      )
-      .filter((q) => q.eq(q.field("deductionStatus"), "PROCESSED"))
-      .collect();
-
-    const processedLoanIds = new Set(existingRepaymentsForPeriod.map((r) => r.loanId));
-
-    // Retrieve approved reimbursements eligible for payout in this payroll period
-    const approvedReimbursements = await ctx.db
-      .query("reimbursementClaims")
-      .withIndex("by_workspace", (q) => q.eq("workspaceId", args.workspaceId))
-      .filter((q) => q.eq(q.field("status"), "APPROVED"))
-      .collect();
-
-    // Build calculation items per employee with loan EMI deductions & reimbursements
-    const items = employees.map((emp) => {
-      const salary = currentSalaries.get(emp._id);
-      const empAttendance = periodAttendance.filter(
-        (a) => a.employeeId === emp._id,
-      );
-      const empComp = empComplianceMap.get(emp._id);
-      const baseItem = computeEmployeePayrollItem(emp, salary, empAttendance, empComp, {
-        totalDaysInMonth,
-        month,
-        lopSettings,
-        workspaceCompliance,
-      });
-
-      const loanSummary = calculateEmployeeLoanDeductions(
-        emp._id,
-        baseItem.netSalary,
-        activeLoans,
-        processedLoanIds
-      );
-
-      const reimbSummary = calculateEmployeeReimbursements(
-        emp._id,
-        approvedReimbursements
-      );
-
-      return {
-        ...baseItem,
-        loanDeductions: loanSummary.loanDeductions,
-        totalLoanDeductions: loanSummary.totalLoanDeduction,
-        reimbursementItems: reimbSummary.reimbursementItems,
-        totalReimbursements: reimbSummary.totalReimbursement,
-        totalDeductions: baseItem.totalDeductions + loanSummary.totalLoanDeduction,
-        netSalary: loanSummary.adjustedNetSalary + reimbSummary.totalReimbursement,
-        warnings: [...baseItem.warnings, ...loanSummary.warnings],
-      };
-    });
-
-    const totalGrossSalary = items.reduce((sum, i) => sum + i.grossSalary, 0);
-    const totalLopDeduction = items.reduce((sum, i) => sum + i.lopDeduction, 0);
-    const totalCustomDeductions = items.reduce(
-      (sum, i) => sum + i.totalCustomDeductions,
-      0,
-    );
-    const totalStatutoryDeductions = items.reduce(
-      (sum, i) => sum + i.totalStatutoryDeductions,
-      0,
-    );
-    const totalEmployerContributions = items.reduce(
-      (sum, i) => sum + i.totalEmployerContributions,
-      0,
-    );
-    const totalNetSalary = items.reduce((sum, i) => sum + i.netSalary, 0);
 
     return {
       periodMonth: args.periodMonth,
-      startDate,
-      endDate,
-      totalEmployees: employees.length,
-      totalGrossSalary,
-      totalLopDeduction,
-      totalCustomDeductions,
-      totalStatutoryDeductions,
-      totalEmployerContributions,
-      totalNetSalary,
-      items,
+      ...computed,
     };
   },
 });
@@ -254,177 +435,22 @@ export const createRun = mutation({
       await ctx.db.delete(existing._id);
     }
 
-    // Calculate preview data
-    const parts = args.periodMonth.split("-");
-    const yearStr = parts[0] ?? "";
-    const monthStr = parts[1] ?? "";
-    const year = Number.parseInt(yearStr, 10);
-    const month = Number.parseInt(monthStr, 10);
-    if (!year || !month || month < 1 || month > 12) {
-      throw new ConvexError("Invalid period format. Use YYYY-MM.");
-    }
-
-    const totalDaysInMonth = getDaysInMonth(year, month);
-    const startDate = `${args.periodMonth}-01`;
-    const endDate = `${args.periodMonth}-${String(totalDaysInMonth).padStart(2, "0")}`;
-
-    const employees = await ctx.db
-      .query("employees")
-      .withIndex("by_workspace_status", (q) =>
-        q.eq("workspaceId", args.workspaceId).eq("status", "active"),
-      )
-      .collect();
-
-    const allSalaries = await ctx.db
-      .query("salaries")
-      .withIndex("by_workspace", (q) => q.eq("workspaceId", args.workspaceId))
-      .collect();
-
-    const currentSalaries = new Map<string, (typeof allSalaries)[0]>();
-    for (const s of allSalaries) {
-      const existing = currentSalaries.get(s.employeeId);
-      if (!existing || isSalaryNewer(s, existing)) {
-        currentSalaries.set(s.employeeId, s);
-      }
-    }
-
-    const lopSettings = (await ctx.db
-      .query("lopSettings")
-      .withIndex("by_workspace", (q) => q.eq("workspaceId", args.workspaceId))
-      .first()) ?? {
-      calculationBasis: "calendar_days" as const,
-      includeUnpaidLeave: true,
-      includeAbsent: true,
-      halfDayFactor: 0.5,
-    };
-
-    const attendanceRecords = await ctx.db
-      .query("attendance")
-      .withIndex("by_workspace", (q) => q.eq("workspaceId", args.workspaceId))
-      .collect();
-
-    const periodAttendance = attendanceRecords.filter(
-      (a) => a.date >= startDate && a.date <= endDate,
-    );
-
-    // Get compliance settings
-    const workspaceCompliance = (await ctx.db
-      .query("workspaceCompliance")
-      .withIndex("by_workspace", (q) => q.eq("workspaceId", args.workspaceId))
-      .first()) ?? {
-      epfEnabled: false,
-      epfWageCeiling: 15000,
-      epfRestrictToCeiling: true,
-      epsEnabled: true,
-      epsWageCeiling: 15000,
-      edliEnabled: true,
-      adminChargesEnabled: true,
-      esiEnabled: false,
-      esiWageCeiling: 21000,
-      ptState: undefined,
-      ptEnabled: false,
-      lwfEnabled: false,
-      lwfState: undefined,
-    };
-
-    const allEmployeeCompliance = await ctx.db
-      .query("employeeCompliance")
-      .withIndex("by_workspace", (q) => q.eq("workspaceId", args.workspaceId))
-      .collect();
-
-    const empComplianceMap = new Map<
-      string,
-      (typeof allEmployeeCompliance)[0]
-    >();
-    for (const ec of allEmployeeCompliance) {
-      empComplianceMap.set(ec.employeeId, ec);
-    }
-
     const now = Date.now();
-
-    // Retrieve active loans and existing repayments for this period
-    const activeLoans = await ctx.db
-      .query("loans")
-      .withIndex("by_workspace", (q) => q.eq("workspaceId", args.workspaceId))
-      .filter((q) => q.eq(q.field("status"), "ACTIVE"))
-      .collect();
-
-    const existingRepaymentsForPeriod = await ctx.db
-      .query("loanRepayments")
-      .withIndex("by_workspace_month", (q) =>
-        q.eq("workspaceId", args.workspaceId).eq("repaymentMonth", args.periodMonth)
-      )
-      .filter((q) => q.eq(q.field("deductionStatus"), "PROCESSED"))
-      .collect();
-
-    const processedLoanIds = new Set(existingRepaymentsForPeriod.map((r) => r.loanId));
-
-    const approvedReimbursements = await ctx.db
-      .query("reimbursementClaims")
-      .withIndex("by_workspace", (q) => q.eq("workspaceId", args.workspaceId))
-      .filter((q) => q.eq(q.field("status"), "APPROVED"))
-      .collect();
-
-    const calculatedItems = employees.map((emp) => {
-      const salary = currentSalaries.get(emp._id);
-      const empAttendance = periodAttendance.filter(
-        (a) => a.employeeId === emp._id,
-      );
-      const empComp = empComplianceMap.get(emp._id);
-      const baseItem = computeEmployeePayrollItem(emp, salary, empAttendance, empComp, {
-        totalDaysInMonth,
-        month,
-        lopSettings,
-        workspaceCompliance,
-      });
-
-      const loanSummary = calculateEmployeeLoanDeductions(
-        emp._id,
-        baseItem.netSalary,
-        activeLoans,
-        processedLoanIds
-      );
-
-      const reimbSummary = calculateEmployeeReimbursements(
-        emp._id,
-        approvedReimbursements
-      );
-
-      return {
-        ...baseItem,
-        loanDeductions: loanSummary.loanDeductions,
-        totalLoanDeductions: loanSummary.totalLoanDeduction,
-        reimbursementItems: reimbSummary.reimbursementItems,
-        totalReimbursements: reimbSummary.totalReimbursement,
-        totalDeductions: baseItem.totalDeductions + loanSummary.totalLoanDeduction,
-        netSalary: loanSummary.adjustedNetSalary + reimbSummary.totalReimbursement,
-        warnings: [...baseItem.warnings, ...loanSummary.warnings],
-      };
-    });
-
-    const totalGrossSalary = calculatedItems.reduce(
-      (sum, i) => sum + i.grossSalary,
-      0,
-    );
-    const totalLopDeduction = calculatedItems.reduce(
-      (sum, i) => sum + i.lopDeduction,
-      0,
-    );
-    const totalCustomDeductions = calculatedItems.reduce(
-      (sum, i) => sum + i.totalCustomDeductions,
-      0,
-    );
-    const totalStatutoryDeductions = calculatedItems.reduce(
-      (sum, i) => sum + i.totalStatutoryDeductions,
-      0,
-    );
-    const totalEmployerContributions = calculatedItems.reduce(
-      (sum, i) => sum + i.totalEmployerContributions,
-      0,
-    );
-    const totalNetSalary = calculatedItems.reduce(
-      (sum, i) => sum + i.netSalary,
-      0,
+    const {
+      startDate,
+      endDate,
+      totalEmployees,
+      totalGrossSalary,
+      totalLopDeduction,
+      totalCustomDeductions,
+      totalStatutoryDeductions,
+      totalEmployerContributions,
+      totalNetSalary,
+      items: calculatedItems,
+    } = await computeWorkspacePayrollItems(
+      ctx,
+      args.workspaceId,
+      args.periodMonth,
     );
 
     // Insert main run record
@@ -435,7 +461,7 @@ export const createRun = mutation({
       endDate,
       status: "calculated",
       runType: "regular",
-      totalEmployees: employees.length,
+      totalEmployees,
       totalGrossSalary,
       totalLopDeduction,
       totalCustomDeductions,
@@ -576,7 +602,7 @@ export const getMyPayslips = query({
     for (const item of items) {
       if (item.workspaceId !== args.workspaceId) continue;
       const run = await ctx.db.get(item.payrollRunId);
-      if (run && run.status === "processed") {
+      if (run && (run.status === "processed" || run.status === "locked")) {
         result.push({
           _id: item._id,
           payrollRunId: run._id,
@@ -625,7 +651,7 @@ export const getPayslip = query({
       throw new ConvexError("Payroll run not found");
     }
 
-    if (run.status !== "processed") {
+    if (run.status !== "processed" && run.status !== "locked") {
       throw new ConvexError(
         "Payslips are only available for finalized payroll runs.",
       );
@@ -689,10 +715,11 @@ export const getPayslip = query({
         : compliance?.ptState || "Bangalore";
 
     // Formatted employee number and joining date
-    const empCode =
-      emp?.pfMemberId && emp.pfMemberId.startsWith("NH-")
-        ? emp.pfMemberId
-        : `NH-OL-${String(emp?._id ?? "578").slice(-3).toUpperCase()}`;
+    const empCode = emp?.pfMemberId?.startsWith("NH-")
+      ? emp.pfMemberId
+      : `NH-OL-${String(emp?._id ?? "578")
+          .slice(-3)
+          .toUpperCase()}`;
 
     const joinDateStr = emp?.createdAt
       ? new Date(emp.createdAt).toLocaleDateString("en-IN", {
@@ -937,8 +964,8 @@ export const finalizeRun = mutation({
             notes: isBounced
               ? "Zero net salary available; installment bounced"
               : loanDed.isPartial
-              ? "Partial deduction applied due to salary constraint"
-              : "Standard payroll EMI deduction",
+                ? "Partial deduction applied due to salary constraint"
+                : "Standard payroll EMI deduction",
             paidAt: isBounced ? undefined : now,
             createdAt: now,
           });
@@ -950,7 +977,9 @@ export const finalizeRun = mutation({
               status: isClosed ? "CLOSED" : "ACTIVE",
               closedAt: isClosed ? now : undefined,
               closedBy: isClosed ? userId : undefined,
-              closureReason: isClosed ? "Settled via finalized payroll run" : undefined,
+              closureReason: isClosed
+                ? "Settled via finalized payroll run"
+                : undefined,
               updatedAt: now,
             });
           }

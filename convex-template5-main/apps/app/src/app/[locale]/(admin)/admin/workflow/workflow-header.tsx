@@ -115,8 +115,8 @@ export function WorkflowHeader({
       <AdminTopbar />
 
       {/* Workflow Navigation Subbar */}
-      <div className="flex h-12 items-center justify-between px-6 border-t border-slate-100 bg-white">
-        <div className="flex items-center space-x-6">
+      <div className="flex h-12 items-center justify-between px-3 sm:px-6 border-t border-slate-100 bg-white overflow-x-auto">
+        <div className="flex items-center space-x-2 sm:space-x-6 shrink-0">
           <Link
             href="/admin/workflow/leave"
             className="flex items-center gap-2 text-sm font-semibold text-slate-900 hover:text-sky-600 transition-colors"
@@ -203,7 +203,7 @@ export function WorkflowHeader({
         </div>
 
         {/* Right Controls */}
-        <div className="flex items-center gap-3">
+        <div className="hidden sm:flex items-center gap-3">
           <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded px-2.5 py-1 text-xs">
             <span className="text-slate-500 font-medium">Payroll Month:</span>
             <select

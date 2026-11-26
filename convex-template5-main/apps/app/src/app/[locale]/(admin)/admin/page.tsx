@@ -2,8 +2,26 @@
 
 import { useWorkspace } from "@/lib/useWorkspace";
 import { api } from "@v1/backend/convex/_generated/api";
-import { useQuery } from "convex/react";
-import { Loader2, ShieldAlert } from "lucide-react";
+import type { Id } from "@v1/backend/convex/_generated/dataModel";
+import { useMutation, useQuery } from "convex/react";
+import {
+  AlertCircle,
+  Building2,
+  Calendar,
+  CheckCircle2,
+  Clock,
+  ExternalLink,
+  FileText,
+  History,
+  Layers,
+  Loader2,
+  RefreshCw,
+  ShieldAlert,
+  UserCheck,
+  UserMinus,
+  Users,
+  XCircle,
+} from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -26,11 +44,25 @@ export default function AdminPage() {
       "linear-gradient(181deg, rgba(1, 107, 179, 0.1) -11%, rgba(255, 255, 255, 0.1) 27%), linear-gradient(0deg, rgb(255, 255, 255), rgba(237, 237, 237, 0.1)), linear-gradient(0deg, rgb(255, 255, 255), rgba(255, 255, 255, 0.5))",
   });
 
+  // Action states for review/rejection
+  const [reviewRemarks, setReviewRemarks] = useState<string>("");
+  const [activeModal, setActiveModal] = useState<{
+    type: "approve" | "reject";
+    target: "leave" | "comp_off";
+    id: Id<"leaveRequests"> | Id<"compOffRequests">;
+    name: string;
+    detail: string;
+  } | null>(null);
+  const [isActionPending, setIsActionPending] = useState(false);
+  const [feedbackToast, setFeedbackToast] = useState<{
+    message: string;
+    type: "success" | "error";
+  } | null>(null);
+
+  const reviewLeaveMutation = useMutation(api.leaves.review);
+  const reviewCompOffMutation = useMutation(api.leaves.reviewCompOffRequest);
+
   useEffect(() => {
-    // Dynamic Time-Based Greeting & Theme matching greytHR rules
-    // Morning: 05:00 - 11:59
-    // Afternoon: 12:00 - 16:59
-    // Evening: 17:00 - 04:59
     const now = new Date();
     const hour = now.getHours();
 
@@ -57,6 +89,7 @@ export default function AdminPage() {
       });
     }
   }, []);
+
   const { current, workspaces, isLoading } = useWorkspace();
   const effectiveWorkspaceId = current ?? workspaces[0]?._id;
   const currentWorkspace = workspaces.find(
@@ -65,7 +98,7 @@ export default function AdminPage() {
   const role = currentWorkspace?.role;
   const isAuthorizedAdmin = role === "owner" || role === "admin";
 
-  // Real-time backend query for all administrative operations (only for authorized admin/owner)
+  // Real-time backend query for all administrative operations
   const adminData = useQuery(
     api.dashboard.adminOperations,
     effectiveWorkspaceId && isAuthorizedAdmin
@@ -73,14 +106,59 @@ export default function AdminPage() {
       : "skip",
   );
 
-  const activeCount = adminData?.activeEmployeesCount ?? 33;
+  const activeCount = adminData?.activeEmployeesCount ?? 0;
   const pendingLeaves = adminData?.pendingLeaves ?? [];
+  const pendingCompOffs = adminData?.pendingCompOffs ?? [];
+  const todayAttendance = adminData?.todayAttendance;
+  const activeRun = adminData?.activeRun;
+  const recentActivity = adminData?.recentActivity ?? [];
+  const totalPendingApprovals = adminData?.totalPendingApprovals ?? 0;
 
   useEffect(() => {
     if (!isLoading && workspaces.length > 0 && !isAuthorizedAdmin) {
       router.replace("/");
     }
   }, [isLoading, workspaces, isAuthorizedAdmin, router]);
+
+  const handleConfirmAction = async () => {
+    if (!activeModal || !effectiveWorkspaceId) return;
+    setIsActionPending(true);
+    setFeedbackToast(null);
+
+    try {
+      if (activeModal.target === "leave") {
+        await reviewLeaveMutation({
+          workspaceId: effectiveWorkspaceId,
+          requestId: activeModal.id as Id<"leaveRequests">,
+          status: activeModal.type === "approve" ? "approved" : "rejected",
+          reviewRemarks: reviewRemarks.trim() || undefined,
+        });
+      } else {
+        await reviewCompOffMutation({
+          workspaceId: effectiveWorkspaceId,
+          requestId: activeModal.id as Id<"compOffRequests">,
+          status: activeModal.type === "approve" ? "approved" : "rejected",
+          reviewRemarks: reviewRemarks.trim() || undefined,
+        });
+      }
+
+      setFeedbackToast({
+        message: `Successfully ${activeModal.type === "approve" ? "approved" : "rejected"} request for ${activeModal.name}.`,
+        type: "success",
+      });
+      setActiveModal(null);
+      setReviewRemarks("");
+    } catch (err) {
+      const msg =
+        err instanceof Error ? err.message : "Failed to process request";
+      setFeedbackToast({
+        message: msg,
+        type: "error",
+      });
+    } finally {
+      setIsActionPending(false);
+    }
+  };
 
   if (isLoading && workspaces.length === 0) {
     return (
@@ -163,282 +241,650 @@ export default function AdminPage() {
           </ul>
         </div>
 
-        {/* ── Main View Content (padding: 20px 20px 0px) ── */}
-        <div className="px-5 pt-5 pb-0">
+        {/* Feedback Toast */}
+        {feedbackToast && (
+          <div className="mx-auto mt-3 max-w-4xl px-4">
+            <div
+              className={`flex items-center justify-between rounded-lg p-3 text-sm ${
+                feedbackToast.type === "success"
+                  ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
+                  : "bg-rose-50 text-rose-800 border border-rose-200"
+              }`}
+            >
+              <div className="flex items-center gap-2">
+                {feedbackToast.type === "success" ? (
+                  <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                ) : (
+                  <AlertCircle className="h-4 w-4 text-rose-600" />
+                )}
+                <span>{feedbackToast.message}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setFeedbackToast(null)}
+                className="text-xs font-semibold hover:underline"
+              >
+                Dismiss
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* ── Main View Content ── */}
+        <div className="px-4 sm:px-5 pt-4 pb-0">
           {activeView === "welcome" ? (
-            <div className="welcome-container w-full">
-              {/* 1. Greeting Container (h: 214px, flex between, gap: 32px) */}
-              <div className="greeting-container flex items-center justify-between w-full h-[214px] overflow-hidden select-none gap-8">
-                {/* Greeting message (w: 637px, pl-6) */}
-                <div className="greeting-message pl-6 shrink-0 z-10 w-[637px]">
-                  <h1 className="title text-[36px] font-normal leading-[54px] text-[#171E25] m-0 mb-[10px]">
+            <div className="welcome-container w-full max-w-[1400px] mx-auto">
+              {/* 1. Greeting Container */}
+              <div className="greeting-container flex items-center justify-between w-full h-[180px] sm:h-[214px] overflow-hidden select-none gap-4 sm:gap-8 rounded-2xl bg-gradient-to-r from-blue-50/40 via-white to-amber-50/20 border border-slate-100 mb-6">
+                <div className="greeting-message pl-4 sm:pl-8 shrink-0 z-10 max-w-[500px]">
+                  <h1 className="title text-[26px] sm:text-[36px] font-normal leading-[1.2] text-[#171E25] m-0 mb-[6px] sm:mb-[10px]">
                     {timeGreeting.greeting}
                   </h1>
-                  <p className="sub-title text-[18px] font-normal leading-[28px] text-[#5A6A7C] m-0 mb-[10px]">
+                  <p className="sub-title text-[14px] sm:text-[18px] font-normal leading-[1.4] text-[#5A6A7C] m-0">
                     Let&apos;s do great things together. 🚀 🌟
                   </p>
                 </div>
 
-                {/* City skyline illustration (w: 1203px, h: 253px, cover 50% 50%) */}
                 <div
-                  className="image-container w-[1203px] h-[253px] bg-no-repeat bg-cover shrink-0"
+                  className="image-container w-[400px] sm:w-[800px] h-full bg-no-repeat bg-contain bg-right shrink-0 opacity-80 pointer-events-none"
                   style={{
                     backgroundImage: `url(${timeGreeting.illustration})`,
-                    backgroundPosition: "50% 50%",
                   }}
                 />
               </div>
 
-              {/* 2. Widget Container (mx: 12px, gap: 27px) */}
-              <div className="widget-container mx-3 mt-0 flex flex-col xl:flex-row items-start gap-[27px]">
-                {/* ── Left Column: Main Container with Time-based Gradient (flex-1) ── */}
-                <div
-                  className="main-container flex-1 w-full rounded-[12px] p-4"
-                  style={{
-                    background: timeGreeting.gradient,
-                  }}
+              {/* 2. Four-Card Operational KPI Ribbon */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                {/* Card 1: Active Workforce Headcount */}
+                <Link
+                  href="/admin/employee/main/directory"
+                  className="group relative flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white p-4 shadow-2xs hover:border-blue-400 hover:shadow-xs transition"
                 >
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                      Workforce
+                    </span>
+                    <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-50 text-blue-600 group-hover:bg-blue-600 group-hover:text-white transition">
+                      <Users className="h-4 w-4" />
+                    </span>
+                  </div>
+                  <div className="mt-3">
+                    <div className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
+                      {adminData ? activeCount : "..."}
+                    </div>
+                    <div className="mt-1 flex items-center justify-between text-xs text-slate-500">
+                      <span>Active Employees</span>
+                      <span className="text-blue-600 font-medium group-hover:underline flex items-center gap-0.5">
+                        Directory <ExternalLink className="h-3 w-3" />
+                      </span>
+                    </div>
+                  </div>
+                </Link>
+
+                {/* Card 2: Today's Attendance Summary */}
+                <Link
+                  href="/admin/attendance"
+                  className="group relative flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white p-4 shadow-2xs hover:border-emerald-400 hover:shadow-xs transition"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                      Today&apos;s Attendance
+                    </span>
+                    <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600 group-hover:bg-emerald-600 group-hover:text-white transition">
+                      <UserCheck className="h-4 w-4" />
+                    </span>
+                  </div>
+                  <div className="mt-3">
+                    <div className="flex items-baseline gap-2">
+                      <span className="text-2xl sm:text-3xl font-bold text-emerald-600 tracking-tight">
+                        {todayAttendance?.present ?? 0}
+                      </span>
+                      <span className="text-xs font-medium text-slate-500">
+                        Present
+                      </span>
+                    </div>
+                    <div className="mt-1 flex items-center gap-3 text-xs text-slate-500">
+                      <span className="text-amber-600 font-medium">
+                        {todayAttendance?.onLeave ?? 0} on leave
+                      </span>
+                      <span>•</span>
+                      <span className="text-rose-600 font-medium">
+                        {todayAttendance?.absent ?? 0} absent
+                      </span>
+                    </div>
+                  </div>
+                </Link>
+
+                {/* Card 3: Pending Approvals */}
+                <Link
+                  href="/admin/workflow/leave"
+                  className="group relative flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white p-4 shadow-2xs hover:border-amber-400 hover:shadow-xs transition"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                      Pending Approvals
+                    </span>
+                    <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-50 text-amber-600 group-hover:bg-amber-600 group-hover:text-white transition">
+                      <Clock className="h-4 w-4" />
+                    </span>
+                  </div>
+                  <div className="mt-3">
+                    <div className="text-2xl sm:text-3xl font-bold text-amber-600 tracking-tight">
+                      {adminData ? totalPendingApprovals : "..."}
+                    </div>
+                    <div className="mt-1 flex items-center justify-between text-xs text-slate-500">
+                      <span>
+                        {pendingLeaves.length} leaves, {pendingCompOffs.length}{" "}
+                        comp-off
+                      </span>
+                      <span className="text-amber-600 font-medium group-hover:underline flex items-center gap-0.5">
+                        Review <ExternalLink className="h-3 w-3" />
+                      </span>
+                    </div>
+                  </div>
+                </Link>
+
+                {/* Card 4: Active Payroll Status */}
+                <Link
+                  href="/admin/payroll"
+                  className="group relative flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white p-4 shadow-2xs hover:border-indigo-400 hover:shadow-xs transition"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                      Payroll Cycle
+                    </span>
+                    <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600 group-hover:bg-indigo-600 group-hover:text-white transition">
+                      <Layers className="h-4 w-4" />
+                    </span>
+                  </div>
+                  <div className="mt-3">
+                    <div className="flex items-center gap-2">
+                      <span className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
+                        {activeRun?.periodMonth ?? "Nov 2026"}
+                      </span>
+                      <span
+                        className={`text-[10px] uppercase font-bold px-2 py-0.5 rounded-full ${
+                          activeRun?.status === "processed"
+                            ? "bg-emerald-100 text-emerald-800"
+                            : activeRun?.status === "approved"
+                              ? "bg-blue-100 text-blue-800"
+                              : "bg-amber-100 text-amber-800"
+                        }`}
+                      >
+                        {activeRun?.status ?? "active"}
+                      </span>
+                    </div>
+                    <div className="mt-1 flex items-center justify-between text-xs text-slate-500">
+                      <span>
+                        {activeRun?.totalEmployees ?? activeCount} employees
+                      </span>
+                      <span className="text-indigo-600 font-medium group-hover:underline flex items-center gap-0.5">
+                        Manage <ExternalLink className="h-3 w-3" />
+                      </span>
+                    </div>
+                  </div>
+                </Link>
+              </div>
+
+              {/* 3. Main Operational Sections (Split 2-Column: Left 2/3, Right 1/3) */}
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                {/* ── Left Column (8 cols): My Favourites & My Tasks ── */}
+                <div className="lg:col-span-8 flex flex-col gap-6">
                   {/* A. My Favourites */}
-                  <div id="my-favourites" className="w-full">
-                    <div className="my-favourites-header h-9 mb-0">
-                      <div className="text-[16px] font-semibold text-[#3B4452]">
+                  <div
+                    className="rounded-2xl p-5 border border-slate-200/80 shadow-2xs"
+                    style={{ background: timeGreeting.gradient }}
+                  >
+                    <div className="flex items-center justify-between mb-3">
+                      <h2 className="text-[16px] font-semibold text-[#3B4452]">
                         My Favourites
-                      </div>
+                      </h2>
+                      <span className="text-xs text-slate-500">
+                        Quick Actions
+                      </span>
                     </div>
 
-                    <div className="my-favourites-wrapper p-2 flex items-center gap-4">
-                      {/* Add Favourite Card (+) */}
-                      <button
-                        type="button"
-                        title="Add Favourite"
-                        aria-label="Add Favourite"
-                        className="add-favourites flex h-[138px] w-[40px] items-center justify-center rounded-[9px] bg-[#DBE3FF] text-[#3E5ECA] hover:bg-[#C7D4FF] transition shrink-0"
-                      >
-                        <div
-                          className="h-6 w-6 bg-contain bg-center bg-no-repeat"
-                          style={{
-                            backgroundImage:
-                              "url(/plus-secondary-500.svg)",
-                          }}
-                        />
-                      </button>
-
+                    <div className="flex flex-wrap items-center gap-3">
                       {/* Add Employee Card */}
                       <Link
-                        href="/admin/employee/admin-ops/add-employee"
-                        className="newgen-action-item-card group flex h-[138px] w-[131px] flex-col justify-between rounded-[10px] bg-[#DBE3FF] p-2 hover:shadow-xs transition shrink-0"
+                        href="/admin/employee/main/directory"
+                        className="group flex h-[120px] w-[130px] flex-col justify-between rounded-xl bg-[#DBE3FF] p-3 hover:shadow-md hover:scale-[1.02] transition shrink-0"
                       >
-                        <div className="top-container flex items-center justify-between">
-                          <div
-                            className="h-6 w-6 bg-contain bg-center bg-no-repeat"
-                            style={{
-                              backgroundImage: "url(/user.svg)",
-                            }}
-                          />
+                        <div className="flex items-center justify-between">
+                          <Users className="h-5 w-5 text-blue-700" />
                         </div>
-                        <span className="bottom-container text-[14px] font-medium text-[#171E25] leading-tight">
-                          Add Employee
+                        <span className="text-xs font-semibold text-[#171E25] leading-tight">
+                          Employee Directory
                         </span>
                       </Link>
 
                       {/* Process Payroll Card */}
                       <Link
                         href="/admin/payroll"
-                        className="newgen-action-item-card group flex h-[138px] w-[131px] flex-col justify-between rounded-[10px] bg-[#FFF0DE] p-2 hover:shadow-xs transition shrink-0"
+                        className="group flex h-[120px] w-[130px] flex-col justify-between rounded-xl bg-[#FFF0DE] p-3 hover:shadow-md hover:scale-[1.02] transition shrink-0"
                       >
-                        <div className="top-container flex items-center justify-between">
-                          <div
-                            className="h-6 w-6 bg-contain bg-center bg-no-repeat"
-                            style={{
-                              backgroundImage: "url(/database.svg)",
-                            }}
-                          />
+                        <div className="flex items-center justify-between">
+                          <Layers className="h-5 w-5 text-amber-700" />
                         </div>
-                        <span className="bottom-container text-[14px] font-medium text-[#171E25] leading-tight">
+                        <span className="text-xs font-semibold text-[#171E25] leading-tight">
                           Process Payroll
                         </span>
                       </Link>
 
-                      {/* Update Payroll Data Card */}
+                      {/* Final Settlement F&F Card */}
                       <Link
-                        href="/admin/payroll"
-                        className="newgen-action-item-card group flex h-[138px] w-[131px] flex-col justify-between rounded-[10px] bg-[#FFF0DE] p-2 hover:shadow-xs transition shrink-0"
+                        href="/admin/payroll/final-settlement"
+                        className="group flex h-[120px] w-[130px] flex-col justify-between rounded-xl bg-[#E0F2FE] p-3 hover:shadow-md hover:scale-[1.02] transition shrink-0"
                       >
-                        <div className="top-container flex items-center justify-between">
-                          <div
-                            className="h-6 w-6 bg-contain bg-center bg-no-repeat"
-                            style={{
-                              backgroundImage: "url(/database.svg)",
-                            }}
-                          />
+                        <div className="flex items-center justify-between">
+                          <UserMinus className="h-5 w-5 text-sky-700" />
                         </div>
-                        <span className="bottom-container text-[14px] font-medium text-[#171E25] leading-tight">
-                          Update Payroll Data
+                        <span className="text-xs font-semibold text-[#171E25] leading-tight">
+                          Full & Final (F&F)
                         </span>
                       </Link>
 
-                      {/* Salary statement for a month Card */}
+                      {/* Statutory Reports Card */}
                       <Link
-                        href="/reports"
-                        className="newgen-action-item-card group flex h-[138px] w-[131px] flex-col justify-between rounded-[10px] bg-[#FFF0DE] p-2 hover:shadow-xs transition shrink-0"
+                        href="/admin/reports"
+                        className="group flex h-[120px] w-[130px] flex-col justify-between rounded-xl bg-[#F3E8FF] p-3 hover:shadow-md hover:scale-[1.02] transition shrink-0"
                       >
-                        <div className="top-container flex items-center justify-between">
-                          <div
-                            className="h-6 w-6 bg-contain bg-center bg-no-repeat"
-                            style={{
-                              backgroundImage: "url(/database.svg)",
-                            }}
-                          />
+                        <div className="flex items-center justify-between">
+                          <FileText className="h-5 w-5 text-purple-700" />
                         </div>
-                        <span className="bottom-container text-[14px] font-medium text-[#171E25] leading-tight">
-                          Salary statement for a month
+                        <span className="text-xs font-semibold text-[#171E25] leading-tight">
+                          Statutory Reports
                         </span>
                       </Link>
                     </div>
                   </div>
 
-                  {/* B. My Tasks */}
-                  <div className="my-tasks-wrapper w-full mt-9">
-                    <div className="mb-3">
-                      <div className="text-[16px] font-semibold text-[#3B4452]">
-                        My Tasks
+                  {/* B. My Tasks & Direct Action Approvals */}
+                  <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs">
+                    <div className="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
+                      <div>
+                        <h2 className="text-[16px] font-semibold text-[#3B4452]">
+                          My Tasks
+                        </h2>
+                        <p className="text-xs text-slate-500 mt-0.5">
+                          Action items requiring your administrative review or
+                          decision
+                        </p>
                       </div>
+                      <Link
+                        href="/admin/workflow/leave"
+                        className="text-xs font-semibold text-blue-600 hover:underline"
+                      >
+                        View All ({totalPendingApprovals})
+                      </Link>
                     </div>
 
-                    <div className="my-tasks-list-wrapper flex items-stretch pt-2 pb-5 pl-2">
-                      {/* Left Count Container (Peach #FFF0DE, w: 150px, h: 348px) */}
-                      <div className="my-tasks-count-container w-[150px] h-[348px] rounded-[12px] bg-[#FFF0DE] p-4 flex flex-col justify-between shrink-0">
-                        <div
-                          className="newgen-image-tasks h-20 w-20 bg-contain bg-center bg-no-repeat -ml-1.5"
-                          style={{
-                            backgroundImage: "url(/tasks.svg)",
-                          }}
-                        />
-
-                        <div className="count-data space-y-4 pb-2">
-                          <div className="review-count">
-                            <div className="text-[28px] font-semibold text-[#EA580C] leading-none">
-                              0
+                    <div className="flex flex-col sm:flex-row items-stretch gap-4">
+                      {/* Left Counters Container */}
+                      <div className="w-full sm:w-[160px] rounded-xl bg-[#FFF0DE] p-4 flex flex-col justify-between shrink-0">
+                        <div>
+                          <div className="text-xs font-semibold text-amber-900 uppercase tracking-wide">
+                            Summary
+                          </div>
+                          <div className="mt-4">
+                            <div className="text-3xl font-bold text-[#EA580C]">
+                              {totalPendingApprovals}
                             </div>
-                            <div className="mt-1 text-[12px] text-[#3B4452]">
-                              Things to review
+                            <div className="text-xs text-amber-800 mt-0.5 font-medium">
+                              Pending Action
                             </div>
                           </div>
-                          <div className="moniter-count">
-                            <div className="text-[28px] font-semibold text-[#EA580C] leading-none">
-                              {pendingLeaves.length > 0
-                                ? pendingLeaves.length
-                                : 2}
-                            </div>
-                            <div className="mt-1 text-[12px] text-[#3B4452]">
-                              Things to monitor
-                            </div>
+                        </div>
+
+                        <div className="pt-4 border-t border-amber-200/60 text-[11px] text-amber-900/80 space-y-1">
+                          <div>• {pendingLeaves.length} Leave requests</div>
+                          <div>
+                            • {pendingCompOffs.length} Comp-off requests
                           </div>
                         </div>
                       </div>
 
-                      {/* Right Tasks List Container with Border (flex-1, h: 348px) */}
-                      <div className="my-tasks-list-container flex-1 h-[348px] rounded-[11px] border border-[#E4E9F0] ml-3 flex flex-col justify-between overflow-hidden">
-                        {/* Task Item (h: 74px) */}
-                        <div className="my-individual-task flex items-center justify-between my-2 pr-10 h-[74px]">
-                          <div className="flex items-stretch gap-4 h-full">
-                            <div className="legend w-[3px] rounded-[8px] bg-[#1AB89B] shrink-0" />
-                            <div className="task-info-container py-2.5 flex flex-col justify-center">
-                              <div className="text-[14px] font-semibold text-[#3B4452]">
-                                Leave
-                              </div>
-                              <div className="text-[13px] text-[#94A3B8]">
-                                {pendingLeaves.length > 0
-                                  ? `${pendingLeaves.length} tasks pending for others’ review.`
-                                  : "2 tasks pending for others’ review."}
-                              </div>
+                      {/* Right Tasks List */}
+                      <div className="flex-1 min-h-[220px] rounded-xl border border-slate-200/80 p-3 flex flex-col justify-between">
+                        {totalPendingApprovals === 0 ? (
+                          <div className="flex flex-1 flex-col items-center justify-center p-6 text-center text-slate-500">
+                            <CheckCircle2 className="h-8 w-8 text-emerald-500 mb-2 opacity-80" />
+                            <div className="text-sm font-medium text-slate-700">
+                              All caught up!
+                            </div>
+                            <div className="text-xs text-slate-400 mt-0.5">
+                              No pending leave or comp-off requests waiting for
+                              your action.
                             </div>
                           </div>
+                        ) : (
+                          <div className="space-y-2.5 max-h-[300px] overflow-y-auto pr-1">
+                            {/* Pending Leaves */}
+                            {pendingLeaves.map((l) => (
+                              <div
+                                key={l._id}
+                                className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-2.5 rounded-lg border border-slate-100 bg-slate-50/50 hover:bg-slate-50 transition"
+                              >
+                                <div className="flex items-start gap-2.5">
+                                  <div className="w-1.5 h-10 rounded-full bg-emerald-500 shrink-0 mt-0.5" />
+                                  <div>
+                                    <div className="text-xs font-bold text-slate-900">
+                                      {l.employeeName}
+                                    </div>
+                                    <div className="text-[11px] text-slate-600">
+                                      <span className="capitalize font-semibold text-emerald-700">
+                                        {l.leaveType} leave
+                                      </span>{" "}
+                                      • {l.daysCount} day(s) ({l.startDate} to{" "}
+                                      {l.endDate})
+                                    </div>
+                                    {l.reason && (
+                                      <div className="text-[11px] text-slate-400 italic line-clamp-1">
+                                        &ldquo;{l.reason}&rdquo;
+                                      </div>
+                                    )}
+                                  </div>
+                                </div>
+
+                                <div className="flex items-center gap-1.5 shrink-0 self-end sm:self-center">
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setActiveModal({
+                                        type: "approve",
+                                        target: "leave",
+                                        id: l._id,
+                                        name: l.employeeName,
+                                        detail: `${l.leaveType} leave (${l.daysCount} days)`,
+                                      })
+                                    }
+                                    className="px-2.5 py-1 text-[11px] font-semibold text-emerald-700 bg-emerald-100 hover:bg-emerald-200 rounded-md transition"
+                                  >
+                                    Approve
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setActiveModal({
+                                        type: "reject",
+                                        target: "leave",
+                                        id: l._id,
+                                        name: l.employeeName,
+                                        detail: `${l.leaveType} leave (${l.daysCount} days)`,
+                                      })
+                                    }
+                                    className="px-2.5 py-1 text-[11px] font-semibold text-rose-700 bg-rose-100 hover:bg-rose-200 rounded-md transition"
+                                  >
+                                    Reject
+                                  </button>
+                                </div>
+                              </div>
+                            ))}
+
+                            {/* Pending Comp-Offs */}
+                            {pendingCompOffs.map((c) => (
+                              <div
+                                key={c._id}
+                                className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-2.5 rounded-lg border border-slate-100 bg-slate-50/50 hover:bg-slate-50 transition"
+                              >
+                                <div className="flex items-start gap-2.5">
+                                  <div className="w-1.5 h-10 rounded-full bg-blue-500 shrink-0 mt-0.5" />
+                                  <div>
+                                    <div className="text-xs font-bold text-slate-900">
+                                      {c.employeeName}
+                                    </div>
+                                    <div className="text-[11px] text-slate-600">
+                                      <span className="font-semibold text-blue-700">
+                                        Comp-off
+                                      </span>{" "}
+                                      • {c.daysCount} day(s) for work on{" "}
+                                      {c.workDate}
+                                    </div>
+                                    {c.reason && (
+                                      <div className="text-[11px] text-slate-400 italic line-clamp-1">
+                                        &ldquo;{c.reason}&rdquo;
+                                      </div>
+                                    )}
+                                  </div>
+                                </div>
+
+                                <div className="flex items-center gap-1.5 shrink-0 self-end sm:self-center">
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setActiveModal({
+                                        type: "approve",
+                                        target: "comp_off",
+                                        id: c._id,
+                                        name: c.employeeName,
+                                        detail: `Comp-off for ${c.workDate}`,
+                                      })
+                                    }
+                                    className="px-2.5 py-1 text-[11px] font-semibold text-emerald-700 bg-emerald-100 hover:bg-emerald-200 rounded-md transition"
+                                  >
+                                    Approve
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setActiveModal({
+                                        type: "reject",
+                                        target: "comp_off",
+                                        id: c._id,
+                                        name: c.employeeName,
+                                        detail: `Comp-off for ${c.workDate}`,
+                                      })
+                                    }
+                                    className="px-2.5 py-1 text-[11px] font-semibold text-rose-700 bg-rose-100 hover:bg-rose-200 rounded-md transition"
+                                  >
+                                    Reject
+                                  </button>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+
+                        <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500 mt-2">
+                          <span>Updated in real-time</span>
                           <Link
-                            href="/leave"
-                            className="text-[14px] font-medium text-[#3E5ECA] hover:underline"
+                            href="/admin/workflow/leave"
+                            className="text-blue-600 hover:underline font-medium"
                           >
-                            Monitor
+                            Open Workflow Center →
                           </Link>
                         </div>
-
-                        {/* Official greytHR Helpdesk Graphic (w-full, h: 152px) */}
-                        <div
-                          className="newgen-image-helpdesk h-[152px] w-full bg-cover bg-bottom bg-no-repeat select-none pointer-events-none"
-                          style={{
-                            backgroundImage: "url(/helpdesk.svg)",
-                          }}
-                        />
                       </div>
                     </div>
                   </div>
                 </div>
 
-                {/* ── Right Column: Latest Updates Container (w-[360px]) ── */}
-                <div className="right-container w-full xl:w-[360px] shrink-0 rounded-[12px] border border-[#E4E9F0] bg-white p-4 shadow-2xs">
-                  <div className="flex items-center justify-between pb-3 border-b border-[#F1F5F9]">
-                    <div className="text-[16px] font-semibold text-[#1E293B]">
-                      Latest Updates
+                {/* ── Right Column (4 cols): Recent Administrative Activity & Updates ── */}
+                <div className="lg:col-span-4 flex flex-col gap-6">
+                  {/* Recent Activity Log */}
+                  <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs">
+                    <div className="flex items-center justify-between pb-3 border-b border-slate-100 mb-3">
+                      <div className="flex items-center gap-2">
+                        <History className="h-4 w-4 text-slate-600" />
+                        <h2 className="text-[15px] font-semibold text-slate-800">
+                          Recent Activity
+                        </h2>
+                      </div>
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 bg-slate-50 px-2 py-0.5 rounded">
+                        Audit
+                      </span>
                     </div>
-                    <span className="text-[11px] font-medium text-[#0284C7] bg-[#E0F2FE] px-2 py-0.5 rounded-full">
-                      Product
-                    </span>
+
+                    {recentActivity.length === 0 ? (
+                      <div className="p-4 text-center text-xs text-slate-400">
+                        No recent administrative activity logged.
+                      </div>
+                    ) : (
+                      <div className="space-y-3">
+                        {recentActivity.map((log) => (
+                          <div
+                            key={log._id}
+                            className="flex items-start gap-2.5 pb-2.5 border-b border-slate-50 last:border-0 last:pb-0"
+                          >
+                            <div className="w-1.5 h-1.5 rounded-full bg-blue-500 mt-1.5 shrink-0" />
+                            <div className="flex-1 min-w-0">
+                              <div className="text-xs font-semibold text-slate-800 truncate">
+                                {log.action}
+                              </div>
+                              <div className="flex items-center justify-between text-[11px] text-slate-500 mt-0.5">
+                                <span>{log.userName}</span>
+                                <span>
+                                  {new Date(log.at).toLocaleTimeString([], {
+                                    hour: "2-digit",
+                                    minute: "2-digit",
+                                  })}
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
 
-                  <div className="mt-3.5 space-y-3.5">
-                    {/* Update Item 1 */}
-                    <div className="rounded-[8px] border border-[#E2E8F0] p-3 hover:bg-[#F8FAFC] transition">
-                      <div className="flex items-center justify-between text-[11px] text-[#64748B]">
-                        <span className="font-semibold text-[#0369A1]">Statutory Update</span>
-                        <span>Nov 2026</span>
-                      </div>
-                      <h4 className="mt-1 text-[13px] font-medium text-[#1E293B] leading-snug">
-                        FY 2026-27 New Tax Regime Auto-Declaration Form
-                      </h4>
-                      <p className="mt-1 text-[12px] text-[#64748B] leading-relaxed line-clamp-2">
-                        Updated TDS computation slabs and revised surcharge exemptions are now available for employee IT declaration.
-                      </p>
+                  {/* System & Compliance Bulletins */}
+                  <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs">
+                    <div className="flex items-center justify-between pb-3 border-b border-slate-100 mb-3">
+                      <h2 className="text-[15px] font-semibold text-slate-800">
+                        System & Compliance
+                      </h2>
+                      <span className="text-[11px] font-semibold text-sky-700 bg-sky-50 px-2 py-0.5 rounded-full">
+                        FY 26-27
+                      </span>
                     </div>
 
-                    {/* Update Item 2 */}
-                    <div className="rounded-[8px] border border-[#E2E8F0] p-3 hover:bg-[#F8FAFC] transition">
-                      <div className="flex items-center justify-between text-[11px] text-[#64748B]">
-                        <span className="font-semibold text-[#059669]">Compliance Notice</span>
-                        <span>Nov 2026</span>
+                    <div className="space-y-3 text-xs text-slate-600">
+                      <div className="p-2.5 rounded-lg border border-slate-100 bg-slate-50/50">
+                        <div className="font-semibold text-slate-800 text-xs">
+                          Income Tax Section 115BAC
+                        </div>
+                        <p className="mt-0.5 text-[11px] text-slate-500 leading-relaxed">
+                          New Tax Regime standard deduction of ₹75,000 active
+                          for all standard payroll batches.
+                        </p>
                       </div>
-                      <h4 className="mt-1 text-[13px] font-medium text-[#1E293B] leading-snug">
-                        EPFO ECR 2.0 Electronic File Verification
-                      </h4>
-                      <p className="mt-1 text-[12px] text-[#64748B] leading-relaxed line-clamp-2">
-                        Generate monthly PF ECR text files with 100% EPFO portal validation standards directly from the Reports Hub.
-                      </p>
-                    </div>
 
-                    {/* Update Item 3 */}
-                    <div className="rounded-[8px] border border-[#E2E8F0] p-3 hover:bg-[#F8FAFC] transition">
-                      <div className="flex items-center justify-between text-[11px] text-[#64748B]">
-                        <span className="font-semibold text-[#7C3AED]">Payroll Release</span>
-                        <span>Nov 2026</span>
+                      <div className="p-2.5 rounded-lg border border-slate-100 bg-slate-50/50">
+                        <div className="font-semibold text-slate-800 text-xs">
+                          EPFO Statutory Compliance
+                        </div>
+                        <p className="mt-0.5 text-[11px] text-slate-500 leading-relaxed">
+                          ECR 2.0 text export format validated for monthly
+                          EPF/EPS challan generation.
+                        </p>
                       </div>
-                      <h4 className="mt-1 text-[13px] font-medium text-[#1E293B] leading-snug">
-                        Instant Bank Payout Batch Processing
-                      </h4>
-                      <p className="mt-1 text-[12px] text-[#64748B] leading-relaxed line-clamp-2">
-                        Execute seamless NEFT/RTGS salary disbursements with automated payment file exports and instant salary slip dispatch.
-                      </p>
                     </div>
                   </div>
                 </div>
               </div>
             </div>
           ) : (
-            /* ── View 2: Exact greytHR CEO Operational Analytics Dashboard Canvas ── */
-            <div className="w-full">
-              <AdminDashboardView activeCount={activeCount} />
+            /* ── View 2: greytHR CEO Operational Analytics Dashboard Canvas ── */
+            <div className="w-full max-w-[1400px] mx-auto">
+              <AdminDashboardView
+                workspaceId={effectiveWorkspaceId}
+                activeCount={activeCount}
+              />
             </div>
           )}
         </div>
       </div>
+
+      {/* ── Approval/Rejection Action Modal ── */}
+      {activeModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl border border-slate-200">
+            <div className="flex items-center gap-3">
+              <div
+                className={`flex h-10 w-10 items-center justify-center rounded-full ${
+                  activeModal.type === "approve"
+                    ? "bg-emerald-100 text-emerald-600"
+                    : "bg-rose-100 text-rose-600"
+                }`}
+              >
+                {activeModal.type === "approve" ? (
+                  <CheckCircle2 className="h-5 w-5" />
+                ) : (
+                  <XCircle className="h-5 w-5" />
+                )}
+              </div>
+              <div>
+                <h3 className="text-base font-bold text-slate-900">
+                  {activeModal.type === "approve"
+                    ? "Confirm Approval"
+                    : "Confirm Rejection"}
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  {activeModal.name} • {activeModal.detail}
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-4">
+              <label
+                htmlFor="reviewRemarks"
+                className="block text-xs font-semibold text-slate-700 mb-1"
+              >
+                Remarks{" "}
+                {activeModal.type === "reject"
+                  ? "(Required for rejection)"
+                  : "(Optional)"}
+              </label>
+              <textarea
+                id="reviewRemarks"
+                rows={3}
+                value={reviewRemarks}
+                onChange={(e) => setReviewRemarks(e.target.value)}
+                placeholder={
+                  activeModal.type === "approve"
+                    ? "Approved as per leave policy..."
+                    : "Please state reason for rejection..."
+                }
+                className="w-full rounded-lg border border-slate-300 p-2.5 text-xs text-slate-800 placeholder:text-slate-400 focus:border-blue-500 focus:outline-hidden"
+              />
+            </div>
+
+            <div className="mt-6 flex items-center justify-end gap-2.5">
+              <button
+                type="button"
+                disabled={isActionPending}
+                onClick={() => {
+                  setActiveModal(null);
+                  setReviewRemarks("");
+                }}
+                className="rounded-lg border border-slate-300 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={
+                  isActionPending ||
+                  (activeModal.type === "reject" && !reviewRemarks.trim())
+                }
+                onClick={handleConfirmAction}
+                className={`flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-semibold text-white transition ${
+                  activeModal.type === "approve"
+                    ? "bg-emerald-600 hover:bg-emerald-700 disabled:bg-emerald-400"
+                    : "bg-rose-600 hover:bg-rose-700 disabled:bg-rose-400"
+                }`}
+              >
+                {isActionPending && (
+                  <Loader2 className="h-3 w-3 animate-spin" />
+                )}
+                {activeModal.type === "approve"
+                  ? "Confirm Approve"
+                  : "Confirm Reject"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

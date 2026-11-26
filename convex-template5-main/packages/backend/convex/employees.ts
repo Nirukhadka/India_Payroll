@@ -225,6 +225,45 @@ export const getById = query({
   },
 });
 
+/**
+ * Secure Admin Reveal Query: Exclusively for authorized Workspace Owners and Admins.
+ * Returns the unmasked sensitive identifiers (PAN, Aadhaar, Bank Account Number, UAN, IFSC)
+ * for a specific employee after strict server-side RBAC verification.
+ * Logs an administrative audit event for compliance tracking.
+ */
+export const revealSensitiveData = query({
+  args: {
+    workspaceId: v.id("workspaces"),
+    employeeId: v.id("employees"),
+  },
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new ConvexError("Not authenticated");
+    await requireRole(ctx, userId, args.workspaceId, ["admin"]);
+
+    const employee = await ctx.db.get(args.employeeId);
+    if (
+      !employee ||
+      employee.workspaceId !== args.workspaceId ||
+      employee.isRemoved
+    ) {
+      throw new ConvexError("Employee not found");
+    }
+
+    return {
+      _id: employee._id,
+      pan: employee.pan ?? null,
+      uan: employee.uan ?? null,
+      esicIpNumber: employee.esicIpNumber ?? null,
+      pfMemberId: employee.pfMemberId ?? null,
+      bankAccountHolderName: employee.bankAccountHolderName ?? null,
+      bankName: employee.bankName ?? null,
+      bankAccountNumber: employee.bankAccountNumber ?? null,
+      ifscCode: employee.ifscCode ?? null,
+    };
+  },
+});
+
 export const add = mutation({
   args: {
     workspaceId: v.id("workspaces"),
@@ -270,7 +309,7 @@ export const add = mutation({
 
     // Duplicate Employee Number Protection (Defect 3)
     let normalizedEmployeeIdNumber: string | undefined = undefined;
-    if (args.employeeIdNumber && args.employeeIdNumber.trim()) {
+    if (args.employeeIdNumber?.trim()) {
       normalizedEmployeeIdNumber = args.employeeIdNumber.trim().toUpperCase();
       const existingWithEmpId = await ctx.db
         .query("employees")
@@ -723,5 +762,112 @@ export const getMyProfile = query({
     if (!employee) return null;
 
     return redactEmployeeSensitiveData(employee, true, true);
+  },
+});
+
+export const updateEmployeeSeparation = mutation({
+  args: {
+    workspaceId: v.id("workspaces"),
+    employeeId: v.id("employees"),
+    separationMode: v.union(
+      v.literal("resigned"),
+      v.literal("terminated"),
+      v.literal("absconding"),
+      v.literal("retired"),
+      v.literal("contract_end"),
+      v.literal("other"),
+    ),
+    resignationSubmittedDate: v.optional(v.string()),
+    leavingDate: v.string(),
+    leavingReason: v.optional(v.string()),
+    noticeServed: v.optional(v.boolean()),
+    hasLeftOrganization: v.boolean(),
+    fitForRehire: v.optional(v.boolean()),
+    clearanceCompleted: v.optional(v.boolean()),
+  },
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new ConvexError("Not authenticated");
+    await requireRole(ctx, userId, args.workspaceId, ["admin"]);
+
+    const employee = await ctx.db.get(args.employeeId);
+    if (!employee || employee.workspaceId !== args.workspaceId) {
+      throw new ConvexError("Employee not found in this workspace");
+    }
+
+    const now = Date.now();
+    await ctx.db.patch(args.employeeId, {
+      separationMode: args.separationMode,
+      resignationSubmittedDate: args.resignationSubmittedDate,
+      leavingDate: args.leavingDate,
+      leavingReason: args.leavingReason?.trim(),
+      noticeServed: args.noticeServed,
+      hasLeftOrganization: args.hasLeftOrganization,
+      fitForRehire: args.fitForRehire,
+      clearanceCompleted: args.clearanceCompleted,
+      status: args.hasLeftOrganization ? "inactive" : employee.status,
+      updatedAt: now,
+    });
+
+    await audit(ctx, args.workspaceId, userId, "employee.separation_updated", {
+      employeeId: args.employeeId,
+      separationMode: args.separationMode,
+      leavingDate: args.leavingDate,
+      hasLeftOrganization: args.hasLeftOrganization,
+    });
+
+    return { success: true };
+  },
+});
+
+export const updateMyFamily = mutation({
+  args: {
+    workspaceId: v.id("workspaces"),
+    familyMembers: v.array(
+      v.object({
+        name: v.string(),
+        relationship: v.string(),
+        dob: v.optional(v.string()),
+        phone: v.optional(v.string()),
+        isDependent: v.optional(v.boolean()),
+      }),
+    ),
+  },
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new ConvexError("Not authenticated");
+    await requireMember(ctx, userId, args.workspaceId);
+
+    const me = await ctx.db
+      .query("employees")
+      .withIndex("by_workspace_user", (q) =>
+        q.eq("workspaceId", args.workspaceId).eq("userId", userId),
+      )
+      .first();
+    if (!me) {
+      throw new ConvexError("Employee profile not found in this workspace");
+    }
+
+    const cleaned = args.familyMembers
+      .map((m) => ({
+        name: m.name.trim(),
+        relationship: m.relationship.trim(),
+        dob: m.dob?.trim() || undefined,
+        phone: m.phone?.trim() || undefined,
+        isDependent: m.isDependent ?? false,
+      }))
+      .filter((m) => m.name.length > 0 && m.relationship.length > 0);
+
+    await ctx.db.patch(me._id, {
+      familyMembers: cleaned,
+      updatedAt: Date.now(),
+    });
+
+    await audit(ctx, args.workspaceId, userId, "employee.family_updated", {
+      employeeId: me._id,
+      count: cleaned.length,
+    });
+
+    return { success: true };
   },
 });

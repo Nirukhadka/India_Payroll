@@ -107,7 +107,7 @@ export default async function AdminLayout({
 
   return (
     <WorkspaceProvider>
-      <div className="min-h-screen w-full bg-white dark:bg-black">
+      <div className="min-h-screen w-full bg-white dark:bg-black overflow-x-hidden">
         {children}
       </div>
       <Toaster richColors position="top-right" />

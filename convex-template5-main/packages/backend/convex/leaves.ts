@@ -1,8 +1,8 @@
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { ConvexError, v } from "convex/values";
 import { mutation, query } from "./_generated/server";
-import { requireMember, requireRole } from "./orgs";
 import { audit } from "./auditLog";
+import { requireMember, requireRole } from "./orgs";
 
 const LEAVE_TYPE = v.union(
   v.literal("casual"),
@@ -47,7 +47,7 @@ const LEAVE_STATUS = v.union(
   v.literal("pending"),
   v.literal("approved"),
   v.literal("rejected"),
-  v.literal("cancelled")
+  v.literal("cancelled"),
 );
 
 export const list = query({
@@ -65,12 +65,14 @@ export const list = query({
       const me = await ctx.db
         .query("employees")
         .withIndex("by_workspace_user", (q) =>
-          q.eq("workspaceId", args.workspaceId).eq("userId", userId)
+          q.eq("workspaceId", args.workspaceId).eq("userId", userId),
         )
         .first();
       if (!me) return [];
       if (args.employeeId && args.employeeId !== me._id) {
-        throw new ConvexError("Forbidden: You cannot view another employee's leave requests");
+        throw new ConvexError(
+          "Forbidden: You cannot view another employee's leave requests",
+        );
       }
       const records = await ctx.db
         .query("leaveRequests")
@@ -94,7 +96,7 @@ export const list = query({
       return await ctx.db
         .query("leaveRequests")
         .withIndex("by_workspace_status", (q) =>
-          q.eq("workspaceId", args.workspaceId).eq("status", args.status!)
+          q.eq("workspaceId", args.workspaceId).eq("status", args.status!),
         )
         .order("desc")
         .collect();
@@ -114,7 +116,7 @@ export const submit = mutation({
     employeeId: v.id("employees"),
     leaveType: LEAVE_TYPE,
     startDate: v.string(), // "YYYY-MM-DD"
-    endDate: v.string(),   // "YYYY-MM-DD"
+    endDate: v.string(), // "YYYY-MM-DD"
     daysCount: v.number(),
     reason: v.string(),
   },
@@ -129,7 +131,9 @@ export const submit = mutation({
     }
 
     if (m.role === "member" && employee.userId !== userId) {
-      throw new ConvexError("Forbidden: You cannot submit leave requests for another employee");
+      throw new ConvexError(
+        "Forbidden: You cannot submit leave requests for another employee",
+      );
     }
 
     if (!args.reason || !args.reason.trim()) {
@@ -210,14 +214,27 @@ export const review = mutation({
     }
 
     if (request.status !== "pending") {
-      throw new ConvexError(`Cannot review a request that is already ${request.status}`);
+      throw new ConvexError(
+        `Cannot review a request that is already ${request.status}`,
+      );
     }
 
+    // Maker-checker rule: The employee who applied cannot approve/reject their own request as admin
+    const applicant = await ctx.db.get(request.employeeId);
+    if (applicant && applicant.userId === userId) {
+      throw new ConvexError(
+        "Maker-checker violation: You cannot approve or reject your own leave request.",
+      );
+    }
+
+    const remarks =
+      args.reviewRemarks?.trim() ||
+      (args.status === "approved" ? "Approved by Admin" : "Rejected by Admin");
     const now = Date.now();
     await ctx.db.patch(args.requestId, {
       status: args.status,
       reviewedBy: userId,
-      reviewRemarks: args.reviewRemarks,
+      reviewRemarks: remarks,
       reviewedAt: now,
       updatedAt: now,
     });
@@ -225,7 +242,13 @@ export const review = mutation({
     await audit(ctx, args.workspaceId, userId, "leave.review", {
       requestId: args.requestId,
       status: args.status,
+      employeeId: request.employeeId,
+      leaveType: request.leaveType,
+      daysCount: request.daysCount,
+      remarks,
     });
+
+    return null;
   },
 });
 
@@ -240,7 +263,9 @@ export const getMyLeaves = query({
 
     const me = await ctx.db
       .query("employees")
-      .withIndex("by_workspace_user", (q) => q.eq("workspaceId", args.workspaceId).eq("userId", userId))
+      .withIndex("by_workspace_user", (q) =>
+        q.eq("workspaceId", args.workspaceId).eq("userId", userId),
+      )
       .first();
 
     if (!me) return [];
@@ -257,25 +282,48 @@ export const getMyLeaves = query({
 export const getLeaveBalances = query({
   args: {
     workspaceId: v.id("workspaces"),
+    employeeId: v.optional(v.id("employees")),
     year: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
     if (!userId) throw new ConvexError("Not authenticated");
-    await requireMember(ctx, userId, args.workspaceId);
+    const m = await requireMember(ctx, userId, args.workspaceId);
 
-    const me = await ctx.db
-      .query("employees")
-      .withIndex("by_workspace_user", (q) =>
-        q.eq("workspaceId", args.workspaceId).eq("userId", userId),
-      )
-      .first();
+    let targetEmployee = null;
+    if (args.employeeId) {
+      if (m.role === "member") {
+        const me = await ctx.db
+          .query("employees")
+          .withIndex("by_workspace_user", (q) =>
+            q.eq("workspaceId", args.workspaceId).eq("userId", userId),
+          )
+          .first();
+        if (!me || me._id !== args.employeeId) {
+          throw new ConvexError(
+            "Forbidden: You cannot view another employee's leave balance",
+          );
+        }
+        targetEmployee = me;
+      } else {
+        targetEmployee = await ctx.db.get(args.employeeId);
+      }
+    } else {
+      targetEmployee = await ctx.db
+        .query("employees")
+        .withIndex("by_workspace_user", (q) =>
+          q.eq("workspaceId", args.workspaceId).eq("userId", userId),
+        )
+        .first();
+    }
 
-    if (!me) {
+    if (!targetEmployee || targetEmployee.workspaceId !== args.workspaceId) {
       return {
         sick: { granted: 12, consumed: 0, pending: 0, balance: 12 },
         casual: { granted: 12, consumed: 0, pending: 0, balance: 12 },
         earned: { granted: 15, consumed: 0, pending: 0, balance: 15 },
+        restricted_holiday: { granted: 2, consumed: 0, pending: 0, balance: 2 },
+        comp_off: { granted: 0, consumed: 0, pending: 0, balance: 0 },
         lop: { granted: 0, consumed: 0, pending: 0, balance: 0 },
       };
     }
@@ -285,12 +333,15 @@ export const getLeaveBalances = query({
 
     const myLeaves = await ctx.db
       .query("leaveRequests")
-      .withIndex("by_employee", (q) => q.eq("employeeId", me._id))
+      .withIndex("by_employee", (q) => q.eq("employeeId", targetEmployee._id))
       .filter((q) => q.eq(q.field("workspaceId"), args.workspaceId))
       .collect();
 
     const yearLeaves = myLeaves.filter(
-      (l) => l.startDate.startsWith(yearPrefix) && l.status !== "cancelled" && l.status !== "rejected",
+      (l) =>
+        l.startDate.startsWith(yearPrefix) &&
+        l.status !== "cancelled" &&
+        l.status !== "rejected",
     );
 
     function calcType(type: string, granted: number) {
@@ -308,18 +359,20 @@ export const getLeaveBalances = query({
     // Attendance unpaid LOP count
     const myAttendance = await ctx.db
       .query("attendance")
-      .withIndex("by_employee", (q) => q.eq("employeeId", me._id))
+      .withIndex("by_employee", (q) => q.eq("employeeId", targetEmployee._id))
       .filter((q) => q.eq(q.field("workspaceId"), args.workspaceId))
       .collect();
 
     const lopDays = myAttendance.filter(
-      (a) => a.date.startsWith(yearPrefix) && (a.status === "unpaid_leave" || a.status === "absent"),
+      (a) =>
+        a.date.startsWith(yearPrefix) &&
+        (a.status === "unpaid_leave" || a.status === "absent"),
     ).length;
 
     // Approved Comp-Off Grants
     const approvedCompOffGrants = await ctx.db
       .query("compOffRequests")
-      .withIndex("by_employee", (q) => q.eq("employeeId", me._id))
+      .withIndex("by_employee", (q) => q.eq("employeeId", targetEmployee._id))
       .filter((q) =>
         q.and(
           q.eq(q.field("workspaceId"), args.workspaceId),
@@ -357,7 +410,13 @@ export const submitMyLeave = mutation({
     ),
     startDate: v.string(), // YYYY-MM-DD
     endDate: v.string(), // YYYY-MM-DD
-    session: v.optional(v.union(v.literal("full_day"), v.literal("session_1"), v.literal("session_2"))),
+    session: v.optional(
+      v.union(
+        v.literal("full_day"),
+        v.literal("session_1"),
+        v.literal("session_2"),
+      ),
+    ),
     contactDetails: v.optional(v.string()),
     reason: v.string(),
     fileAttachment: v.optional(v.string()),
@@ -370,7 +429,9 @@ export const submitMyLeave = mutation({
 
     const me = await ctx.db
       .query("employees")
-      .withIndex("by_workspace_user", (q) => q.eq("workspaceId", args.workspaceId).eq("userId", userId))
+      .withIndex("by_workspace_user", (q) =>
+        q.eq("workspaceId", args.workspaceId).eq("userId", userId),
+      )
       .first();
 
     if (!me) {
@@ -392,12 +453,20 @@ export const submitMyLeave = mutation({
     }
 
     let daysCount = 1;
-    if (args.startDate === args.endDate && args.session && args.session !== "full_day") {
+    if (
+      args.startDate === args.endDate &&
+      args.session &&
+      args.session !== "full_day"
+    ) {
       daysCount = 0.5;
     } else {
       const start = new Date(args.startDate);
       const end = new Date(args.endDate);
-      daysCount = Math.max(1, Math.ceil((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)) + 1);
+      daysCount = Math.max(
+        1,
+        Math.ceil((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)) +
+          1,
+      );
     }
 
     // Server-side Overlap Validation against active leave requests
@@ -416,7 +485,11 @@ export const submitMyLeave = mutation({
     for (const ex of existingActiveLeaves) {
       if (
         isOverlappingLeave(
-          { startDate: args.startDate, endDate: args.endDate, session: args.session },
+          {
+            startDate: args.startDate,
+            endDate: args.endDate,
+            session: args.session,
+          },
           { startDate: ex.startDate, endDate: ex.endDate, session: ex.session },
         )
       ) {
@@ -430,9 +503,14 @@ export const submitMyLeave = mutation({
     if (args.leaveType === "restricted_holiday") {
       const currentYear = args.startDate.slice(0, 4);
       const rhLeaves = existingActiveLeaves.filter(
-        (l) => l.leaveType === "restricted_holiday" && l.startDate.startsWith(currentYear),
+        (l) =>
+          l.leaveType === "restricted_holiday" &&
+          l.startDate.startsWith(currentYear),
       );
-      const rhConsumedDays = rhLeaves.reduce((sum, l) => sum + (l.daysCount || 0), 0);
+      const rhConsumedDays = rhLeaves.reduce(
+        (sum, l) => sum + (l.daysCount || 0),
+        0,
+      );
       if (rhConsumedDays + daysCount > 2) {
         throw new ConvexError(
           `Restricted Holiday quota exceeded. You have already applied for ${rhConsumedDays} of 2 allowable RH days for ${currentYear}.`,
@@ -442,7 +520,9 @@ export const submitMyLeave = mutation({
 
     // Sick Leave Balance Validation
     if (args.leaveType === "sick") {
-      const sickLeaves = existingActiveLeaves.filter((l) => l.leaveType === "sick");
+      const sickLeaves = existingActiveLeaves.filter(
+        (l) => l.leaveType === "sick",
+      );
       const sickApproved = sickLeaves
         .filter((l) => l.status === "approved")
         .reduce((sum, l) => sum + (l.daysCount || 0), 0);
@@ -450,7 +530,10 @@ export const submitMyLeave = mutation({
         .filter((l) => l.status === "pending")
         .reduce((sum, l) => sum + (l.daysCount || 0), 0);
       const sickGranted = 12; // IndiaPay annual policy default
-      const availableSick = Math.max(0, sickGranted - sickApproved - sickPending);
+      const availableSick = Math.max(
+        0,
+        sickGranted - sickApproved - sickPending,
+      );
       if (daysCount > availableSick) {
         throw new ConvexError(
           `Insufficient leave balance. You are applying for ${daysCount} day(s), but have only ${availableSick} Sick Leave day(s) remaining.`,
@@ -469,8 +552,11 @@ export const submitMyLeave = mutation({
             q.eq(q.field("status"), "approved"),
           ),
         )
-      .collect();
-      const granted = approvedGrants.reduce((sum, g) => sum + (g.daysCount || 0), 0);
+        .collect();
+      const granted = approvedGrants.reduce(
+        (sum, g) => sum + (g.daysCount || 0),
+        0,
+      );
       const used = existingActiveLeaves
         .filter((l) => l.leaveType === "comp_off")
         .reduce((sum, l) => sum + (l.daysCount || 0), 0);
@@ -522,18 +608,26 @@ export const cancelMyLeave = mutation({
 
     const me = await ctx.db
       .query("employees")
-      .withIndex("by_workspace_user", (q) => q.eq("workspaceId", args.workspaceId).eq("userId", userId))
+      .withIndex("by_workspace_user", (q) =>
+        q.eq("workspaceId", args.workspaceId).eq("userId", userId),
+      )
       .first();
 
     if (!me) throw new ConvexError("Employee not linked");
 
     const req = await ctx.db.get(args.requestId);
-    if (!req || req.workspaceId !== args.workspaceId || req.employeeId !== me._id) {
+    if (
+      !req ||
+      req.workspaceId !== args.workspaceId ||
+      req.employeeId !== me._id
+    ) {
       throw new ConvexError("Leave request not found");
     }
 
     if (req.status !== "pending") {
-      throw new ConvexError(`Cannot cancel a request that is already ${req.status}`);
+      throw new ConvexError(
+        `Cannot cancel a request that is already ${req.status}`,
+      );
     }
 
     await ctx.db.patch(args.requestId, {
@@ -569,23 +663,108 @@ export const getHolidays = query({
     // Default Statutory Indian Gazetted & Restricted Holidays Calendar
     const year = args.year ?? 2026;
     return [
-      { name: "Republic Day", date: `${year}-01-26`, type: "gazetted", description: "National Holiday" },
-      { name: "Maha Shivratri", date: `${year}-02-17`, type: "restricted", description: "Restricted Holiday" },
-      { name: "Holi", date: `${year}-03-04`, type: "gazetted", description: "Festival of Colors" },
-      { name: "Eid-ul-Fitr", date: `${year}-03-20`, type: "gazetted", description: "Islamic Festival" },
-      { name: "Mahavir Jayanti", date: `${year}-03-31`, type: "gazetted", description: "Jain Festival" },
-      { name: "Good Friday", date: `${year}-04-03`, type: "gazetted", description: "Christian Festival" },
-      { name: "Ambedkar Jayanti", date: `${year}-04-14`, type: "gazetted", description: "National Observance" },
-      { name: "Buddha Purnima", date: `${year}-05-02`, type: "gazetted", description: "Buddhist Festival" },
-      { name: "Bakrid / Eid al-Adha", date: `${year}-05-27`, type: "gazetted", description: "Islamic Festival" },
-      { name: "Muharram", date: `${year}-06-26`, type: "gazetted", description: "Islamic New Year" },
-      { name: "Independence Day", date: `${year}-08-15`, type: "gazetted", description: "National Holiday" },
-      { name: "Milad un-Nabi", date: `${year}-08-26`, type: "gazetted", description: "Prophet's Birthday" },
-      { name: "Mahatma Gandhi Jayanti", date: `${year}-10-02`, type: "gazetted", description: "National Holiday" },
-      { name: "Dussehra (Vijaya Dashami)", date: `${year}-10-20`, type: "gazetted", description: "Hindu Festival" },
-      { name: "Diwali (Deepavali)", date: `${year}-11-08`, type: "gazetted", description: "Festival of Lights" },
-      { name: "Guru Nanak Jayanti", date: `${year}-11-24`, type: "gazetted", description: "Sikh Festival" },
-      { name: "Christmas Day", date: `${year}-12-25`, type: "gazetted", description: "Christian Festival" },
+      {
+        name: "Republic Day",
+        date: `${year}-01-26`,
+        type: "gazetted",
+        description: "National Holiday",
+      },
+      {
+        name: "Maha Shivratri",
+        date: `${year}-02-17`,
+        type: "restricted",
+        description: "Restricted Holiday",
+      },
+      {
+        name: "Holi",
+        date: `${year}-03-04`,
+        type: "gazetted",
+        description: "Festival of Colors",
+      },
+      {
+        name: "Eid-ul-Fitr",
+        date: `${year}-03-20`,
+        type: "gazetted",
+        description: "Islamic Festival",
+      },
+      {
+        name: "Mahavir Jayanti",
+        date: `${year}-03-31`,
+        type: "gazetted",
+        description: "Jain Festival",
+      },
+      {
+        name: "Good Friday",
+        date: `${year}-04-03`,
+        type: "gazetted",
+        description: "Christian Festival",
+      },
+      {
+        name: "Ambedkar Jayanti",
+        date: `${year}-04-14`,
+        type: "gazetted",
+        description: "National Observance",
+      },
+      {
+        name: "Buddha Purnima",
+        date: `${year}-05-02`,
+        type: "gazetted",
+        description: "Buddhist Festival",
+      },
+      {
+        name: "Bakrid / Eid al-Adha",
+        date: `${year}-05-27`,
+        type: "gazetted",
+        description: "Islamic Festival",
+      },
+      {
+        name: "Muharram",
+        date: `${year}-06-26`,
+        type: "gazetted",
+        description: "Islamic New Year",
+      },
+      {
+        name: "Independence Day",
+        date: `${year}-08-15`,
+        type: "gazetted",
+        description: "National Holiday",
+      },
+      {
+        name: "Milad un-Nabi",
+        date: `${year}-08-26`,
+        type: "gazetted",
+        description: "Prophet's Birthday",
+      },
+      {
+        name: "Mahatma Gandhi Jayanti",
+        date: `${year}-10-02`,
+        type: "gazetted",
+        description: "National Holiday",
+      },
+      {
+        name: "Dussehra (Vijaya Dashami)",
+        date: `${year}-10-20`,
+        type: "gazetted",
+        description: "Hindu Festival",
+      },
+      {
+        name: "Diwali (Deepavali)",
+        date: `${year}-11-08`,
+        type: "gazetted",
+        description: "Festival of Lights",
+      },
+      {
+        name: "Guru Nanak Jayanti",
+        date: `${year}-11-24`,
+        type: "gazetted",
+        description: "Sikh Festival",
+      },
+      {
+        name: "Christmas Day",
+        date: `${year}-12-25`,
+        type: "gazetted",
+        description: "Christian Festival",
+      },
     ];
   },
 });
@@ -624,7 +803,8 @@ export const submitCompOffRequest = mutation({
       )
       .first();
 
-    if (!me) throw new ConvexError("No employee profile linked to your account.");
+    if (!me)
+      throw new ConvexError("No employee profile linked to your account.");
 
     if (!args.workDate) throw new ConvexError("Work date is required.");
     if (!args.reason.trim()) throw new ConvexError("Reason is required.");
@@ -701,7 +881,9 @@ export const reviewCompOffRequest = mutation({
     }
 
     if (req.status !== "pending") {
-      throw new ConvexError(`Cannot review a request that is already ${req.status}.`);
+      throw new ConvexError(
+        `Cannot review a request that is already ${req.status}.`,
+      );
     }
 
     const now = Date.now();
@@ -719,4 +901,3 @@ export const reviewCompOffRequest = mutation({
     });
   },
 });
-

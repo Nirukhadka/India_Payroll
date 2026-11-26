@@ -2,6 +2,7 @@
 
 import { SessionsCard } from "@/components/sessions-card";
 import { performLogout } from "@/lib/logout";
+import { useWorkspace } from "@/lib/useWorkspace";
 import { useScopedI18n } from "@/locales/client";
 import { useAuthActions } from "@convex-dev/auth/react";
 import { useForm } from "@tanstack/react-form";
@@ -16,11 +17,31 @@ import { useDoubleCheck } from "@v1/ui/utils";
 import type { UploadFileResponse } from "@xixixao/uploadstuff/react";
 import { useAction, useMutation, useQuery } from "convex/react";
 import { Upload } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 export default function DashboardSettings() {
   const t = useScopedI18n("settings");
+  const { current: workspaceId, workspaces } = useWorkspace();
+  const currentRole = workspaces.find((w) => w._id === workspaceId)?.role;
+  const isAdminOrOwner = currentRole === "admin" || currentRole === "owner";
   const user = useQuery(api.users.getUser);
+  const myProfile = useQuery(
+    api.employees.getMyProfile,
+    workspaceId ? { workspaceId } : "skip",
+  );
+  const sessions = useQuery(api.sessions.mySessions);
+  const [loginHistoryOpen, setLoginHistoryOpen] = useState(false);
+
+  useEffect(() => {
+    if (!loginHistoryOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setLoginHistoryOpen(false);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [loginHistoryOpen]);
   const { signOut } = useAuthActions();
   const updateUserImage = useMutation(api.users.updateUserImage);
   const updateUsername = useMutation(api.users.updateUsername);
@@ -63,6 +84,91 @@ export default function DashboardSettings() {
 
   return (
     <div className="flex h-full w-full flex-col gap-6">
+      {/* greytHR-style Account Header + View Login History */}
+      <div className="flex flex-col gap-4 rounded-lg border border-border bg-card p-6 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 className="text-lg font-semibold text-primary">
+            {myProfile
+              ? `${myProfile.firstName} ${myProfile.lastName}`
+              : user.name ?? user.email}
+          </h2>
+          <p className="mt-1 text-xs text-primary/60">
+            Emp ID:{" "}
+            {myProfile?.employeeIdNumber ||
+              (myProfile?._id
+                ? `EMP-${String(myProfile._id).slice(-4).toUpperCase()}`
+                : "-")}{" "}
+            · Department: {myProfile?.department ?? "-"} · Designation:{" "}
+            {myProfile?.designation ?? "-"}
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => setLoginHistoryOpen(true)}
+          >
+            View Login History
+          </Button>
+        </div>
+      </div>
+
+      {loginHistoryOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="login-history-modal-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
+        >
+          <div className="w-full max-w-lg rounded-xl border border-border bg-card p-6 shadow-xl">
+            <div className="flex items-center justify-between border-b border-border pb-3">
+              <h3
+                id="login-history-modal-title"
+                className="text-base font-semibold text-primary"
+              >
+                Login History
+              </h3>
+              <button
+                type="button"
+                onClick={() => setLoginHistoryOpen(false)}
+                className="text-xs text-primary/60 hover:text-primary"
+              >
+                Close
+              </button>
+            </div>
+            <div className="mt-4 max-h-72 divide-y divide-border overflow-y-auto text-xs">
+              {(sessions ?? []).length === 0 ? (
+                <p className="py-4 text-center text-primary/50">
+                  No login sessions recorded.
+                </p>
+              ) : (
+                (sessions ?? []).map((s) => (
+                  <div
+                    key={s._id}
+                    className="flex items-center justify-between py-2.5"
+                  >
+                    <div>
+                      <div className="font-medium text-primary">
+                        {new Date(s.createdAt).toLocaleString()}
+                      </div>
+                      <div className="text-primary/50">
+                        Session ID: {String(s._id).slice(-8)}
+                      </div>
+                    </div>
+                    {s.isCurrent && (
+                      <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-600">
+                        Current Session
+                      </span>
+                    )}
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Avatar */}
       <div className="flex w-full flex-col items-start rounded-lg border border-border bg-card">
         <div className="flex w-full items-start justify-between rounded-lg p-6">
@@ -177,33 +283,35 @@ export default function DashboardSettings() {
       {/* Security: active sessions */}
       <SessionsCard />
 
-      {/* Delete Account */}
-      <div className="flex w-full flex-col items-start rounded-lg border border-destructive bg-card">
-        <div className="flex flex-col gap-2 p-6">
-          <h2 className="text-xl font-medium text-primary">
-            {t("deleteAccount.title")}
-          </h2>
-          <p className="text-sm font-normal text-primary/60">
-            {t("deleteAccount.description")}
-          </p>
+      {/* Delete Account (Authorized Administrator Workflow Only) */}
+      {isAdminOrOwner && (
+        <div className="flex w-full flex-col items-start rounded-lg border border-destructive bg-card">
+          <div className="flex flex-col gap-2 p-6">
+            <h2 className="text-xl font-medium text-primary">
+              {t("deleteAccount.title")}
+            </h2>
+            <p className="text-sm font-normal text-primary/60">
+              {t("deleteAccount.description")}
+            </p>
+          </div>
+          <div className="flex min-h-14 w-full items-center justify-between rounded-lg rounded-t-none border-t border-border bg-red-500/10 px-6 dark:bg-red-500/10">
+            <p className="text-sm font-normal text-primary/60">
+              {t("deleteAccount.warning")}
+            </p>
+            <Button
+              size="sm"
+              variant="destructive"
+              {...getButtonProps({
+                onClick: doubleCheck ? handleDeleteAccount : undefined,
+              })}
+            >
+              {doubleCheck
+                ? t("deleteAccount.confirmButton")
+                : t("deleteAccount.deleteButton")}
+            </Button>
+          </div>
         </div>
-        <div className="flex min-h-14 w-full items-center justify-between rounded-lg rounded-t-none border-t border-border bg-red-500/10 px-6 dark:bg-red-500/10">
-          <p className="text-sm font-normal text-primary/60">
-            {t("deleteAccount.warning")}
-          </p>
-          <Button
-            size="sm"
-            variant="destructive"
-            {...getButtonProps({
-              onClick: doubleCheck ? handleDeleteAccount : undefined,
-            })}
-          >
-            {doubleCheck
-              ? t("deleteAccount.confirmButton")
-              : t("deleteAccount.deleteButton")}
-          </Button>
-        </div>
-      </div>
+      )}
     </div>
   );
 }
