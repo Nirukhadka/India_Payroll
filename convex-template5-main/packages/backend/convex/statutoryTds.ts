@@ -1,14 +1,18 @@
 /**
- * Statutory Income Tax TDS Calculation Engine for Indian Payroll (Section 192, Income Tax Act, 1961)
+ * Statutory Income Tax TDS Calculation Engine for Indian Payroll (Section 192, Income Tax Act, 1961 / Section 202, Income-tax Act, 2025)
  *
- * Applicable Financial Year: FY 2026-27 (AY 2027-28)
+ * Applicable Financial Year: FY 2026-27 (Tax Year 2026-27 / AY 2027-28)
  *
- * Regulatory References:
- * - Section 115BAC: Default New Tax Regime (Finance (No. 2) Act, 2024 revisions)
- * - Section 16(ia): Standard Deduction for salaried individuals
- * - Section 87A: Rebate on total income
- * - Section 192: Deduction of tax at source from salaries (monthly average deduction)
- * - Finance Act: Health & Education Cess @ 4%
+ * Regulatory & Statutory Framework References:
+ * 1. Income-tax Act, 2025 (Effective 1 April 2026):
+ *    - Section 202: Default Concessional Tax Regime for Individuals & HUFs (Successor to Section 115BAC)
+ *    - Section 156: General and Enhanced Rebate on Total Income (Successor to Section 87A)
+ * 2. Income-tax Act, 1961 (as amended by Finance Act, 2025):
+ *    - Section 115BAC: Default New Tax Regime
+ *    - Section 87A: Rebate on total income up to ₹12,00,000 (Maximum Rebate ₹60,000)
+ *    - Section 16(ia): Standard Deduction for salaried individuals (₹75,000)
+ *    - Section 192: Deduction of tax at source from salaries (monthly average deduction)
+ *    - Health & Education Cess: 4% on (Income-tax + Surcharge)
  *
  * IMPORTANT COMPLIANCE DIRECTIVE:
  * This module provides verified statutory calculations for automated tax forecasting.
@@ -17,6 +21,7 @@
  */
 
 export type TaxRegime = "new" | "old";
+export type ResidentialStatus = "resident" | "non_resident";
 
 export interface TdsDeclarationInput {
   // Chapter VI-A deductions (Old Regime only)
@@ -37,6 +42,7 @@ export interface TdsCalculationInput {
   ytdTdsDeducted?: number;
   remainingPayrollMonths: number; // Number of months left in FY, including current month (1 to 12)
   taxRegime: TaxRegime;
+  residentialStatus?: ResidentialStatus; // Default: 'resident' (Section 87A / Section 156 rebate is only available to resident individuals)
   declarations?: TdsDeclarationInput;
 }
 
@@ -68,19 +74,24 @@ export interface TdsCalculationResult {
 }
 
 /**
- * Compute New Tax Regime (Section 115BAC) slabs for FY 2026-27:
- * - Standard Deduction: ₹75,000
+ * Compute New Tax Regime (Section 115BAC) slabs for FY 2026-27 (Finance Act, 2025):
+ * - Standard Deduction: ₹75,000 under Section 16(ia)
  * - Slabs:
- *   - ₹0 - ₹3,00,000: 0%
- *   - ₹3,00,001 - ₹7,00,000: 5%
- *   - ₹7,00,001 - ₹10,00,000: 10%
- *   - ₹10,00,001 - ₹12,00,000: 15%
- *   - ₹12,00,001 - ₹15,00,000: 20%
- *   - Above ₹15,00,000: 30%
- * - Section 87A: Rebate of 100% of tax if taxable income <= ₹7,00,000 (tax becomes ₹0)
- * - Marginal relief: if income marginally > ₹7,00,000, tax cannot exceed income - ₹7,00,000
+ *   - ₹0 - ₹4,00,000: 0%
+ *   - ₹4,00,001 - ₹8,00,000: 5%
+ *   - ₹8,00,001 - ₹12,00,000: 10%
+ *   - ₹12,00,001 - ₹16,00,000: 15%
+ *   - ₹16,00,001 - ₹20,00,000: 20%
+ *   - ₹20,00,001 - ₹24,00,000: 25%
+ *   - Above ₹24,00,000: 30%
+ * - Section 87A: Full rebate up to ₹60,000 if taxable income <= ₹12,00,000 (net tax becomes ₹0)
+ * - Marginal relief: if income marginally > ₹12,00,000, tax cannot exceed income - ₹12,00,000
+ *   (Marginal relief applies up to ₹12,70,588 taxable income)
  */
-function calculateNewRegimeTax(taxableIncome: number): {
+function calculateNewRegimeTax(
+  taxableIncome: number,
+  isResident = true,
+): {
   slabs: TaxSlabBreakdown[];
   grossTax: number;
   rebate87A: number;
@@ -90,12 +101,13 @@ function calculateNewRegimeTax(taxableIncome: number): {
   let grossTax = 0;
 
   const brackets = [
-    { label: "₹0 to ₹3,00,000", limit: 300000, rate: 0.0 },
-    { label: "₹3,00,001 to ₹7,00,000", limit: 400000, rate: 0.05 },
-    { label: "₹7,00,001 to ₹10,00,000", limit: 300000, rate: 0.1 },
-    { label: "₹10,00,001 to ₹12,00,000", limit: 200000, rate: 0.15 },
-    { label: "₹12,00,001 to ₹15,00,000", limit: 300000, rate: 0.2 },
-    { label: "Above ₹15,00,000", limit: Number.POSITIVE_INFINITY, rate: 0.3 },
+    { label: "₹0 to ₹4,00,000", limit: 400000, rate: 0.0 },
+    { label: "₹4,00,001 to ₹8,00,000", limit: 400000, rate: 0.05 },
+    { label: "₹8,00,001 to ₹12,00,000", limit: 400000, rate: 0.1 },
+    { label: "₹12,00,001 to ₹16,00,000", limit: 400000, rate: 0.15 },
+    { label: "₹16,00,001 to ₹20,00,000", limit: 400000, rate: 0.2 },
+    { label: "₹20,00,001 to ₹24,00,000", limit: 400000, rate: 0.25 },
+    { label: "Above ₹24,00,000", limit: Number.POSITIVE_INFINITY, rate: 0.3 },
   ];
 
   let remainingIncome = taxableIncome;
@@ -123,16 +135,19 @@ function calculateNewRegimeTax(taxableIncome: number): {
     });
   }
 
-  // Section 87A Rebate for New Regime:
-  // If taxable income <= ₹7,00,000, full rebate up to ₹25,000
+  // Section 87A Rebate for New Regime (Finance Act, 2025) / Section 156 (Income-tax Act, 2025):
+  // Rebate is strictly available ONLY to Resident Individuals (not available to Non-Residents):
+  // If resident and taxable income <= ₹12,00,000, full rebate up to ₹60,000
   let rebate87A = 0;
-  if (taxableIncome <= 700000) {
-    rebate87A = grossTax;
-  } else if (taxableIncome > 700000 && taxableIncome <= 727777) {
-    // Marginal relief under Section 87A: Tax cannot exceed excess of income over ₹7,00,000
-    const excessIncome = taxableIncome - 700000;
-    if (grossTax > excessIncome) {
-      rebate87A = grossTax - excessIncome;
+  if (isResident) {
+    if (taxableIncome <= 1200000) {
+      rebate87A = grossTax;
+    } else if (taxableIncome > 1200000 && taxableIncome <= 1270588) {
+      // Marginal relief under Section 87A / Section 156: Tax cannot exceed excess of income over ₹12,00,000
+      const excessIncome = taxableIncome - 1200000;
+      if (grossTax > excessIncome) {
+        rebate87A = grossTax - excessIncome;
+      }
     }
   }
 
@@ -150,8 +165,12 @@ function calculateNewRegimeTax(taxableIncome: number): {
  *   - ₹5,00,001 - ₹10,00,000: 20%
  *   - Above ₹10,00,000: 30%
  * - Section 87A: Rebate of 100% of tax if taxable income <= ₹5,00,000 (tax becomes ₹0)
+ *   Available only to resident individuals.
  */
-function calculateOldRegimeTax(taxableIncome: number): {
+function calculateOldRegimeTax(
+  taxableIncome: number,
+  isResident = true,
+): {
   slabs: TaxSlabBreakdown[];
   grossTax: number;
   rebate87A: number;
@@ -193,9 +212,9 @@ function calculateOldRegimeTax(taxableIncome: number): {
   }
 
   // Section 87A Rebate for Old Regime:
-  // If taxable income <= ₹5,00,000, full rebate up to ₹12,500
+  // If resident and taxable income <= ₹5,00,000, full rebate up to ₹12,500
   let rebate87A = 0;
-  if (taxableIncome <= 500000) {
+  if (isResident && taxableIncome <= 500000) {
     rebate87A = grossTax;
   }
 
@@ -332,7 +351,7 @@ export function calculateAnnualTds(
     annualGrossSalary - totalExemptionsAndDeductions,
   );
 
-  // Round taxable income to nearest ₹10 as per Section 288A
+  // Round taxable income to nearest ₹10 as per Section 516, Income-tax Act, 2025 (formerly Section 288A, Income Tax Act, 1961)
   const roundedTaxableIncome = Math.round(netTaxableIncome / 10) * 10;
 
   let slabResult: {
@@ -342,10 +361,12 @@ export function calculateAnnualTds(
     taxAfterRebate: number;
   };
 
+  const isResident = input.residentialStatus !== "non_resident";
+
   if (input.taxRegime === "new") {
-    slabResult = calculateNewRegimeTax(roundedTaxableIncome);
+    slabResult = calculateNewRegimeTax(roundedTaxableIncome, isResident);
   } else {
-    slabResult = calculateOldRegimeTax(roundedTaxableIncome);
+    slabResult = calculateOldRegimeTax(roundedTaxableIncome, isResident);
   }
 
   const surcharge = calculateSurcharge(
@@ -358,7 +379,7 @@ export function calculateAnnualTds(
   const taxPlusSurcharge = slabResult.taxAfterRebate + surcharge;
   const cess = Math.round(taxPlusSurcharge * 0.04);
 
-  // Total annual tax liability, rounded to nearest ₹10 as per Section 288B
+  // Total annual tax liability, rounded to nearest ₹10 as per Section 516, Income-tax Act, 2025 (formerly Section 288B, Income Tax Act, 1961)
   const totalAnnualTaxLiability =
     Math.round((taxPlusSurcharge + cess) / 10) * 10;
 
