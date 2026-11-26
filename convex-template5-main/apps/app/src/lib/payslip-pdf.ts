@@ -63,6 +63,8 @@ export interface PayslipData {
   totalDeductions: number;
   netSalary: number;
   netPayInWords?: string;
+  signatureUrl?: string;
+  signatureEnabled?: boolean;
 }
 
 /**
@@ -725,11 +727,38 @@ export function generatePayslipPdfString(data: PayslipData): string {
   );
 
   // -------------------------------------------------------------
-  // 5. SYSTEM GENERATED NOTICE (BELOW OUTER BOX)
+  // 5. SIGNATURE & SYSTEM GENERATED NOTICE
   // -------------------------------------------------------------
+  if (data.signatureEnabled && data.signatureUrl) {
+    const sigW = 90;
+    const sigH = 26;
+    const sigX = margin + contentWidth - sigW - 4;
+    const sigY = boxBottomY - 28;
+
+    streamLines.push("q");
+    streamLines.push(
+      `${sigW.toFixed(2)} 0 0 ${sigH.toFixed(2)} ${sigX.toFixed(2)} ${sigY.toFixed(2)} cm`,
+    );
+    streamLines.push("/Im2 Do");
+    streamLines.push("Q");
+
+    drawText(
+      "Authorized Signatory",
+      margin + contentWidth - 8,
+      boxBottomY - 36,
+      7.5,
+      "bold",
+      [0.2, 0.2, 0.2],
+      "right",
+    );
+  }
+
   drawText(
     "This is a system generated payslip and does not require signature.",
-    margin + contentWidth / 2,
+    margin +
+      (data.signatureEnabled && data.signatureUrl
+        ? contentWidth / 3
+        : contentWidth / 2),
     boxBottomY - 14,
     7.5,
     "regular",
@@ -761,6 +790,11 @@ endobj`);
 endobj`);
 
   // Object 3: Page
+  const hasSignature = data.signatureEnabled && data.signatureUrl;
+  const xObjectEntries = hasSignature
+    ? `/Im1 8 0 R\n      /Im2 9 0 R`
+    : `/Im1 8 0 R`;
+
   objects.push(`3 0 obj
 <<
   /Type /Page
@@ -773,7 +807,7 @@ endobj`);
       /F3 7 0 R
     >>
     /XObject <<
-      /Im1 8 0 R
+      ${xObjectEntries}
     >>
   >>
   /Contents 6 0 R
@@ -824,6 +858,42 @@ stream
 ${logoBytes}
 endstream
 endobj`);
+
+  // Object 9: Uploaded Authorized Signatory Image (JPEG / Decoded Binary)
+  if (hasSignature) {
+    let sigBinary = logoBytes;
+    try {
+      if (data.signatureUrl && data.signatureUrl.includes("base64,")) {
+        const parts = data.signatureUrl.split("base64,");
+        const rawB64 = parts[1] || "";
+        if (rawB64) {
+          if (typeof atob !== "undefined") {
+            sigBinary = atob(rawB64);
+          } else {
+            sigBinary = Buffer.from(rawB64, "base64").toString("binary");
+          }
+        }
+      }
+    } catch {
+      sigBinary = logoBytes;
+    }
+
+    objects.push(`9 0 obj
+<<
+  /Type /XObject
+  /Subtype /Image
+  /Width 300
+  /Height 100
+  /ColorSpace /DeviceRGB
+  /BitsPerComponent 8
+  /Filter /DCTDecode
+  /Length ${sigBinary.length}
+>>
+stream
+${sigBinary}
+endstream
+endobj`);
+  }
 
   // Object 6: Content Stream
   objects.push(`6 0 obj
