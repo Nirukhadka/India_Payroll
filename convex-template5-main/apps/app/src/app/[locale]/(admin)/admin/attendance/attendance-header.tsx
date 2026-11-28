@@ -27,8 +27,17 @@ export function AttendanceHeader({
         setActiveDropdown(null);
       }
     };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setActiveDropdown(null);
+      }
+    };
     document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
   }, []);
 
   const navItems = [
@@ -44,7 +53,7 @@ export function AttendanceHeader({
       <AdminTopbar currentModule="attendance" />
 
       {/* Attendance Navigation Secondary Subbar */}
-      <div className="flex h-12 items-center justify-between px-3 sm:px-6 border-t border-slate-100 bg-white overflow-x-auto">
+      <div className="flex h-12 items-center justify-between px-3 sm:px-6 border-t border-slate-100 bg-white">
         <div className="flex items-center space-x-2 sm:space-x-6 shrink-0">
           <Link
             href="/admin/attendance/daily-view"

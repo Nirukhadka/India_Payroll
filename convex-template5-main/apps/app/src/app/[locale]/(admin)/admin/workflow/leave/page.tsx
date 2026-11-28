@@ -322,30 +322,10 @@ export default function LeaveWorkflowPage() {
         currentModule="leave"
         currentTab={activeMainTab}
         currentPageTitle="Leave Workflow"
+        breadcrumbSubTitle="Leave Workflow Review"
       />
 
       <div className="mx-4 sm:mx-8 mt-4 space-y-4 pb-16">
-        {/* Breadcrumb */}
-        <div className="flex items-center gap-1.5 text-xs text-slate-500">
-          <Link
-            href="/admin"
-            className="hover:text-slate-800 transition-colors"
-          >
-            Home
-          </Link>
-          <span>&gt;</span>
-          <Link
-            href="/admin/leave/leave-calendar"
-            className="hover:text-slate-800 transition-colors"
-          >
-            Leave
-          </Link>
-          <span>&gt;</span>
-          <span className="font-semibold text-slate-900">
-            Leave Workflow Review
-          </span>
-        </div>
-
         {/* Action success alert */}
         {actionSuccessMsg && (
           <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-3 text-xs text-emerald-800 flex items-center justify-between shadow-2xs">

@@ -40,10 +40,14 @@ export default function CompanyInfoPage() {
   const [gstNo, setGstNo] = useState("");
   const [regCertNo, setRegCertNo] = useState("");
   const [twitter, setTwitter] = useState("");
+  const [logoUrl, setLogoUrl] = useState<string | null>(null);
+  const [logoEnabled, setLogoEnabled] = useState(true);
+  const [uploadingLogo, setUploadingLogo] = useState(false);
   const [signatureUrl, setSignatureUrl] = useState<string | null>(null);
   const [signatureEnabled, setSignatureEnabled] = useState(true);
   const [uploadingSig, setUploadingSig] = useState(false);
-  const saveSignature = useMutation(api.systemSettings.saveCompanySignature);
+
+  const generateUploadUrl = useMutation(api.users.generateUploadUrl);
 
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState<{
@@ -71,6 +75,10 @@ export default function CompanyInfoPage() {
       setRegCertNo(companyData.registrationCertificateNo || "");
       setTwitter(companyData.twitterHandle || "");
       const companyAny = companyData as Record<string, any>;
+      if (companyAny.companyLogoUrl) {
+        setLogoUrl(companyAny.companyLogoUrl);
+        setLogoEnabled(true);
+      }
       if (companyAny.signatureUploadUrl) {
         setSignatureUrl(companyAny.signatureUploadUrl);
         setSignatureEnabled(true);
@@ -125,41 +133,28 @@ export default function CompanyInfoPage() {
 
   return (
     <div className="space-y-5">
-      {/* Breadcrumb */}
-      <div className="flex items-center gap-1.5 text-xs text-slate-500 font-medium">
-        <Link href="/admin" className="hover:text-blue-600 transition">
-          Home
-        </Link>
-        <ChevronRight className="h-3 w-3 text-slate-400" />
-        <span>System Settings</span>
-        <ChevronRight className="h-3 w-3 text-slate-400" />
-        <span className="text-slate-800 font-semibold">Company Settings</span>
-      </div>
-
       {/* Help Banner matching greytHR */}
       {showHelp && (
-        <div className="relative flex items-start justify-between rounded-xl border border-sky-200 bg-sky-50/70 p-4 text-xs text-sky-900 shadow-sm transition">
-          <div className="flex gap-3">
-            <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-sky-100 text-sky-700 font-bold">
-              <HelpCircle className="h-4 w-4" />
-            </div>
-            <div className="space-y-1">
-              <p className="font-semibold text-sky-950">Company Settings</p>
-              <p className="text-sky-800 leading-relaxed">
-                Explore the Company Settings page with help doc and faqs.
-                Configure your registered enterprise details, official address,
-                statutory identifiers (PF, ESI, PAN, TAN, GST), logo, and brand
-                signature.
-              </p>
-            </div>
+        <div className="relative flex items-start justify-between rounded border border-slate-200 bg-white p-3 text-xs text-slate-700 shadow-2xs transition">
+          <div className="flex gap-2.5 items-center">
+            <span className="text-slate-600">
+              Explore the Company Settings page with{" "}
+              <a href="#" className="text-[#1877F2] hover:underline">
+                help doc
+              </a>{" "}
+              and{" "}
+              <a href="#" className="text-[#1877F2] hover:underline">
+                faqs
+              </a>
+              .
+            </span>
           </div>
           <button
             type="button"
             onClick={() => setShowHelp(false)}
-            className="flex shrink-0 items-center gap-1 text-[11px] font-bold text-sky-700 hover:text-sky-900 hover:underline whitespace-nowrap"
+            className="flex shrink-0 items-center gap-1 text-xs text-slate-600 hover:text-slate-900 whitespace-nowrap"
           >
             <span>Hide Help</span>
-            <X className="h-3 w-3" />
           </button>
         </div>
       )}
@@ -438,23 +433,267 @@ export default function CompanyInfoPage() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs">
+            {/* 1. Company Logo */}
             <div>
               <p className="font-bold text-slate-700 mb-1">Company Logo</p>
               <p className="text-[11px] text-slate-400 mb-3">
                 Logo dimensions to be 210 x 70 pixels (max 2MB). GIF, JPG and
                 PNG file formats are supported.
               </p>
-              <div className="flex items-center gap-3">
-                <button
-                  type="button"
-                  className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 transition"
-                >
-                  <Upload className="h-3.5 w-3.5 text-slate-400" />
-                  <span>Upload Logo</span>
-                </button>
-              </div>
+
+              {logoUrl && logoEnabled ? (
+                <div className="space-y-3">
+                  <div className="relative inline-flex items-center justify-center rounded-xl border border-slate-200 bg-slate-50 p-3 shadow-xs min-h-[70px] min-w-[210px]">
+                    <img
+                      src={logoUrl}
+                      alt="Company Logo"
+                      className="max-h-[70px] max-w-[210px] object-contain"
+                    />
+                    <span className="absolute top-1 right-1 inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
+                      Active
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={uploadingLogo}
+                      onClick={async () => {
+                        setUploadingLogo(true);
+                        try {
+                          await updateSettings({
+                            companyName,
+                            companyAddress,
+                            country,
+                            states,
+                            industry,
+                            timezone,
+                            currency,
+                            pfNo: pfNo.trim() || undefined,
+                            tanNo: tanNo.trim() || undefined,
+                            panNo: panNo.trim() || undefined,
+                            esiNo: esiNo.trim() || undefined,
+                            linNo: linNo.trim() || undefined,
+                            gstNo: gstNo.trim() || undefined,
+                            registrationCertificateNo:
+                              regCertNo.trim() || undefined,
+                            twitterHandle: twitter.trim() || undefined,
+                            companyLogoUrl: "",
+                          });
+                          setLogoEnabled(false);
+                          setLogoUrl(null);
+                          setFeedback({
+                            type: "success",
+                            text: "Company logo removed successfully.",
+                          });
+                        } catch (e: any) {
+                          setFeedback({
+                            type: "error",
+                            text: e.message || "Failed to remove company logo",
+                          });
+                        } finally {
+                          setUploadingLogo(false);
+                        }
+                      }}
+                      className="px-2.5 py-1 text-[11px] font-bold text-rose-600 border border-rose-200 bg-white hover:bg-rose-50 rounded-lg transition disabled:opacity-50"
+                    >
+                      Remove
+                    </button>
+                    <label className="cursor-pointer px-2.5 py-1 text-[11px] font-bold text-slate-700 border border-slate-200 bg-white hover:bg-slate-50 rounded-lg transition">
+                      {uploadingLogo ? "Uploading..." : "Replace"}
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/gif"
+                        className="hidden"
+                        disabled={uploadingLogo}
+                        onChange={async (e) => {
+                          const file = e.target.files?.[0];
+                          if (!file) return;
+
+                          // Validation: max 2MB
+                          if (file.size > 2 * 1024 * 1024) {
+                            setFeedback({
+                              type: "error",
+                              text: "File size exceeds 2 MB. Please select a smaller logo.",
+                            });
+                            return;
+                          }
+
+                          // Validation: accept png, jpeg, jpg, gif
+                          const validTypes = [
+                            "image/png",
+                            "image/jpeg",
+                            "image/jpg",
+                            "image/gif",
+                          ];
+                          if (!validTypes.includes(file.type)) {
+                            setFeedback({
+                              type: "error",
+                              text: "Unsupported file format. Please upload PNG, JPG, JPEG, or GIF.",
+                            });
+                            return;
+                          }
+
+                          setUploadingLogo(true);
+                          setFeedback(null);
+                          try {
+                            // 1. Get secure upload URL from Convex
+                            const postUrl = await generateUploadUrl();
+                            // 2. Post file directly to Convex storage
+                            const result = await fetch(postUrl, {
+                              method: "POST",
+                              headers: { "Content-Type": file.type },
+                              body: file,
+                            });
+                            if (!result.ok)
+                              throw new Error(
+                                "Failed to upload image to storage",
+                              );
+                            const { storageId } = await result.json();
+
+                            // 3. Save storage reference in company settings
+                            const derivedLogoUrl = `${process.env.NEXT_PUBLIC_CONVEX_URL || ""}/api/storage/${storageId}`;
+                            await updateSettings({
+                              companyName,
+                              companyAddress,
+                              country,
+                              states,
+                              industry,
+                              timezone,
+                              currency,
+                              pfNo: pfNo.trim() || undefined,
+                              tanNo: tanNo.trim() || undefined,
+                              panNo: panNo.trim() || undefined,
+                              esiNo: esiNo.trim() || undefined,
+                              linNo: linNo.trim() || undefined,
+                              gstNo: gstNo.trim() || undefined,
+                              registrationCertificateNo:
+                                regCertNo.trim() || undefined,
+                              twitterHandle: twitter.trim() || undefined,
+                              companyLogoUrl: derivedLogoUrl,
+                            });
+                            setLogoUrl(derivedLogoUrl);
+                            setLogoEnabled(true);
+                            setFeedback({
+                              type: "success",
+                              text: "Company logo uploaded and saved successfully.",
+                            });
+                          } catch (err: any) {
+                            setFeedback({
+                              type: "error",
+                              text: err.message || "Logo upload failed",
+                            });
+                          } finally {
+                            setUploadingLogo(false);
+                          }
+                        }}
+                      />
+                    </label>
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 transition shadow-xs">
+                    <Upload className="h-3.5 w-3.5 text-slate-400" />
+                    <span>
+                      {uploadingLogo ? "Uploading..." : "Upload Logo"}
+                    </span>
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/gif"
+                      className="hidden"
+                      disabled={uploadingLogo}
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        if (!file) return;
+
+                        // Validation: max 2MB
+                        if (file.size > 2 * 1024 * 1024) {
+                          setFeedback({
+                            type: "error",
+                            text: "File size exceeds 2 MB. Please select a smaller logo.",
+                          });
+                          return;
+                        }
+
+                        // Validation: accept png, jpeg, jpg, gif
+                        const validTypes = [
+                          "image/png",
+                          "image/jpeg",
+                          "image/jpg",
+                          "image/gif",
+                        ];
+                        if (!validTypes.includes(file.type)) {
+                          setFeedback({
+                            type: "error",
+                            text: "Unsupported file format. Please upload PNG, JPG, JPEG, or GIF.",
+                          });
+                          return;
+                        }
+
+                        setUploadingLogo(true);
+                        setFeedback(null);
+                        try {
+                          // 1. Get secure upload URL from Convex
+                          const postUrl = await generateUploadUrl();
+                          // 2. Post file directly to Convex storage
+                          const result = await fetch(postUrl, {
+                            method: "POST",
+                            headers: { "Content-Type": file.type },
+                            body: file,
+                          });
+                          if (!result.ok)
+                            throw new Error(
+                              "Failed to upload image to storage",
+                            );
+                          const { storageId } = await result.json();
+
+                          // 3. Save storage reference in company settings
+                          const derivedLogoUrl = `${process.env.NEXT_PUBLIC_CONVEX_URL || ""}/api/storage/${storageId}`;
+                          await updateSettings({
+                            companyName,
+                            companyAddress,
+                            country,
+                            states,
+                            industry,
+                            timezone,
+                            currency,
+                            pfNo: pfNo.trim() || undefined,
+                            tanNo: tanNo.trim() || undefined,
+                            panNo: panNo.trim() || undefined,
+                            esiNo: esiNo.trim() || undefined,
+                            linNo: linNo.trim() || undefined,
+                            gstNo: gstNo.trim() || undefined,
+                            registrationCertificateNo:
+                              regCertNo.trim() || undefined,
+                            twitterHandle: twitter.trim() || undefined,
+                            companyLogoUrl: derivedLogoUrl,
+                          });
+                          setLogoUrl(derivedLogoUrl);
+                          setLogoEnabled(true);
+                          setFeedback({
+                            type: "success",
+                            text: "Company logo uploaded and saved successfully.",
+                          });
+                        } catch (err: any) {
+                          setFeedback({
+                            type: "error",
+                            text: err.message || "Logo upload failed",
+                          });
+                        } finally {
+                          setUploadingLogo(false);
+                        }
+                      }}
+                    />
+                  </label>
+                  <p className="text-[11px] text-slate-400">
+                    Supported formats: PNG, JPG, JPEG, GIF (under 2MB, 210 x 70
+                    px)
+                  </p>
+                </div>
+              )}
             </div>
 
+            {/* 2. Company Digital Signature */}
             <div>
               <p className="font-bold text-slate-700 mb-1">
                 Company Digital Signature
@@ -479,14 +718,34 @@ export default function CompanyInfoPage() {
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
+                      disabled={uploadingSig}
                       onClick={async () => {
                         setUploadingSig(true);
                         try {
-                          await saveSignature({ signatureEnabled: false });
+                          await updateSettings({
+                            companyName,
+                            companyAddress,
+                            country,
+                            states,
+                            industry,
+                            timezone,
+                            currency,
+                            pfNo: pfNo.trim() || undefined,
+                            tanNo: tanNo.trim() || undefined,
+                            panNo: panNo.trim() || undefined,
+                            esiNo: esiNo.trim() || undefined,
+                            linNo: linNo.trim() || undefined,
+                            gstNo: gstNo.trim() || undefined,
+                            registrationCertificateNo:
+                              regCertNo.trim() || undefined,
+                            twitterHandle: twitter.trim() || undefined,
+                            signatureUploadUrl: "",
+                          });
                           setSignatureEnabled(false);
+                          setSignatureUrl(null);
                           setFeedback({
                             type: "success",
-                            text: "Digital signature disabled.",
+                            text: "Digital signature removed.",
                           });
                         } catch (e: any) {
                           setFeedback({
@@ -497,36 +756,85 @@ export default function CompanyInfoPage() {
                           setUploadingSig(false);
                         }
                       }}
-                      className="px-2.5 py-1 text-[11px] font-bold text-rose-600 border border-rose-200 bg-white hover:bg-rose-50 rounded-lg transition"
+                      className="px-2.5 py-1 text-[11px] font-bold text-rose-600 border border-rose-200 bg-white hover:bg-rose-50 rounded-lg transition disabled:opacity-50"
                     >
-                      Disable
+                      Remove
                     </button>
                     <label className="cursor-pointer px-2.5 py-1 text-[11px] font-bold text-slate-700 border border-slate-200 bg-white hover:bg-slate-50 rounded-lg transition">
-                      Replace
+                      {uploadingSig ? "Uploading..." : "Replace"}
                       <input
                         type="file"
                         accept="image/png,image/jpeg"
                         className="hidden"
+                        disabled={uploadingSig}
                         onChange={async (e) => {
                           const file = e.target.files?.[0];
                           if (!file) return;
+
+                          // Validation: max 1MB
+                          if (file.size > 1 * 1024 * 1024) {
+                            setFeedback({
+                              type: "error",
+                              text: "File size exceeds 1 MB. Please select a smaller signature.",
+                            });
+                            return;
+                          }
+
+                          // Validation: accept png, jpeg, jpg
+                          const validTypes = [
+                            "image/png",
+                            "image/jpeg",
+                            "image/jpg",
+                          ];
+                          if (!validTypes.includes(file.type)) {
+                            setFeedback({
+                              type: "error",
+                              text: "Unsupported file format. Please upload PNG or JPG.",
+                            });
+                            return;
+                          }
+
                           setUploadingSig(true);
+                          setFeedback(null);
                           try {
-                            const reader = new FileReader();
-                            reader.onload = async () => {
-                              const b64 = reader.result as string;
-                              await saveSignature({
-                                signatureUrl: b64,
-                                signatureEnabled: true,
-                              });
-                              setSignatureUrl(b64);
-                              setSignatureEnabled(true);
-                              setFeedback({
-                                type: "success",
-                                text: "Signature updated successfully.",
-                              });
-                            };
-                            reader.readAsDataURL(file);
+                            const postUrl = await generateUploadUrl();
+                            const result = await fetch(postUrl, {
+                              method: "POST",
+                              headers: { "Content-Type": file.type },
+                              body: file,
+                            });
+                            if (!result.ok)
+                              throw new Error(
+                                "Failed to upload signature to storage",
+                              );
+                            const { storageId } = await result.json();
+
+                            const derivedSigUrl = `${process.env.NEXT_PUBLIC_CONVEX_URL || ""}/api/storage/${storageId}`;
+                            await updateSettings({
+                              companyName,
+                              companyAddress,
+                              country,
+                              states,
+                              industry,
+                              timezone,
+                              currency,
+                              pfNo: pfNo.trim() || undefined,
+                              tanNo: tanNo.trim() || undefined,
+                              panNo: panNo.trim() || undefined,
+                              esiNo: esiNo.trim() || undefined,
+                              linNo: linNo.trim() || undefined,
+                              gstNo: gstNo.trim() || undefined,
+                              registrationCertificateNo:
+                                regCertNo.trim() || undefined,
+                              twitterHandle: twitter.trim() || undefined,
+                              signatureUploadUrl: derivedSigUrl,
+                            });
+                            setSignatureUrl(derivedSigUrl);
+                            setSignatureEnabled(true);
+                            setFeedback({
+                              type: "success",
+                              text: "Signature uploaded and saved successfully.",
+                            });
                           } catch (err: any) {
                             setFeedback({
                               type: "error",
@@ -551,26 +859,75 @@ export default function CompanyInfoPage() {
                       type="file"
                       accept="image/png,image/jpeg"
                       className="hidden"
+                      disabled={uploadingSig}
                       onChange={async (e) => {
                         const file = e.target.files?.[0];
                         if (!file) return;
+
+                        // Validation: max 1MB
+                        if (file.size > 1 * 1024 * 1024) {
+                          setFeedback({
+                            type: "error",
+                            text: "File size exceeds 1 MB. Please select a smaller signature.",
+                          });
+                          return;
+                        }
+
+                        // Validation: accept png, jpeg, jpg
+                        const validTypes = [
+                          "image/png",
+                          "image/jpeg",
+                          "image/jpg",
+                        ];
+                        if (!validTypes.includes(file.type)) {
+                          setFeedback({
+                            type: "error",
+                            text: "Unsupported file format. Please upload PNG or JPG.",
+                          });
+                          return;
+                        }
+
                         setUploadingSig(true);
+                        setFeedback(null);
                         try {
-                          const reader = new FileReader();
-                          reader.onload = async () => {
-                            const b64 = reader.result as string;
-                            await saveSignature({
-                              signatureUrl: b64,
-                              signatureEnabled: true,
-                            });
-                            setSignatureUrl(b64);
-                            setSignatureEnabled(true);
-                            setFeedback({
-                              type: "success",
-                              text: "Signature uploaded successfully.",
-                            });
-                          };
-                          reader.readAsDataURL(file);
+                          const postUrl = await generateUploadUrl();
+                          const result = await fetch(postUrl, {
+                            method: "POST",
+                            headers: { "Content-Type": file.type },
+                            body: file,
+                          });
+                          if (!result.ok)
+                            throw new Error(
+                              "Failed to upload signature to storage",
+                            );
+                          const { storageId } = await result.json();
+
+                          const derivedSigUrl = `${process.env.NEXT_PUBLIC_CONVEX_URL || ""}/api/storage/${storageId}`;
+                          await updateSettings({
+                            companyName,
+                            companyAddress,
+                            country,
+                            states,
+                            industry,
+                            timezone,
+                            currency,
+                            pfNo: pfNo.trim() || undefined,
+                            tanNo: tanNo.trim() || undefined,
+                            panNo: panNo.trim() || undefined,
+                            esiNo: esiNo.trim() || undefined,
+                            linNo: linNo.trim() || undefined,
+                            gstNo: gstNo.trim() || undefined,
+                            registrationCertificateNo:
+                              regCertNo.trim() || undefined,
+                            twitterHandle: twitter.trim() || undefined,
+                            signatureUploadUrl: derivedSigUrl,
+                          });
+                          setSignatureUrl(derivedSigUrl);
+                          setSignatureEnabled(true);
+                          setFeedback({
+                            type: "success",
+                            text: "Signature uploaded and saved successfully.",
+                          });
                         } catch (err: any) {
                           setFeedback({
                             type: "error",

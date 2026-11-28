@@ -281,13 +281,48 @@ export default function ReportsGalleryPage() {
       />
 
       <div className="w-full px-6 py-4 space-y-4 pb-16">
-        {/* Breadcrumb matching greytHR */}
-        <div className="flex items-center gap-1.5 text-xs text-slate-500 font-medium">
-          <Link href="/admin" className="hover:text-sky-700 transition-colors">
-            Home
-          </Link>
-          <span>&gt;</span>
-          <span className="font-semibold text-slate-800">Reports Gallery</span>
+        {/* Pale Blue Help Banner matching greytHR */}
+        <div className="relative rounded-lg border border-[#BAE6FD] bg-[#F0F9FF] px-5 py-4 text-xs text-slate-700 shadow-2xs">
+          <div className="flex items-start justify-between">
+            <div className="space-y-1 pr-6">
+              <p className="font-normal text-slate-700 leading-relaxed">
+                The <span className="font-semibold">Reports Gallery</span> page helps you to view and generate reports under various categories. You can download the reports in PDF, XLS, or Doc formats. All the reports are completely customizable.
+              </p>
+              <p className="font-normal text-slate-700 leading-relaxed">
+                The page also lets you mark the report as a favorite you frequently generate. The <span className="font-semibold">Favorites</span> option saves you time by giving you access to your favorite reports separately.
+              </p>
+              <div className="flex items-center gap-4 pt-1 font-medium text-sky-700">
+                <span>
+                  Explore the Reports Gallery page with{" "}
+                  <a
+                    href="https://admin-help.greythr.com"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="underline hover:text-sky-900"
+                  >
+                    Help-Doc
+                  </a>{" "}
+                  and{" "}
+                  <a
+                    href="https://greythr.freshdesk.com"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="underline hover:text-sky-900"
+                  >
+                    FAQs
+                  </a>
+                  .
+                </span>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={handleToggleHelp}
+              className="text-xs font-semibold text-sky-700 hover:text-sky-900 transition-colors whitespace-nowrap"
+            >
+              {isHelpOpen ? "Show Help" : "Hide Help"}
+            </button>
+          </div>
         </div>
 
         {/* Action Success Alert */}

@@ -49,13 +49,38 @@ const AVAILABLE_FIELDS: FieldItem[] = [
   { id: "phone", name: "Contact Number", source: "employees" },
   { id: "joiningDate", name: "Joining Date", source: "employees" },
   { id: "status", name: "Employment Status", source: "employees" },
-  { id: "pan", name: "Income Tax PAN", source: "employees", requiresAdmin: true },
+  {
+    id: "pan",
+    name: "Income Tax PAN",
+    source: "employees",
+    requiresAdmin: true,
+  },
   { id: "uan", name: "EPFO UAN", source: "employees", requiresAdmin: true },
-  { id: "bankAccountNumber", name: "Bank Account #", source: "employees", requiresAdmin: true },
-  { id: "ifscCode", name: "Bank IFSC Code", source: "employees", requiresAdmin: true },
+  {
+    id: "bankAccountNumber",
+    name: "Bank Account #",
+    source: "employees",
+    requiresAdmin: true,
+  },
+  {
+    id: "ifscCode",
+    name: "Bank IFSC Code",
+    source: "employees",
+    requiresAdmin: true,
+  },
   // Salaries
-  { id: "basicSalary", name: "Basic Salary", source: "salaries", requiresAdmin: true },
-  { id: "grossSalary", name: "Gross CTC", source: "salaries", requiresAdmin: true },
+  {
+    id: "basicSalary",
+    name: "Basic Salary",
+    source: "salaries",
+    requiresAdmin: true,
+  },
+  {
+    id: "grossSalary",
+    name: "Gross CTC",
+    source: "salaries",
+    requiresAdmin: true,
+  },
   // Leaves
   { id: "leaveType", name: "Leave Type", source: "leaves" },
   { id: "daysCount", name: "Leave Days", source: "leaves" },
@@ -66,13 +91,24 @@ export default function QueryBuilderPage() {
   const effectiveWorkspaceId = current ?? workspaces[0]?._id;
 
   type QuerySourceType = "employees" | "salaries" | "leaves";
-  type FilterOperatorType = "equals" | "not_equals" | "contains" | "greater_than" | "less_than";
-  type FilterItemType = { id: string; field: string; operator: FilterOperatorType; value: string };
+  type FilterOperatorType =
+    | "equals"
+    | "not_equals"
+    | "contains"
+    | "greater_than"
+    | "less_than";
+  type FilterItemType = {
+    id: string;
+    field: string;
+    operator: FilterOperatorType;
+    value: string;
+  };
 
   const [activeStep, setActiveStep] = useState<number>(1);
   const [queryName, setQueryName] = useState("");
   const [queryDesc, setQueryDesc] = useState("");
-  const [primarySource, setPrimarySource] = useState<QuerySourceType>("employees");
+  const [primarySource, setPrimarySource] =
+    useState<QuerySourceType>("employees");
   const [selectedFields, setSelectedFields] = useState<string[]>([
     "employeeIdNumber",
     "firstName",
@@ -92,7 +128,7 @@ export default function QueryBuilderPage() {
   // Live queries & mutations
   const liveSavedQueries = useQuery(
     api.reports.listSavedQueries,
-    effectiveWorkspaceId ? { workspaceId: effectiveWorkspaceId } : "skip"
+    effectiveWorkspaceId ? { workspaceId: effectiveWorkspaceId } : "skip",
   );
   const saveQueryMutation = useMutation(api.reports.saveQueryDefinition);
 
@@ -101,19 +137,38 @@ export default function QueryBuilderPage() {
     {
       name: "Bank Details Report",
       desc: "Employee bank names, account numbers, and IFSC verification list",
-      fields: ["employeeIdNumber", "firstName", "lastName", "bankAccountNumber", "ifscCode"],
+      fields: [
+        "employeeIdNumber",
+        "firstName",
+        "lastName",
+        "bankAccountNumber",
+        "ifscCode",
+      ],
       source: "employees",
     },
     {
       name: "Emergency Contact Report",
       desc: "Emergency contact names, relationships, and secondary phone numbers",
-      fields: ["employeeIdNumber", "firstName", "lastName", "phone", "department"],
+      fields: [
+        "employeeIdNumber",
+        "firstName",
+        "lastName",
+        "phone",
+        "department",
+      ],
       source: "employees",
     },
     {
       name: "Basic Information Report",
       desc: "Demographic profile, department allocations, and date of joining",
-      fields: ["employeeIdNumber", "firstName", "lastName", "department", "designation", "joiningDate"],
+      fields: [
+        "employeeIdNumber",
+        "firstName",
+        "lastName",
+        "department",
+        "designation",
+        "joiningDate",
+      ],
       source: "employees",
     },
     {
@@ -126,14 +181,21 @@ export default function QueryBuilderPage() {
 
   const handleFieldToggle = (fieldId: string) => {
     setSelectedFields((prev) =>
-      prev.includes(fieldId) ? prev.filter((id) => id !== fieldId) : [...prev, fieldId]
+      prev.includes(fieldId)
+        ? prev.filter((id) => id !== fieldId)
+        : [...prev, fieldId],
     );
   };
 
   const handleAddFilter = () => {
     setFilters((prev) => [
       ...prev,
-      { id: `fil-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, field: selectedFields[0] || "department", operator: "equals", value: "" },
+      {
+        id: `fil-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        field: selectedFields[0] || "department",
+        operator: "equals",
+        value: "",
+      },
     ]);
   };
 
@@ -166,7 +228,9 @@ export default function QueryBuilderPage() {
           isPublic,
         });
       }
-      setActionSuccessMsg(`Custom report "${queryName.trim()}" saved to Query Builder catalog!`);
+      setActionSuccessMsg(
+        `Custom report "${queryName.trim()}" saved to Query Builder catalog!`,
+      );
       setIsBuilderModalOpen(false);
       setQueryName("");
       setQueryDesc("");
@@ -188,19 +252,6 @@ export default function QueryBuilderPage() {
       <ReportsHeader currentPageTitle="Query Builder" />
 
       <div className="mx-4 sm:mx-8 mt-4 space-y-4 pb-16">
-        {/* Breadcrumb */}
-        <div className="flex items-center gap-1.5 text-xs text-slate-500">
-          <Link href="/admin" className="hover:text-slate-800 transition-colors">
-            Home
-          </Link>
-          <span>&gt;</span>
-          <Link href="/admin/reports" className="hover:text-slate-800 transition-colors text-slate-600">
-            Reports Gallery
-          </Link>
-          <span>&gt;</span>
-          <span className="font-semibold text-slate-900">Query Builder</span>
-        </div>
-
         {/* Action Success Alert */}
         {actionSuccessMsg && (
           <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-medium text-emerald-800 shadow-2xs">
@@ -212,9 +263,12 @@ export default function QueryBuilderPage() {
         {/* Header Banner */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-lg border border-[#E2E8F0] bg-white p-5 shadow-2xs">
           <div>
-            <h2 className="text-base font-bold text-slate-900">Custom Query Builder</h2>
+            <h2 className="text-base font-bold text-slate-900">
+              Custom Query Builder
+            </h2>
             <p className="text-xs text-slate-500 mt-0.5">
-              Design tailored ad-hoc reports with allowlisted fields, server-side filtering, role-based security, and live previews.
+              Design tailored ad-hoc reports with allowlisted fields,
+              server-side filtering, role-based security, and live previews.
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -246,14 +300,18 @@ export default function QueryBuilderPage() {
                 <div>
                   <div className="flex items-center gap-2 mb-1.5">
                     <Table className="h-4 w-4 text-sky-600 shrink-0" />
-                    <h4 className="font-bold text-slate-900 text-xs truncate">{tmpl.name}</h4>
+                    <h4 className="font-bold text-slate-900 text-xs truncate">
+                      {tmpl.name}
+                    </h4>
                   </div>
                   <p className="text-[11px] text-slate-500 line-clamp-2 leading-relaxed">
                     {tmpl.desc}
                   </p>
                 </div>
                 <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-[11px]">
-                  <span className="text-slate-400">{tmpl.fields.length} Fields</span>
+                  <span className="text-slate-400">
+                    {tmpl.fields.length} Fields
+                  </span>
                   <button
                     type="button"
                     onClick={() => {
@@ -283,7 +341,10 @@ export default function QueryBuilderPage() {
             {queries.length === 0 ? (
               <div className="p-8 text-center text-xs text-slate-400">
                 <Database className="h-6 w-6 text-slate-300 mx-auto mb-2" />
-                <span>No custom queries saved yet. Click "Create New Report" to construct one.</span>
+                <span>
+                  No custom queries saved yet. Click "Create New Report" to
+                  construct one.
+                </span>
               </div>
             ) : (
               <table className="w-full text-left text-xs border-collapse">
@@ -300,9 +361,13 @@ export default function QueryBuilderPage() {
                   {queries.map((q) => (
                     <tr key={q._id} className="hover:bg-slate-50">
                       <td className="py-3 px-4">
-                        <span className="font-bold text-slate-900 block">{q.queryName}</span>
+                        <span className="font-bold text-slate-900 block">
+                          {q.queryName}
+                        </span>
                         {q.description && (
-                          <span className="text-[11px] text-slate-400">{q.description}</span>
+                          <span className="text-[11px] text-slate-400">
+                            {q.description}
+                          </span>
                         )}
                       </td>
                       <td className="py-3 px-4 font-semibold uppercase text-[11px] text-sky-700">
@@ -312,7 +377,9 @@ export default function QueryBuilderPage() {
                         {q.selectedFields.length}
                       </td>
                       <td className="py-3 px-4 text-slate-500 text-[11px]">
-                        {q.filters.length > 0 ? `${q.filters.length} Condition(s)` : "None"}
+                        {q.filters.length > 0
+                          ? `${q.filters.length} Condition(s)`
+                          : "None"}
                       </td>
                       <td className="py-3 px-4 text-right">
                         <button
@@ -320,14 +387,16 @@ export default function QueryBuilderPage() {
                           onClick={() => {
                             setQueryName(q.queryName);
                             setSelectedFields(q.selectedFields);
-                            setPrimarySource(q.primarySource as QuerySourceType);
+                            setPrimarySource(
+                              q.primarySource as QuerySourceType,
+                            );
                             setFilters(
                               q.filters.map((f, i) => ({
                                 id: (f as { id?: string }).id || `fil-${i}`,
                                 field: f.field,
                                 operator: f.operator as FilterOperatorType,
                                 value: f.value,
-                              }))
+                              })),
                             );
                             setIsBuilderModalOpen(true);
                             setActiveStep(3);
@@ -373,7 +442,9 @@ export default function QueryBuilderPage() {
                   type="button"
                   onClick={() => setActiveStep(1)}
                   className={`flex-1 py-2 text-center border-b-2 transition-all ${
-                    activeStep === 1 ? "border-sky-600 text-sky-700 font-bold bg-sky-50/40" : "border-transparent"
+                    activeStep === 1
+                      ? "border-sky-600 text-sky-700 font-bold bg-sky-50/40"
+                      : "border-transparent"
                   }`}
                 >
                   1. Data Source
@@ -382,7 +453,9 @@ export default function QueryBuilderPage() {
                   type="button"
                   onClick={() => setActiveStep(2)}
                   className={`flex-1 py-2 text-center border-b-2 transition-all ${
-                    activeStep === 2 ? "border-sky-600 text-sky-700 font-bold bg-sky-50/40" : "border-transparent"
+                    activeStep === 2
+                      ? "border-sky-600 text-sky-700 font-bold bg-sky-50/40"
+                      : "border-transparent"
                   }`}
                 >
                   2. Select Fields ({selectedFields.length})
@@ -391,7 +464,9 @@ export default function QueryBuilderPage() {
                   type="button"
                   onClick={() => setActiveStep(3)}
                   className={`flex-1 py-2 text-center border-b-2 transition-all ${
-                    activeStep === 3 ? "border-sky-600 text-sky-700 font-bold bg-sky-50/40" : "border-transparent"
+                    activeStep === 3
+                      ? "border-sky-600 text-sky-700 font-bold bg-sky-50/40"
+                      : "border-transparent"
                   }`}
                 >
                   3. Filters & Sort
@@ -400,7 +475,9 @@ export default function QueryBuilderPage() {
                   type="button"
                   onClick={() => setActiveStep(4)}
                   className={`flex-1 py-2 text-center border-b-2 transition-all ${
-                    activeStep === 4 ? "border-sky-600 text-sky-700 font-bold bg-sky-50/40" : "border-transparent"
+                    activeStep === 4
+                      ? "border-sky-600 text-sky-700 font-bold bg-sky-50/40"
+                      : "border-transparent"
                   }`}
                 >
                   4. Report Details
@@ -412,7 +489,8 @@ export default function QueryBuilderPage() {
                 {activeStep === 1 && (
                   <div className="space-y-4">
                     <p className="text-slate-600">
-                      Choose the primary data source entity to build your report on:
+                      Choose the primary data source entity to build your report
+                      on:
                     </p>
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                       <button
@@ -425,9 +503,12 @@ export default function QueryBuilderPage() {
                         }`}
                       >
                         <User className="h-5 w-5 text-sky-600 mb-2" />
-                        <h4 className="font-bold text-slate-900 text-xs">Employee Master</h4>
+                        <h4 className="font-bold text-slate-900 text-xs">
+                          Employee Master
+                        </h4>
                         <p className="text-[11px] text-slate-500 mt-1">
-                          Demographic details, KYC, designations, and joining dates.
+                          Demographic details, KYC, designations, and joining
+                          dates.
                         </p>
                       </button>
 
@@ -441,9 +522,12 @@ export default function QueryBuilderPage() {
                         }`}
                       >
                         <FileSpreadsheet className="h-5 w-5 text-emerald-600 mb-2" />
-                        <h4 className="font-bold text-slate-900 text-xs">Compensation & CTC</h4>
+                        <h4 className="font-bold text-slate-900 text-xs">
+                          Compensation & CTC
+                        </h4>
                         <p className="text-[11px] text-slate-500 mt-1">
-                          Basic pay, allowances, and gross wages (Requires Admin).
+                          Basic pay, allowances, and gross wages (Requires
+                          Admin).
                         </p>
                       </button>
 
@@ -457,7 +541,9 @@ export default function QueryBuilderPage() {
                         }`}
                       >
                         <FileCheck2 className="h-5 w-5 text-purple-600 mb-2" />
-                        <h4 className="font-bold text-slate-900 text-xs">Leaves & Absence</h4>
+                        <h4 className="font-bold text-slate-900 text-xs">
+                          Leaves & Absence
+                        </h4>
                         <p className="text-[11px] text-slate-500 mt-1">
                           Leave balances, transactions, and status history.
                         </p>
@@ -469,10 +555,13 @@ export default function QueryBuilderPage() {
                 {activeStep === 2 && (
                   <div className="space-y-4">
                     <p className="text-slate-600">
-                      Check the allowlisted columns to include in your output result table:
+                      Check the allowlisted columns to include in your output
+                      result table:
                     </p>
                     <div className="grid grid-cols-2 gap-2">
-                      {AVAILABLE_FIELDS.filter((f) => f.source === primarySource).map((f) => {
+                      {AVAILABLE_FIELDS.filter(
+                        (f) => f.source === primarySource,
+                      ).map((f) => {
                         const isSelected = selectedFields.includes(f.id);
                         return (
                           <button
@@ -510,7 +599,9 @@ export default function QueryBuilderPage() {
                 {activeStep === 3 && (
                   <div className="space-y-4">
                     <div className="flex items-center justify-between">
-                      <span className="font-bold text-slate-800">Filter Conditions</span>
+                      <span className="font-bold text-slate-800">
+                        Filter Conditions
+                      </span>
                       <button
                         type="button"
                         onClick={handleAddFilter}
@@ -523,12 +614,16 @@ export default function QueryBuilderPage() {
 
                     {filters.length === 0 ? (
                       <p className="text-slate-400 text-center py-4 bg-slate-50 rounded border border-slate-100">
-                        No filters configured. All records for the tenant will be retrieved.
+                        No filters configured. All records for the tenant will
+                        be retrieved.
                       </p>
                     ) : (
                       <div className="space-y-2">
                         {filters.map((fil, idx) => (
-                          <div key={fil.id || `filter-${idx}`} className="flex items-center gap-2 bg-slate-50 p-2 rounded border border-slate-200">
+                          <div
+                            key={fil.id || `filter-${idx}`}
+                            className="flex items-center gap-2 bg-slate-50 p-2 rounded border border-slate-200"
+                          >
                             <select
                               value={fil.field}
                               onChange={(e) => {
@@ -552,7 +647,8 @@ export default function QueryBuilderPage() {
                               onChange={(e) => {
                                 const copy = [...filters];
                                 if (copy[idx]) {
-                                  copy[idx].operator = e.target.value as FilterOperatorType;
+                                  copy[idx].operator = e.target
+                                    .value as FilterOperatorType;
                                   setFilters(copy);
                                 }
                               }}
@@ -593,7 +689,9 @@ export default function QueryBuilderPage() {
 
                     <div className="pt-2 border-t border-slate-100 grid grid-cols-2 gap-3">
                       <div>
-                        <label className="block font-semibold text-slate-700 mb-1">Sort By</label>
+                        <label className="block font-semibold text-slate-700 mb-1">
+                          Sort By
+                        </label>
                         <select
                           value={sortBy}
                           onChange={(e) => setSortBy(e.target.value)}
@@ -607,10 +705,14 @@ export default function QueryBuilderPage() {
                         </select>
                       </div>
                       <div>
-                        <label className="block font-semibold text-slate-700 mb-1">Sort Order</label>
+                        <label className="block font-semibold text-slate-700 mb-1">
+                          Sort Order
+                        </label>
                         <select
                           value={sortOrder}
-                          onChange={(e) => setSortOrder(e.target.value as "asc" | "desc")}
+                          onChange={(e) =>
+                            setSortOrder(e.target.value as "asc" | "desc")
+                          }
                           className="w-full rounded border border-slate-200 p-1.5"
                         >
                           <option value="asc">Ascending (A to Z)</option>
@@ -624,7 +726,9 @@ export default function QueryBuilderPage() {
                 {activeStep === 4 && (
                   <div className="space-y-4">
                     <div>
-                      <label className="block font-semibold text-slate-700 mb-1">Report Name *</label>
+                      <label className="block font-semibold text-slate-700 mb-1">
+                        Report Name *
+                      </label>
                       <input
                         type="text"
                         value={queryName}
@@ -634,7 +738,9 @@ export default function QueryBuilderPage() {
                       />
                     </div>
                     <div>
-                      <label className="block font-semibold text-slate-700 mb-1">Description</label>
+                      <label className="block font-semibold text-slate-700 mb-1">
+                        Description
+                      </label>
                       <textarea
                         rows={2}
                         value={queryDesc}
@@ -644,7 +750,10 @@ export default function QueryBuilderPage() {
                       />
                     </div>
                     <div className="rounded bg-sky-50 p-3 border border-sky-100 text-sky-900 text-[11px]">
-                      <strong>Summary:</strong> Will query {primarySource.toUpperCase()} returning {selectedFields.length} columns, sorted by {sortBy} ({sortOrder}).
+                      <strong>Summary:</strong> Will query{" "}
+                      {primarySource.toUpperCase()} returning{" "}
+                      {selectedFields.length} columns, sorted by {sortBy} (
+                      {sortOrder}).
                     </div>
                   </div>
                 )}

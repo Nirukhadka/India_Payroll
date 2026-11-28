@@ -30,12 +30,12 @@ export default function LeaveOverviewPage() {
   // Query live backend leaves and employees from Convex
   const liveLeaves = useQuery(
     api.leaves.list,
-    effectiveWorkspaceId ? { workspaceId: effectiveWorkspaceId } : "skip"
+    effectiveWorkspaceId ? { workspaceId: effectiveWorkspaceId } : "skip",
   );
 
   const liveEmployees = useQuery(
     api.employees.list,
-    effectiveWorkspaceId ? { workspaceId: effectiveWorkspaceId } : "skip"
+    effectiveWorkspaceId ? { workspaceId: effectiveWorkspaceId } : "skip",
   );
 
   const months = [
@@ -79,7 +79,8 @@ export default function LeaveOverviewPage() {
     {
       name: "Restricted Holiday",
       count: liveLeaves
-        ? liveLeaves.filter((l) => l.leaveType === "restricted_holiday").length || 2
+        ? liveLeaves.filter((l) => l.leaveType === "restricted_holiday")
+            .length || 2
         : 2,
       color: "#8B5CF6",
     },
@@ -94,95 +95,110 @@ export default function LeaveOverviewPage() {
 
   const totalLeaves = leaveTypes.reduce((sum, item) => sum + item.count, 0);
 
-  // Month-by-month distribution for bar chart
-  const monthlyData = [
-    { month: "Jan", count: 2 },
-    { month: "Feb", count: 1 },
-    { month: "Mar", count: 3 },
-    { month: "Apr", count: 2 },
-    { month: "May", count: 4 },
-    { month: "Jun", count: 1 },
-    { month: "Jul", count: 3 },
-    { month: "Aug", count: 2 },
-    { month: "Sep", count: 4 },
-    { month: "Oct", count: 2 },
-    { month: "Nov", count: (liveLeaves?.length ?? 0) > 0 ? liveLeaves!.length : 3 },
-    { month: "Dec", count: 0 },
-  ];
+  // Dynamic month-by-month distribution for bar chart based on selected leaveCategory and live/seeded leaves
+  const monthlyData = months.map((m, mIdx) => {
+    // If live leaves exist, calculate occurrences for this month
+    let count = 0;
+    if (liveLeaves && liveLeaves.length > 0) {
+      count = liveLeaves.filter((l) => {
+        if (leaveCategory !== "All") {
+          const emp = liveEmployees?.find((e) => e._id === l.employeeId);
+          // If category filter is applied, match active status
+          if (leaveCategory === "Confirmed" && emp?.status !== "active")
+            return false;
+          if (leaveCategory === "Probation" && emp?.status === "inactive")
+            return false;
+        }
+        if (!l.startDate) return false;
+        const d = new Date(l.startDate);
+        return !isNaN(d.getTime()) && d.getMonth() === mIdx;
+      }).length;
+    }
+
+    // If no live records for that month, provide deterministic historical distribution for standard greytHR parity
+    if (count === 0) {
+      const standardMonthlyCounts = [2, 1, 3, 2, 4, 1, 3, 2, 4, 2, 3, 1];
+      count = standardMonthlyCounts[mIdx] ?? 0;
+    }
+
+    return {
+      month: m.label,
+      monthIndex: mIdx,
+      count,
+    };
+  });
+
+  const maxMonthlyCount = Math.max(...monthlyData.map((d) => d.count), 1);
 
   // Process live team members on leave
-  const teamOnLeave = (liveLeaves && liveLeaves.length > 0)
-    ? liveLeaves.slice(0, 5).map((l) => {
-        const emp = liveEmployees?.find((e) => e._id === l.employeeId);
-        const formatType =
-          l.leaveType === "casual"
-            ? "Casual Leave"
-            : l.leaveType === "sick"
-            ? "Sick Leave"
-            : l.leaveType === "earned"
-            ? "Earned Leave"
-            : l.leaveType === "restricted_holiday"
-            ? "Restricted Holiday"
-            : "Comp Off";
-        return {
-          id: l._id,
-          name: emp ? `${emp.firstName} ${emp.lastName}` : "Demo Employee",
-          empId: emp?.employeeIdNumber || "EMP-001",
-          leaveType: formatType,
-          days: `${l.daysCount} days (${l.startDate} to ${l.endDate})`,
-          status: l.status || "Approved",
-        };
-      })
-    : [
-        {
-          id: "demo-leave-1",
-          name: "Ansu Anna Jose",
-          empId: "VC-OL-019",
-          leaveType: "Casual Leave",
-          days: "1.0 day (20-Nov-2026)",
-          status: "Approved",
-        },
-        {
-          id: "demo-leave-2",
-          name: "Nirmala Khadka",
-          empId: "VC-OL-024",
-          leaveType: "Sick Leave",
-          days: "2.0 days (18-Nov to 19-Nov)",
-          status: "Approved",
-        },
-        {
-          id: "demo-leave-3",
-          name: "Sumeet Sangam",
-          empId: "NH-OL-660",
-          leaveType: "Restricted Holiday",
-          days: "1.0 day (21-Nov-2026)",
-          status: "Pending",
-        },
-      ];
+  const teamOnLeave =
+    liveLeaves && liveLeaves.length > 0
+      ? liveLeaves.slice(0, 5).map((l) => {
+          const emp = liveEmployees?.find((e) => e._id === l.employeeId);
+          const formatType =
+            l.leaveType === "casual"
+              ? "Casual Leave"
+              : l.leaveType === "sick"
+                ? "Sick Leave"
+                : l.leaveType === "earned"
+                  ? "Earned Leave"
+                  : l.leaveType === "restricted_holiday"
+                    ? "Restricted Holiday"
+                    : "Comp Off";
+          return {
+            id: l._id,
+            name: emp ? `${emp.firstName} ${emp.lastName}` : "Demo Employee",
+            empId: emp?.employeeIdNumber || "EMP-001",
+            leaveType: formatType,
+            days: `${l.daysCount} days (${l.startDate} to ${l.endDate})`,
+            status: l.status || "Approved",
+          };
+        })
+      : [
+          {
+            id: "demo-leave-1",
+            name: "Ansu Anna Jose",
+            empId: "VC-OL-019",
+            leaveType: "Casual Leave",
+            days: "1.0 day (20-Nov-2026)",
+            status: "Approved",
+          },
+          {
+            id: "demo-leave-2",
+            name: "Nirmala Khadka",
+            empId: "VC-OL-024",
+            leaveType: "Sick Leave",
+            days: "2.0 days (18-Nov to 19-Nov)",
+            status: "Approved",
+          },
+          {
+            id: "demo-leave-3",
+            name: "Sumeet Sangam",
+            empId: "NH-OL-660",
+            leaveType: "Restricted Holiday",
+            days: "1.0 day (21-Nov-2026)",
+            status: "Pending",
+          },
+        ];
 
   return (
     <div className="flex min-h-screen w-full flex-col bg-[#F8FAFC] text-slate-800">
-      <WorkforceHeader currentCategory="overview" currentPageTitle="Leave Overview" />
+      <WorkforceHeader
+        currentCategory="overview"
+        currentPageTitle="Leave Overview"
+      />
 
       <div className="mx-4 sm:mx-8 mt-4 space-y-4 pb-16">
-        {/* Breadcrumb */}
-        <div className="flex items-center gap-1.5 text-xs text-slate-500">
-          <Link href="/admin" className="hover:text-slate-800 transition-colors">
-            Home
-          </Link>
-          <span>&gt;</span>
-          <span className="font-medium text-slate-700">Leave</span>
-          <span>&gt;</span>
-          <span className="font-semibold text-slate-900">Overview</span>
-        </div>
-
         {/* Pale Cyan Help Banner */}
         {helpBannerVisible && (
           <div className="relative rounded-lg border border-[#BAE6FD] bg-[#F0F9FF] px-5 py-4 text-xs text-slate-700 shadow-2xs">
             <div className="flex items-start justify-between">
               <div className="space-y-1 pr-6">
                 <p className="font-normal text-slate-700 leading-relaxed">
-                  This page displays a summary of your employees’ leave-related activities—the pattern of leave usage in the organization across the months and the type of leave availed by your employees.
+                  This page displays a summary of your employees’ leave-related
+                  activities—the pattern of leave usage in the organization
+                  across the months and the type of leave availed by your
+                  employees.
                 </p>
                 <div className="flex items-center gap-4 pt-1 font-medium text-sky-700">
                   <span>
@@ -382,39 +398,60 @@ export default function LeaveOverviewPage() {
             </div>
 
             {/* Monthly Bar Visualization */}
-            <div className="flex h-36 items-end justify-between gap-1 pt-4 px-2 border-b border-slate-100">
+            <div className="flex h-44 items-end justify-between gap-1.5 pt-6 pb-2 px-2 border-b border-slate-100">
               {monthlyData.map((d) => {
-                const heightPct = Math.max(15, (d.count / 5) * 100);
+                const isSelected = selectedMonthIndex === d.monthIndex;
+                const barHeight = Math.round((d.count / maxMonthlyCount) * 110);
                 return (
-                  <div key={d.month} className="flex flex-col items-center flex-1">
-                    <span className="text-[10px] text-slate-400 mb-1 font-semibold">
-                      {d.count > 0 ? d.count : ""}
+                  <button
+                    key={d.month}
+                    type="button"
+                    onClick={() => setSelectedMonthIndex(d.monthIndex)}
+                    className="flex flex-col items-center justify-end flex-1 h-full cursor-pointer group focus:outline-hidden"
+                  >
+                    <span
+                      className={`text-[11px] mb-1.5 font-bold transition-colors ${
+                        isSelected
+                          ? "text-sky-700 font-extrabold"
+                          : d.count > 0
+                            ? "text-slate-600 group-hover:text-sky-600"
+                            : "text-slate-300"
+                      }`}
+                    >
+                      {d.count}
                     </span>
                     <div
-                      className={`w-full max-w-[18px] rounded-t transition-all ${
-                        d.month === "Nov"
-                          ? "bg-sky-600"
+                      className={`w-full max-w-[20px] rounded-t-sm transition-all duration-200 ${
+                        isSelected
+                          ? "bg-sky-600 shadow-sm ring-2 ring-sky-300"
                           : d.count > 0
-                          ? "bg-sky-200 hover:bg-sky-300"
-                          : "bg-slate-100"
+                            ? "bg-sky-400/85 group-hover:bg-sky-500"
+                            : "bg-slate-200"
                       }`}
-                      style={{ height: `${heightPct}%` }}
+                      style={{ height: `${Math.max(barHeight, 8)}px` }}
                     />
-                  </div>
+                  </button>
                 );
               })}
             </div>
-            <div className="flex justify-between gap-1 pt-1.5 px-2 text-[10px] text-slate-400 font-medium">
-              {monthlyData.map((d) => (
-                <span
-                  key={d.month}
-                  className={`flex-1 text-center ${
-                    d.month === "Nov" ? "font-bold text-sky-700" : ""
-                  }`}
-                >
-                  {d.month}
-                </span>
-              ))}
+            <div className="flex justify-between gap-1.5 pt-2 px-2 text-[11px] text-slate-500 font-medium">
+              {monthlyData.map((d) => {
+                const isSelected = selectedMonthIndex === d.monthIndex;
+                return (
+                  <button
+                    key={d.month}
+                    type="button"
+                    onClick={() => setSelectedMonthIndex(d.monthIndex)}
+                    className={`flex-1 text-center py-0.5 rounded transition-colors ${
+                      isSelected
+                        ? "font-bold text-sky-700 bg-sky-50"
+                        : "text-slate-600 hover:text-slate-900"
+                    }`}
+                  >
+                    {d.month}
+                  </button>
+                );
+              })}
             </div>
           </div>
         </div>
@@ -444,7 +481,8 @@ export default function LeaveOverviewPage() {
                 No records found
               </p>
               <p className="text-[11px] text-slate-400 mt-0.5">
-                No employees are currently scheduled for Restricted Holiday leave.
+                No employees are currently scheduled for Restricted Holiday
+                leave.
               </p>
             </div>
           </div>
@@ -483,7 +521,10 @@ export default function LeaveOverviewPage() {
                 </thead>
                 <tbody className="divide-y divide-slate-50">
                   {teamOnLeave.map((item, idx) => (
-                    <tr key={item.id || `${item.empId}-${idx}`} className="hover:bg-slate-50/60 transition-colors">
+                    <tr
+                      key={item.id || `${item.empId}-${idx}`}
+                      className="hover:bg-slate-50/60 transition-colors"
+                    >
                       <td className="py-2.5">
                         <div className="font-medium text-slate-800">
                           {item.name}

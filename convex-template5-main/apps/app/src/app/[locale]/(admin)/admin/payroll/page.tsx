@@ -65,19 +65,25 @@ export default function PayrollOverviewPage() {
   // Real Convex query for active-workspace payroll overview (Net Pay, Gross, Deductions, Lifecycle stats)
   const overview = useQuery(
     api.payrollLifecycle.getPayrollOverview,
-    effectiveWorkspaceId ? { workspaceId: effectiveWorkspaceId, periodMonth } : "skip"
+    effectiveWorkspaceId
+      ? { workspaceId: effectiveWorkspaceId, periodMonth }
+      : "skip",
   );
 
   // Real Convex query for persistent payroll controls
   const controls = useQuery(
     api.payrollLifecycle.getPayrollControls,
-    effectiveWorkspaceId ? { workspaceId: effectiveWorkspaceId, periodMonth } : "skip"
+    effectiveWorkspaceId
+      ? { workspaceId: effectiveWorkspaceId, periodMonth }
+      : "skip",
   );
 
   // Real Convex query for operational exceptions & payout pending
   const exceptions = useQuery(
     api.payrollLifecycle.getPayrollOperationalExceptions,
-    effectiveWorkspaceId ? { workspaceId: effectiveWorkspaceId, periodMonth } : "skip"
+    effectiveWorkspaceId
+      ? { workspaceId: effectiveWorkspaceId, periodMonth }
+      : "skip",
   );
 
   const updateControl = useMutation(api.payrollLifecycle.updatePayrollControl);
@@ -90,9 +96,13 @@ export default function PayrollOverviewPage() {
   const payrollLocked = controls?.payrollLocked ?? true;
 
   const handleToggle = async (
-    field: "payrollInputsLocked" | "employeeViewReleased" | "itStatementReleased" | "payrollLocked",
+    field:
+      | "payrollInputsLocked"
+      | "employeeViewReleased"
+      | "itStatementReleased"
+      | "payrollLocked",
     val: boolean,
-    label: string
+    label: string,
   ) => {
     if (!effectiveWorkspaceId) return;
     try {
@@ -129,7 +139,8 @@ export default function PayrollOverviewPage() {
     { label: "Mar", year: "2027", locked: false },
   ];
 
-  const totalEmployeesCount = overview?.totalEmployees ?? (employees?.length ?? 0);
+  const totalEmployeesCount =
+    overview?.totalEmployees ?? employees?.length ?? 0;
   const netPayAmount = overview?.netPay ?? 0;
   const grossPayAmount = overview?.grossPay ?? 0;
   const deductionsAmount = overview?.deductions ?? 0;
@@ -151,7 +162,10 @@ export default function PayrollOverviewPage() {
   };
 
   // Compute donut chart stroke percentages dynamically based on real gross and net pay
-  const grossDash = grossPayAmount > 0 ? Math.round(((grossPayAmount - deductionsAmount) / grossPayAmount) * 100) : 0;
+  const grossDash =
+    grossPayAmount > 0
+      ? Math.round(((grossPayAmount - deductionsAmount) / grossPayAmount) * 100)
+      : 0;
   const dedDash = grossPayAmount > 0 ? 100 - grossDash : 0;
 
   return (
@@ -160,7 +174,7 @@ export default function PayrollOverviewPage() {
       <PayrollHeader currentTab="overview" />
 
       {/* ── Main Viewport Content matching greytHR cougar-container ── */}
-      <main className="flex-1 w-full p-4 sm:p-5 space-y-4 max-w-[1920px] mx-auto">
+      <main className="flex-1 w-full p-4 sm:p-5 space-y-4 max-w-[1920px] mx-auto pb-20">
         {/* Toast Notification */}
         {toastMessage && (
           <div className="fixed top-14 right-6 z-50 rounded bg-[#1E293B] px-4 py-2 text-xs font-semibold text-white shadow-xl animate-in fade-in slide-in-from-top-2">
@@ -178,7 +192,7 @@ export default function PayrollOverviewPage() {
             >
               Hide Help
             </button>
-            <p>
+            <p className="pr-20">
               The <strong className="text-slate-800">Overview</strong> page
               gives you a summary of the current month&apos;s payroll. All data
               that you view and activities you perform, such as Locking or
@@ -309,7 +323,8 @@ export default function PayrollOverviewPage() {
             </div>
             <div className="flex items-center gap-1.5 text-xs text-[#5A6A7C] italic mt-0.5">
               <span>
-                Cutoff from 01 {activeMonth} {activeYear} to {workDaysCount} {activeMonth} {activeYear}
+                Cutoff from 01 {activeMonth} {activeYear} to {workDaysCount}{" "}
+                {activeMonth} {activeYear}
               </span>
               <button
                 type="button"
@@ -375,7 +390,11 @@ export default function PayrollOverviewPage() {
                   <path
                     className="text-[#A6B7F7]"
                     strokeWidth="4"
-                    strokeDasharray={hasPayrollRun && grossPayAmount > 0 ? `${grossDash}, 100` : "0, 100"}
+                    strokeDasharray={
+                      hasPayrollRun && grossPayAmount > 0
+                        ? `${grossDash}, 100`
+                        : "0, 100"
+                    }
                     strokeLinecap="round"
                     stroke="currentColor"
                     fill="none"
@@ -385,8 +404,16 @@ export default function PayrollOverviewPage() {
                   <path
                     className="text-[#FCD2CA]"
                     strokeWidth="4"
-                    strokeDasharray={hasPayrollRun && deductionsAmount > 0 ? `${dedDash}, 100` : "0, 100"}
-                    strokeDashoffset={hasPayrollRun && grossPayAmount > 0 ? `-${grossDash}` : "0"}
+                    strokeDasharray={
+                      hasPayrollRun && deductionsAmount > 0
+                        ? `${dedDash}, 100`
+                        : "0, 100"
+                    }
+                    strokeDashoffset={
+                      hasPayrollRun && grossPayAmount > 0
+                        ? `-${grossDash}`
+                        : "0"
+                    }
                     strokeLinecap="round"
                     stroke="currentColor"
                     fill="none"
@@ -467,7 +494,8 @@ export default function PayrollOverviewPage() {
               </div>
               <div className="text-xs text-[#5A6A7C]">Total Employees</div>
               <div className="text-xs text-[#48A84D] font-medium mt-0.5">
-                {deltaVsPrev >= 0 ? `+${deltaVsPrev}` : deltaVsPrev} vs previous month
+                {deltaVsPrev >= 0 ? `+${deltaVsPrev}` : deltaVsPrev} vs previous
+                month
               </div>
             </div>
 
@@ -535,7 +563,13 @@ export default function PayrollOverviewPage() {
                 <div className="inline-flex rounded shadow-2xs border border-[#CBD5E1]">
                   <button
                     type="button"
-                    onClick={() => handleToggle("payrollInputsLocked", false, "Payroll inputs unlocked")}
+                    onClick={() =>
+                      handleToggle(
+                        "payrollInputsLocked",
+                        false,
+                        "Payroll inputs unlocked",
+                      )
+                    }
                     className={`px-3 py-1 transition ${
                       !payrollInputsLocked
                         ? "bg-[#3557CA] text-white font-semibold rounded-l"
@@ -546,7 +580,13 @@ export default function PayrollOverviewPage() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => handleToggle("payrollInputsLocked", true, "Payroll inputs locked")}
+                    onClick={() =>
+                      handleToggle(
+                        "payrollInputsLocked",
+                        true,
+                        "Payroll inputs locked",
+                      )
+                    }
                     className={`px-3 py-1 transition ${
                       payrollInputsLocked
                         ? "bg-[#3557CA] text-white font-semibold rounded-r"
@@ -564,7 +604,13 @@ export default function PayrollOverviewPage() {
                 <div className="inline-flex rounded shadow-2xs border border-[#CBD5E1]">
                   <button
                     type="button"
-                    onClick={() => handleToggle("employeeViewReleased", true, "Employee payslip view released")}
+                    onClick={() =>
+                      handleToggle(
+                        "employeeViewReleased",
+                        true,
+                        "Employee payslip view released",
+                      )
+                    }
                     className={`px-3 py-1 transition ${
                       employeeViewReleased
                         ? "bg-[#3557CA] text-white font-semibold rounded-l"
@@ -575,7 +621,13 @@ export default function PayrollOverviewPage() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => handleToggle("employeeViewReleased", false, "Employee payslip view placed on hold")}
+                    onClick={() =>
+                      handleToggle(
+                        "employeeViewReleased",
+                        false,
+                        "Employee payslip view placed on hold",
+                      )
+                    }
                     className={`px-3 py-1 transition ${
                       !employeeViewReleased
                         ? "bg-[#3557CA] text-white font-semibold rounded-r"
@@ -611,7 +663,13 @@ export default function PayrollOverviewPage() {
                 <div className="inline-flex rounded shadow-2xs border border-[#CBD5E1]">
                   <button
                     type="button"
-                    onClick={() => handleToggle("itStatementReleased", true, "IT Statement released to employee portal")}
+                    onClick={() =>
+                      handleToggle(
+                        "itStatementReleased",
+                        true,
+                        "IT Statement released to employee portal",
+                      )
+                    }
                     className={`px-3 py-1 transition ${
                       itStatementReleased
                         ? "bg-[#3557CA] text-white font-semibold rounded-l"
@@ -622,7 +680,13 @@ export default function PayrollOverviewPage() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => handleToggle("itStatementReleased", false, "IT Statement employee view held")}
+                    onClick={() =>
+                      handleToggle(
+                        "itStatementReleased",
+                        false,
+                        "IT Statement employee view held",
+                      )
+                    }
                     className={`px-3 py-1 transition ${
                       !itStatementReleased
                         ? "bg-[#3557CA] text-white font-semibold rounded-r"
@@ -640,7 +704,13 @@ export default function PayrollOverviewPage() {
                 <div className="inline-flex rounded shadow-2xs border border-[#CBD5E1]">
                   <button
                     type="button"
-                    onClick={() => handleToggle("payrollLocked", false, "Payroll unlocked for reprocessing")}
+                    onClick={() =>
+                      handleToggle(
+                        "payrollLocked",
+                        false,
+                        "Payroll unlocked for reprocessing",
+                      )
+                    }
                     className={`px-3 py-1 transition ${
                       !payrollLocked
                         ? "bg-[#3557CA] text-white font-semibold rounded-l"
@@ -651,7 +721,13 @@ export default function PayrollOverviewPage() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => handleToggle("payrollLocked", true, "Payroll locked successfully")}
+                    onClick={() =>
+                      handleToggle(
+                        "payrollLocked",
+                        true,
+                        "Payroll locked successfully",
+                      )
+                    }
                     className={`px-3 py-1 transition ${
                       payrollLocked
                         ? "bg-[#3557CA] text-white font-semibold rounded-r"
@@ -783,16 +859,16 @@ export default function PayrollOverviewPage() {
         </div>
       </main>
 
-      {/* 7. Floating Purple "What's New!" Button */}
-      <div className="fixed bottom-4 right-4 z-40">
+      {/* 7. Floating Purple "What's New!" Button positioned in bottom right corner */}
+      <div className="fixed bottom-3 right-4 z-20 opacity-90 hover:opacity-100 transition-opacity pointer-events-auto">
         <button
           type="button"
           onClick={() =>
             showToast("What's New: Payroll November 2026 release updates")
           }
-          className="flex items-center gap-1.5 rounded-full bg-[#9333EA] px-4 py-2 text-xs font-semibold text-white shadow-lg hover:bg-[#7E22CE] transition cursor-pointer"
+          className="flex items-center gap-1.5 rounded-full bg-[#9333EA] px-3 py-1 text-xs font-semibold text-white shadow-md hover:bg-[#7E22CE] transition cursor-pointer"
         >
-          <Sparkles className="h-3.5 w-3.5" />
+          <Sparkles className="h-3 w-3" />
           What&apos;s New!
         </button>
       </div>

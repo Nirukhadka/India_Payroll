@@ -49,15 +49,36 @@ export const MORE_CATEGORIES: Record<string, NavCategory> = {
   information: {
     label: "Information",
     items: [
-      { label: "Employee Profile", href: "/admin/employee/information/profile" },
+      {
+        label: "Employee Profile",
+        href: "/admin/employee/information/profile",
+      },
       { label: "Bank/PF/ESI", href: "/admin/employee/information/bank-pf-esi" },
-      { label: "Card Details", href: "/admin/employee/information/card-details" },
-      { label: "Passport & Visa", href: "/admin/employee/information/passport-visa" },
-      { label: "Registration Details", href: "/admin/employee/information/registration" },
-      { label: "Position History", href: "/admin/employee/information/position-history" },
-      { label: "Previous Employment", href: "/admin/employee/information/previous-employment" },
+      {
+        label: "Card Details",
+        href: "/admin/employee/information/card-details",
+      },
+      {
+        label: "Passport & Visa",
+        href: "/admin/employee/information/passport-visa",
+      },
+      {
+        label: "Registration Details",
+        href: "/admin/employee/information/registration",
+      },
+      {
+        label: "Position History",
+        href: "/admin/employee/information/position-history",
+      },
+      {
+        label: "Previous Employment",
+        href: "/admin/employee/information/previous-employment",
+      },
       { label: "Separation", href: "/admin/employee/information/separation" },
-      { label: "Employee Documents", href: "/admin/employee/information/documents" },
+      {
+        label: "Employee Documents",
+        href: "/admin/employee/information/documents",
+      },
       { label: "Employee Salary", href: "/admin/payroll/information" },
     ],
   },
@@ -65,12 +86,30 @@ export const MORE_CATEGORIES: Record<string, NavCategory> = {
     label: "Admin",
     items: [
       { label: "Excel Import", href: "/admin/employee/admin-ops/excel-import" },
-      { label: "Bulk Photo Upload", href: "/admin/employee/admin-ops/bulk-photo-upload" },
-      { label: "Bulk Document Upload", href: "/admin/employee/admin-ops/bulk-document-upload" },
-      { label: "Bulletin Board", href: "/admin/employee/admin-ops/bulletin-board" },
-      { label: "Mass Communication", href: "/admin/employee/admin-ops/mass-communication" },
-      { label: "Identity Verification", href: "/admin/employee/admin-ops/identity-verification" },
-      { label: "Contract Details", href: "/admin/employee/admin-ops/contract-details" },
+      {
+        label: "Bulk Photo Upload",
+        href: "/admin/employee/admin-ops/bulk-photo-upload",
+      },
+      {
+        label: "Bulk Document Upload",
+        href: "/admin/employee/admin-ops/bulk-document-upload",
+      },
+      {
+        label: "Bulletin Board",
+        href: "/admin/employee/admin-ops/bulletin-board",
+      },
+      {
+        label: "Mass Communication",
+        href: "/admin/employee/admin-ops/mass-communication",
+      },
+      {
+        label: "Identity Verification",
+        href: "/admin/employee/admin-ops/identity-verification",
+      },
+      {
+        label: "Contract Details",
+        href: "/admin/employee/admin-ops/contract-details",
+      },
       { label: "Data Drive", href: "/admin/employee/admin-ops/data-drive" },
       { label: "Off-boarding", href: "/admin/employee/admin-ops/offboarding" },
     ],
@@ -78,7 +117,10 @@ export const MORE_CATEGORIES: Record<string, NavCategory> = {
   setup: {
     label: "Setup",
     items: [
-      { label: "Company Policies & Forms", href: "/admin/employee/setup/company-policies" },
+      {
+        label: "Company Policies & Forms",
+        href: "/admin/employee/setup/company-policies",
+      },
       { label: "Employee Segment", href: "/admin/employee/setup/segments" },
       { label: "Employee Filter", href: "/admin/employee/setup/filters" },
     ],
@@ -88,8 +130,15 @@ export const MORE_CATEGORIES: Record<string, NavCategory> = {
 interface AdminTopbarProps {
   activeView?: "welcome" | "dashboard";
   onViewChange?: (view: "welcome" | "dashboard") => void;
-  currentModule?: "employee" | "payroll" | "leave" | "attendance" | "reports" | "workflow";
+  currentModule?:
+    | "employee"
+    | "payroll"
+    | "leave"
+    | "attendance"
+    | "reports"
+    | "workflow";
   activeCategory?: string;
+  children?: React.ReactNode;
 }
 
 export function AdminTopbar({
@@ -97,6 +146,7 @@ export function AdminTopbar({
   onViewChange,
   currentModule = "employee",
   activeCategory,
+  children,
 }: AdminTopbarProps) {
   const pathname = usePathname();
   // The Welcome dashboard specifically (/admin or /admin/) does not render Employee or More
@@ -166,16 +216,16 @@ export function AdminTopbar({
 
   return (
     <>
-      <header className="relative flex h-[68px] w-full shrink-0 items-center justify-between bg-white px-4 lg:px-6 z-40 select-none border-b border-[#E2E8F0]">
-        {/* Left: 9-Dot App Launcher + Company Identity Pill + Module Selector + More Navigation */}
-        <div className="flex items-center gap-3.5">
+      <header className="relative flex h-[58px] w-full shrink-0 items-center justify-between bg-white px-3 sm:px-5 z-40 select-none border-b border-[#E2E8F0]">
+        {/* Left: 9-Dot App Launcher + Company Identity Pill + Module Selector / Children */}
+        <div className="flex items-center gap-3 sm:gap-4 min-w-0">
           {/* 9-Dot App Launcher Button */}
           <button
             type="button"
             onClick={() => setLauncherOpen((prev) => !prev)}
             title="Apps"
             aria-label="Apps"
-            className="flex h-9 w-9 items-center justify-center rounded-[6px] text-[#4A5568] hover:bg-[#F7FAFC] transition active:scale-95"
+            className="flex h-8 w-8 items-center justify-center rounded-[6px] text-[#4A5568] hover:bg-[#F7FAFC] transition active:scale-95 shrink-0"
           >
             <svg
               stroke="currentColor"
@@ -183,7 +233,7 @@ export function AdminTopbar({
               strokeWidth="0"
               viewBox="0 0 256 256"
               aria-hidden="true"
-              className="h-6 w-6 text-[#4A5568]"
+              className="h-5 w-5 text-[#4A5568]"
               xmlns="http://www.w3.org/2000/svg"
             >
               <path d="M76,60A16,16,0,1,1,60,44,16,16,0,0,1,76,60Zm52-16a16,16,0,1,0,16,16A16,16,0,0,0,128,44Zm68,32a16,16,0,1,0-16-16A16,16,0,0,0,196,76ZM60,112a16,16,0,1,0,16,16A16,16,0,0,0,60,112Zm68,0a16,16,0,1,0,16,16A16,16,0,0,0,128,112Zm68,0a16,16,0,1,0,16,16A16,16,0,0,0,196,112ZM60,180a16,16,0,1,0,16,16A16,16,0,0,0,60,180Zm68,0a16,16,0,1,0,16,16A16,16,0,0,0,128,180Zm68,0a16,16,0,1,0,16,16A16,16,0,0,0,196,180Z" />
@@ -192,7 +242,7 @@ export function AdminTopbar({
 
           {/* Company Identity Area with Multi-Workspace Switching */}
           {workspaces.length > 1 ? (
-            <div className="relative flex items-center">
+            <div className="relative flex items-center shrink-0">
               <select
                 value={effectiveWsId ?? ""}
                 onChange={(e) => {
@@ -200,134 +250,139 @@ export function AdminTopbar({
                   select(targetId);
                   window.location.reload();
                 }}
-                className="appearance-none cursor-pointer rounded-full bg-[#FFDF00] pl-3.5 pr-7 py-1.5 text-xs font-black tracking-wide text-black hover:opacity-95 shadow-xs border-0 outline-none"
+                className="appearance-none cursor-pointer rounded-full bg-[#FFDF00] pl-3 pr-6 py-1 text-xs font-bold tracking-wide text-black hover:opacity-95 shadow-2xs border-0 outline-none"
               >
                 {workspaces.map((w) => (
-                  <option key={w._id} value={w._id} className="bg-white text-slate-800 font-medium">
+                  <option
+                    key={w._id}
+                    value={w._id}
+                    className="bg-white text-slate-800 font-medium"
+                  >
                     {w.name} ({w.role})
                   </option>
                 ))}
               </select>
-              <ChevronDown className="pointer-events-none absolute right-2 h-3.5 w-3.5 text-black" />
+              <ChevronDown className="pointer-events-none absolute right-1.5 h-3.5 w-3.5 text-black" />
             </div>
           ) : (
             <Link
               href="/admin"
-              className="flex items-center rounded-full bg-[#FFDF00] px-3.5 py-1.5 text-xs font-black tracking-wide text-black hover:opacity-95 shadow-xs"
+              className="flex items-center rounded-full bg-[#FFDF00] px-3 py-1 text-xs font-bold tracking-wide text-black hover:opacity-95 shadow-2xs shrink-0"
             >
               {currentWs?.name || "VICTOR CHASEX"}
             </Link>
           )}
 
-          {/* Current Module Badge - Hidden on Welcome Dashboard per greytHR reference */}
-          {!isWelcomePage && (
-            <Link
-              href={currentModule === "payroll" ? "/admin/payroll" : "/admin/employee/main/overview"}
-              className={`hidden sm:inline-flex items-center rounded-full px-3.5 py-1 text-xs font-semibold border transition ${
-                currentModule === "payroll"
-                  ? "bg-[#FFF5F5] border-[#FEB2B2] text-[#E53E3E]"
-                  : "bg-[#E6FFFA] border-[#38B2AC] text-[#0D9488]"
-              }`}
-            >
-              {currentModule === "payroll" ? "Payroll" : "Employee"}
-            </Link>
-          )}
-
-          {/* More Multi-Level Navigation Dropdown Trigger - Hidden on Welcome Dashboard per greytHR reference */}
-          {!isWelcomePage && (
-            <div
-              className="relative"
-              ref={moreMenuRef}
-              onMouseEnter={() => setMoreMenuOpen(true)}
-              onMouseLeave={() => setMoreMenuOpen(false)}
-            >
-              <button
-                type="button"
-                onClick={() => setMoreMenuOpen((prev) => !prev)}
-                aria-expanded={moreMenuOpen}
-                className={`flex items-center gap-1.5 rounded-[6px] px-3 py-1.5 text-[14px] font-medium transition ${
-                  moreMenuOpen
-                    ? "bg-[#EDF2F7] text-[#1A202C]"
-                    : "text-[#4A5568] hover:bg-[#F7FAFC] hover:text-[#1A202C]"
-                }`}
-              >
-                <span>More</span>
-                <ChevronDown
-                  className={`h-3.5 w-3.5 text-[#718096] transition-transform duration-150 ${
-                    moreMenuOpen ? "rotate-180 text-[#1A202C]" : ""
-                  }`}
-                />
-              </button>
-
-              {/* Multi-Level Flyout Navigation Popover */}
-              {moreMenuOpen && (
+          {/* Custom Module Navigation Children (Single Row Header matching greytHR) */}
+          {children ? (
+            <div className="flex items-center">{children}</div>
+          ) : (
+            <>
+              {/* Default Module Navigation if no custom children passed */}
+              {!isWelcomePage && (
                 <div
-                  className="absolute left-0 top-full mt-1.5 z-50 flex rounded-[8px] border border-[#E2E8F0] bg-white shadow-[0_4px_12px_rgba(0,0,0,0.1)]"
-                  style={{ minHeight: "220px" }}
+                  className="relative"
+                  ref={moreMenuRef}
+                  onMouseEnter={() => setMoreMenuOpen(true)}
+                  onMouseLeave={() => setMoreMenuOpen(false)}
                 >
-                  {/* Level 1: Categories Menu (Main, Information, Admin, Setup) */}
-                  <div className="w-[170px] border-r border-[#E2E8F0] py-2 bg-white rounded-l-[8px]">
-                    {Object.entries(MORE_CATEGORIES).map(([catKey, cat]) => {
-                      const isSelected = hoveredCategory === catKey;
-                      return (
-                        <div
-                          key={catKey}
-                          onMouseEnter={() => setHoveredCategory(catKey)}
-                          className={`group flex items-center justify-between px-3.5 py-2 cursor-pointer transition select-none ${
-                            isSelected
-                              ? "bg-[#F7FAFC] text-[#1A202C] font-semibold"
-                              : "text-[#4A5568] hover:bg-[#F7FAFC] hover:text-[#1A202C]"
-                          }`}
-                        >
-                          <div className="flex items-center gap-2">
-                            {/* Active Indicator Bar */}
-                            <div
-                              className={`w-1 h-3.5 rounded-full transition-all ${
-                                isSelected ? "bg-[#00A389]" : "bg-transparent"
-                              }`}
-                            />
-                            <span className="text-[14px]">{cat.label}</span>
-                          </div>
-                          <ChevronRight
-                            className={`h-3.5 w-3.5 text-[#A0AEC0] group-hover:text-[#4A5568] group-hover:translate-x-0.5 transition-all ${
-                              isSelected ? "text-[#4A5568] translate-x-0.5" : ""
-                            }`}
-                          />
-                        </div>
-                      );
-                    })}
-                  </div>
-
-                  {/* Level 2: Submenu Flyout (Items for Selected Category) */}
-                  <div
-                    className="w-[220px] py-2 bg-white rounded-r-[8px] max-h-[380px] overflow-y-auto"
-                    style={{
-                      scrollbarWidth: "thin",
-                      scrollbarColor: "#CBD5E0 #F7FAFC",
-                    }}
+                  <button
+                    type="button"
+                    onClick={() => setMoreMenuOpen((prev) => !prev)}
+                    aria-expanded={moreMenuOpen}
+                    className={`flex items-center gap-1.5 rounded-[6px] px-2.5 py-1 text-xs font-medium transition ${
+                      moreMenuOpen
+                        ? "bg-[#EDF2F7] text-[#1A202C]"
+                        : "text-[#4A5568] hover:bg-[#F7FAFC] hover:text-[#1A202C]"
+                    }`}
                   >
-                    {hoveredCategory && MORE_CATEGORIES[hoveredCategory] ? (
-                      <div className="space-y-0.5">
-                        {MORE_CATEGORIES[hoveredCategory].items.map((item) => (
-                          <Link
-                            key={item.label}
-                            href={item.href}
-                            onClick={() => setMoreMenuOpen(false)}
-                            className="flex items-center gap-2.5 px-3.5 py-2 text-[14px] text-[#4A5568] hover:bg-[#F7FAFC] hover:text-[#1A202C] transition select-none group"
-                          >
-                            {/* Bullet Dot */}
-                            <div className="w-1 h-1 rounded-full bg-[#00A389] shrink-0 group-hover:scale-125 transition-transform" />
-                            <span className="truncate group-hover:translate-x-0.5 transition-transform">
-                              {item.label}
-                            </span>
-                          </Link>
-                        ))}
+                    <span>More</span>
+                    <ChevronDown
+                      className={`h-3.5 w-3.5 text-[#718096] transition-transform duration-150 ${
+                        moreMenuOpen ? "rotate-180 text-[#1A202C]" : ""
+                      }`}
+                    />
+                  </button>
+
+                  {/* Multi-Level Flyout Navigation Popover */}
+                  {moreMenuOpen && (
+                    <div
+                      className="absolute left-0 top-full mt-1.5 z-50 flex rounded-[8px] border border-[#E2E8F0] bg-white shadow-[0_4px_12px_rgba(0,0,0,0.1)]"
+                      style={{ minHeight: "220px" }}
+                    >
+                      {/* Level 1: Categories Menu (Main, Information, Admin, Setup) */}
+                      <div className="w-[170px] border-r border-[#E2E8F0] py-2 bg-white rounded-l-[8px]">
+                        {Object.entries(MORE_CATEGORIES).map(
+                          ([catKey, cat]) => {
+                            const isSelected = hoveredCategory === catKey;
+                            return (
+                              <div
+                                key={catKey}
+                                onMouseEnter={() => setHoveredCategory(catKey)}
+                                className={`group flex items-center justify-between px-3.5 py-2 cursor-pointer transition select-none ${
+                                  isSelected
+                                    ? "bg-[#F7FAFC] text-[#1A202C] font-semibold"
+                                    : "text-[#4A5568] hover:bg-[#F7FAFC] hover:text-[#1A202C]"
+                                }`}
+                              >
+                                <div className="flex items-center gap-2">
+                                  <div
+                                    className={`w-1 h-3.5 rounded-full transition-all ${
+                                      isSelected
+                                        ? "bg-[#00A389]"
+                                        : "bg-transparent"
+                                    }`}
+                                  />
+                                  <span className="text-[14px]">
+                                    {cat.label}
+                                  </span>
+                                </div>
+                                <ChevronRight
+                                  className={`h-3.5 w-3.5 text-[#A0AEC0] group-hover:text-[#4A5568] group-hover:translate-x-0.5 transition-all ${
+                                    isSelected
+                                      ? "text-[#4A5568] translate-x-0.5"
+                                      : ""
+                                  }`}
+                                />
+                              </div>
+                            );
+                          },
+                        )}
                       </div>
-                    ) : null}
-                  </div>
+
+                      {/* Level 2: Submenu Flyout (Items for Selected Category) */}
+                      <div
+                        className="w-[220px] py-2 bg-white rounded-r-[8px] max-h-[380px] overflow-y-auto"
+                        style={{
+                          scrollbarWidth: "thin",
+                          scrollbarColor: "#CBD5E0 #F7FAFC",
+                        }}
+                      >
+                        {hoveredCategory && MORE_CATEGORIES[hoveredCategory] ? (
+                          <div className="space-y-0.5">
+                            {MORE_CATEGORIES[hoveredCategory].items.map(
+                              (item) => (
+                                <Link
+                                  key={item.label}
+                                  href={item.href}
+                                  onClick={() => setMoreMenuOpen(false)}
+                                  className="flex items-center gap-2.5 px-3.5 py-2 text-[14px] text-[#4A5568] hover:bg-[#F7FAFC] hover:text-[#1A202C] transition select-none group"
+                                >
+                                  <div className="w-1 h-1 rounded-full bg-[#00A389] shrink-0 group-hover:scale-125 transition-transform" />
+                                  <span className="truncate group-hover:translate-x-0.5 transition-transform">
+                                    {item.label}
+                                  </span>
+                                </Link>
+                              ),
+                            )}
+                          </div>
+                        ) : null}
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
-            </div>
+            </>
           )}
         </div>
 
@@ -341,16 +396,16 @@ export function AdminTopbar({
                 new KeyboardEvent("keydown", { key: "k", ctrlKey: true }),
               );
             }}
-            className="flex items-center gap-2.5 rounded-full border border-[#CBD5E0] bg-white px-3.5 py-1.5 text-xs text-[#A0AEC0] hover:border-slate-400 transition hidden md:flex w-48 lg:w-60 justify-between"
+            className="flex items-center gap-1.5 rounded-full border border-[#CBD5E0] bg-white px-2.5 py-1 text-xs text-[#A0AEC0] hover:border-slate-400 transition hidden md:flex w-32 xl:w-48 2xl:w-56 justify-between shrink-0"
           >
-            <div className="flex items-center gap-2">
-              <Search className="h-3.5 w-3.5 text-[#A0AEC0]" />
-              <span className="text-[#A0AEC0] text-[13px]">
+            <div className="flex items-center gap-1 overflow-hidden">
+              <Search className="h-3 w-3 text-[#A0AEC0] shrink-0" />
+              <span className="text-[#A0AEC0] text-[11px] truncate">
                 Search Anything
               </span>
             </div>
-            <div className="rounded bg-[#EDF2F7] px-1.5 py-0.5 text-[11px] font-medium text-[#718096]">
-              Ctrl + K
+            <div className="rounded bg-[#EDF2F7] px-1 py-0.5 text-[9px] font-medium text-[#718096] shrink-0">
+              Ctrl+K
             </div>
           </button>
 

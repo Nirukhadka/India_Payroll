@@ -48,14 +48,19 @@ export default function ReportsGalleryPage() {
   const [actionSuccessMsg, setActionSuccessMsg] = useState<string | null>(null);
 
   // Selected report execution modal
-  const [selectedReport, setSelectedReport] = useState<ReportItemDefinition | null>(null);
+  const [selectedReport, setSelectedReport] =
+    useState<ReportItemDefinition | null>(null);
   const [reportPeriodMonth, setReportPeriodMonth] = useState("2026-11");
   const [reportDepartment, setReportDepartment] = useState("Engineering");
-  const [exportFormat, setExportFormat] = useState<"PDF" | "XLSX" | "CSV">("XLSX");
+  const [exportFormat, setExportFormat] = useState<"PDF" | "XLSX" | "CSV">(
+    "XLSX",
+  );
   const [isExporting, setIsExporting] = useState(false);
 
   // Dynamic parameters dictionary for selected report
-  const [dynamicParamValues, setDynamicParamValues] = useState<Record<string, string>>({});
+  const [dynamicParamValues, setDynamicParamValues] = useState<
+    Record<string, string>
+  >({});
 
   // Help collapse state persistence
   useEffect(() => {
@@ -76,15 +81,20 @@ export default function ReportsGalleryPage() {
   // Convex Queries and Mutations (Exact functions in reports.ts)
   const favorites = useQuery(
     api.reports.listUserFavorites,
-    effectiveWorkspaceId ? { workspaceId: effectiveWorkspaceId } : "skip"
+    effectiveWorkspaceId ? { workspaceId: effectiveWorkspaceId } : "skip",
   );
   const toggleFavoriteMutation = useMutation(api.reports.toggleFavorite);
-  const recordExecutionMutation = useMutation(api.reports.recordReportExecution);
+  const recordExecutionMutation = useMutation(
+    api.reports.recordReportExecution,
+  );
 
   // Set of favorited report IDs for fast lookup
   const favoriteIds = new Set<string>(favorites || []);
 
-  const handleToggleFavorite = async (e: React.MouseEvent, reportId: string) => {
+  const handleToggleFavorite = async (
+    e: React.MouseEvent,
+    reportId: string,
+  ) => {
     e.stopPropagation();
     if (!effectiveWorkspaceId) return;
 
@@ -96,7 +106,7 @@ export default function ReportsGalleryPage() {
       setActionSuccessMsg(
         res.isFavorite
           ? "Report added to your Favorites!"
-          : "Report removed from your Favorites."
+          : "Report removed from your Favorites.",
       );
       setTimeout(() => setActionSuccessMsg(null), 3000);
     } catch (err: unknown) {
@@ -118,7 +128,7 @@ export default function ReportsGalleryPage() {
           toDate: dynamicParamValues.toDate,
           financialYear: dynamicParamValues.financialYear,
         }
-      : "skip"
+      : "skip",
   );
 
   // Reset dynamic parameter values when selected report changes
@@ -148,7 +158,7 @@ export default function ReportsGalleryPage() {
     if (selectedReport) {
       localStorage.setItem(
         `indiapay_report_options_${selectedReport.id}`,
-        JSON.stringify(dynamicParamValues)
+        JSON.stringify(dynamicParamValues),
       );
       setActionSuccessMsg("Report parameter options saved as default!");
       setTimeout(() => setActionSuccessMsg(null), 3000);
@@ -172,46 +182,58 @@ export default function ReportsGalleryPage() {
   };
 
   // Filter Categories & Reports
-  const filteredCategories: ReportCategoryDefinition[] = REPORTS_REGISTRY.map((cat) => {
-    let repList = cat.reports;
+  const filteredCategories: ReportCategoryDefinition[] = REPORTS_REGISTRY.map(
+    (cat) => {
+      let repList = cat.reports;
 
-    // Filter by State / Statutory Jurisdiction
-    if (selectedState !== "All") {
-      if (cat.category.includes("Karnataka") && selectedState !== "Karnataka") {
-        repList = [];
-      } else if (cat.category.includes("Tamil Nadu") && selectedState !== "Tamil Nadu") {
-        repList = [];
-      } else if (cat.category.includes("Maharashtra") && selectedState !== "Maharashtra") {
-        repList = [];
+      // Filter by State / Statutory Jurisdiction
+      if (selectedState !== "All") {
+        if (
+          cat.category.includes("Karnataka") &&
+          selectedState !== "Karnataka"
+        ) {
+          repList = [];
+        } else if (
+          cat.category.includes("Tamil Nadu") &&
+          selectedState !== "Tamil Nadu"
+        ) {
+          repList = [];
+        } else if (
+          cat.category.includes("Maharashtra") &&
+          selectedState !== "Maharashtra"
+        ) {
+          repList = [];
+        }
       }
-    }
 
-    // Filter by Tab (Favorites vs All)
-    if (activeTab === "favorites") {
-      repList = repList.filter((r) => favoriteIds.has(r.id));
-    }
+      // Filter by Tab (Favorites vs All)
+      if (activeTab === "favorites") {
+        repList = repList.filter((r) => favoriteIds.has(r.id));
+      }
 
-    // Filter by Search Query
-    if (searchTerm.trim()) {
-      const q = searchTerm.toLowerCase();
-      repList = repList.filter(
-        (r) =>
-          r.name.toLowerCase().includes(q) ||
-          r.id.toLowerCase().includes(q) ||
-          r.description.toLowerCase().includes(q) ||
-          cat.category.toLowerCase().includes(q)
-      );
-    }
+      // Filter by Search Query
+      if (searchTerm.trim()) {
+        const q = searchTerm.toLowerCase();
+        repList = repList.filter(
+          (r) =>
+            r.name.toLowerCase().includes(q) ||
+            r.id.toLowerCase().includes(q) ||
+            r.description.toLowerCase().includes(q) ||
+            cat.category.toLowerCase().includes(q),
+        );
+      }
 
-    return {
-      ...cat,
-      reports: repList,
-    };
-  }).filter((cat) => cat.reports.length > 0);
+      return {
+        ...cat,
+        reports: repList,
+      };
+    },
+  ).filter((cat) => cat.reports.length > 0);
 
   // Export handler generating actual CSV / XLSX data
   const handleExecuteExport = async () => {
-    if (!selectedReport || !reportPreviewData || reportPreviewData.length === 0) return;
+    if (!selectedReport || !reportPreviewData || reportPreviewData.length === 0)
+      return;
     setIsExporting(true);
 
     try {
@@ -227,18 +249,24 @@ export default function ReportsGalleryPage() {
                 const val = String(row[h] ?? "");
                 return `"${val.replace(/"/g, '""')}"`;
               })
-              .join(",")
+              .join(","),
           ),
         ];
 
         const csvContent = csvRows.join("\n");
-        const mimeType = exportFormat === "CSV" ? "text/csv;charset=utf-8;" : "application/vnd.ms-excel";
+        const mimeType =
+          exportFormat === "CSV"
+            ? "text/csv;charset=utf-8;"
+            : "application/vnd.ms-excel";
         const extension = exportFormat === "CSV" ? "csv" : "xls";
         const blob = new Blob([csvContent], { type: mimeType });
         const url = URL.createObjectURL(blob);
         const link = document.createElement("a");
         link.setAttribute("href", url);
-        link.setAttribute("download", `${selectedReport.id}_${reportPeriodMonth}.${extension}`);
+        link.setAttribute(
+          "download",
+          `${selectedReport.id}_${reportPeriodMonth}.${extension}`,
+        );
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
@@ -253,14 +281,23 @@ export default function ReportsGalleryPage() {
           reportId: selectedReport.id,
           reportName: selectedReport.name,
           category: selectedReport.category,
-          parameters: JSON.stringify({ periodMonth: reportPeriodMonth, department: reportDepartment, ...dynamicParamValues }),
+          parameters: JSON.stringify({
+            periodMonth: reportPeriodMonth,
+            department: reportDepartment,
+            ...dynamicParamValues,
+          }),
           format: exportFormat,
           rowCount: rows.length,
-          fileSizeKb: Math.max(1, Math.round((JSON.stringify(rows).length / 1024))),
+          fileSizeKb: Math.max(
+            1,
+            Math.round(JSON.stringify(rows).length / 1024),
+          ),
         });
       }
 
-      setActionSuccessMsg(`Export completed! ${rows.length} rows written to ${exportFormat}.`);
+      setActionSuccessMsg(
+        `Export completed! ${rows.length} rows written to ${exportFormat}.`,
+      );
       setTimeout(() => setActionSuccessMsg(null), 4000);
     } catch (err: unknown) {
       console.error("Export generation error:", err);
@@ -281,13 +318,55 @@ export default function ReportsGalleryPage() {
       />
 
       <div className="w-full px-6 py-4 space-y-4 pb-16">
-        {/* Breadcrumb matching greytHR */}
-        <div className="flex items-center gap-1.5 text-xs text-slate-500 font-medium">
-          <Link href="/admin" className="hover:text-sky-700 transition-colors">
-            Home
-          </Link>
-          <span>&gt;</span>
-          <span className="font-semibold text-slate-800">Reports Gallery</span>
+        {/* Pale Blue Help Banner matching greytHR */}
+        <div className="relative rounded-lg border border-[#BAE6FD] bg-[#F0F9FF] px-5 py-4 text-xs text-slate-700 shadow-2xs">
+          <div className="flex items-start justify-between">
+            <div className="space-y-1 pr-6">
+              <p className="font-normal text-slate-700 leading-relaxed">
+                The <span className="font-semibold">Reports Gallery</span> page
+                helps you to view and generate reports under various categories.
+                You can download the reports in PDF, XLS, or Doc formats. All
+                the reports are completely customizable.
+              </p>
+              <p className="font-normal text-slate-700 leading-relaxed">
+                The page also lets you mark the report as a favorite you
+                frequently generate. The{" "}
+                <span className="font-semibold">Favorites</span> option saves
+                you time by giving you access to your favorite reports
+                separately.
+              </p>
+              <div className="flex items-center gap-4 pt-1 font-medium text-sky-700">
+                <span>
+                  Explore the Reports Gallery page with{" "}
+                  <a
+                    href="https://admin-help.greythr.com"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="underline hover:text-sky-900"
+                  >
+                    Help-Doc
+                  </a>{" "}
+                  and{" "}
+                  <a
+                    href="https://greythr.freshdesk.com"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="underline hover:text-sky-900"
+                  >
+                    FAQs
+                  </a>
+                  .
+                </span>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={handleToggleHelp}
+              className="text-xs font-semibold text-sky-700 hover:text-sky-900 transition-colors whitespace-nowrap"
+            >
+              {isHelpOpen ? "Show Help" : "Hide Help"}
+            </button>
+          </div>
         </div>
 
         {/* Action Success Alert */}
@@ -295,26 +374,6 @@ export default function ReportsGalleryPage() {
           <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-medium text-emerald-800 shadow-2xs">
             <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
             <span>{actionSuccessMsg}</span>
-          </div>
-        )}
-
-        {/* Collapsible Help Banner */}
-        {isHelpOpen && (
-          <div className="rounded border border-[#BFDBFE] bg-[#EBF3FC] p-4 text-xs text-slate-700 shadow-2xs relative leading-relaxed">
-            <button
-              type="button"
-              onClick={handleToggleHelp}
-              className="absolute right-3 top-3 text-slate-400 hover:text-slate-600"
-              aria-label="Close Help"
-            >
-              <X className="h-4 w-4" />
-            </button>
-            <h3 className="font-bold text-slate-900 text-sm mb-1">
-              Explore the Reports Gallery
-            </h3>
-            <p className="text-slate-600 max-w-4xl">
-              The Reports Gallery provides a comprehensive catalog of operational and statutory reports across Payroll, PF, ESI, Profession Tax, Income Tax, and Workforce Management. Click on any report row to configure parameters and export to Excel, CSV, or PDF.
-            </p>
           </div>
         )}
 
@@ -367,7 +426,9 @@ export default function ReportsGalleryPage() {
                   : "bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900"
               }`}
             >
-              <Star className={`h-3.5 w-3.5 ${activeTab === "favorites" ? "fill-amber-300 text-amber-300" : "text-amber-500 fill-amber-400"}`} />
+              <Star
+                className={`h-3.5 w-3.5 ${activeTab === "favorites" ? "fill-amber-300 text-amber-300" : "text-amber-500 fill-amber-400"}`}
+              />
               <span>Favorites</span>
             </button>
           </div>
@@ -410,7 +471,9 @@ export default function ReportsGalleryPage() {
         {filteredCategories.length === 0 ? (
           <div className="rounded-lg border border-[#E2E8F0] bg-white p-12 text-center shadow-2xs">
             <Inbox className="h-8 w-8 text-slate-300 mx-auto mb-2" />
-            <h3 className="font-bold text-slate-800 text-sm">No reports found</h3>
+            <h3 className="font-bold text-slate-800 text-sm">
+              No reports found
+            </h3>
             <p className="text-xs text-slate-400 mt-1">
               {activeTab === "favorites"
                 ? "You haven't marked any reports as favorites yet. Click the star icon on any report in All Reports."
@@ -462,7 +525,11 @@ export default function ReportsGalleryPage() {
                           onClick={(e) => handleToggleFavorite(e, report.id)}
                           className="text-slate-300 hover:text-amber-500 transition-colors p-1 shrink-0"
                           title={isFav ? "Remove Favorite" : "Add to Favorites"}
-                          aria-label={isFav ? `Remove ${report.name} from Favorites` : `Add ${report.name} to Favorites`}
+                          aria-label={
+                            isFav
+                              ? `Remove ${report.name} from Favorites`
+                              : `Add ${report.name} to Favorites`
+                          }
                         >
                           <Star
                             className={`h-3.5 w-3.5 ${
@@ -534,34 +601,50 @@ export default function ReportsGalleryPage() {
 
                 {/* Dynamic Fields Grid */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
-                  {REPORT_PARAMETER_SCHEMAS[selectedReport.id]?.fields.map((field) => (
-                    <div key={field.name} className="flex flex-col gap-1">
-                      <label className="text-slate-600 font-semibold text-[11px]">
-                        {field.label}
-                        {field.required && <span className="text-rose-500 ml-0.5">*</span>}
-                      </label>
-                      {field.type === "select" ? (
-                        <select
-                          value={dynamicParamValues[field.name] || field.defaultValue || ""}
-                          onChange={(e) => handleParamChange(field.name, e.target.value)}
-                          className="rounded border border-slate-200 bg-white px-2 py-1.5 text-xs text-slate-800 outline-none focus:border-sky-500"
-                        >
-                          {field.options?.map((opt) => (
-                            <option key={opt.value} value={opt.value}>
-                              {opt.label}
-                            </option>
-                          ))}
-                        </select>
-                      ) : (
-                        <input
-                          type={field.type === "date" ? "date" : "text"}
-                          value={dynamicParamValues[field.name] ?? field.defaultValue ?? ""}
-                          onChange={(e) => handleParamChange(field.name, e.target.value)}
-                          className="rounded border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-800 outline-none focus:border-sky-500"
-                        />
-                      )}
-                    </div>
-                  ))}
+                  {REPORT_PARAMETER_SCHEMAS[selectedReport.id]?.fields.map(
+                    (field) => (
+                      <div key={field.name} className="flex flex-col gap-1">
+                        <label className="text-slate-600 font-semibold text-[11px]">
+                          {field.label}
+                          {field.required && (
+                            <span className="text-rose-500 ml-0.5">*</span>
+                          )}
+                        </label>
+                        {field.type === "select" ? (
+                          <select
+                            value={
+                              dynamicParamValues[field.name] ||
+                              field.defaultValue ||
+                              ""
+                            }
+                            onChange={(e) =>
+                              handleParamChange(field.name, e.target.value)
+                            }
+                            className="rounded border border-slate-200 bg-white px-2 py-1.5 text-xs text-slate-800 outline-none focus:border-sky-500"
+                          >
+                            {field.options?.map((opt) => (
+                              <option key={opt.value} value={opt.value}>
+                                {opt.label}
+                              </option>
+                            ))}
+                          </select>
+                        ) : (
+                          <input
+                            type={field.type === "date" ? "date" : "text"}
+                            value={
+                              dynamicParamValues[field.name] ??
+                              field.defaultValue ??
+                              ""
+                            }
+                            onChange={(e) =>
+                              handleParamChange(field.name, e.target.value)
+                            }
+                            className="rounded border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-800 outline-none focus:border-sky-500"
+                          />
+                        )}
+                      </div>
+                    ),
+                  )}
 
                   {/* Fallback standard fields if no schema */}
                   {!REPORT_PARAMETER_SCHEMAS[selectedReport.id] && (
@@ -590,7 +673,9 @@ export default function ReportsGalleryPage() {
                           <option value="Engineering">Engineering</option>
                           <option value="Operations">Operations</option>
                           <option value="Sales">Sales</option>
-                          <option value="Human Resources">Human Resources</option>
+                          <option value="Human Resources">
+                            Human Resources
+                          </option>
                         </select>
                       </div>
                     </>
@@ -601,7 +686,9 @@ export default function ReportsGalleryPage() {
               {/* Format selection and export action */}
               <div className="px-6 py-3 border-b border-slate-200 bg-[#F8FAFC] flex flex-wrap items-center justify-between gap-3 text-xs">
                 <div className="flex items-center gap-2">
-                  <span className="font-semibold text-slate-700">Export Format:</span>
+                  <span className="font-semibold text-slate-700">
+                    Export Format:
+                  </span>
                   {(["XLSX", "CSV", "PDF"] as const).map((fmt) => (
                     <button
                       key={fmt}
@@ -621,7 +708,11 @@ export default function ReportsGalleryPage() {
                 <button
                   type="button"
                   onClick={handleExecuteExport}
-                  disabled={isExporting || !reportPreviewData || (reportPreviewData as unknown[]).length === 0}
+                  disabled={
+                    isExporting ||
+                    !reportPreviewData ||
+                    (reportPreviewData as unknown[]).length === 0
+                  }
                   className="inline-flex items-center gap-1.5 rounded bg-sky-600 px-4 py-1.5 text-xs font-semibold text-white shadow-2xs hover:bg-sky-700 disabled:opacity-50 transition-colors cursor-pointer"
                 >
                   {isExporting ? (
@@ -646,7 +737,8 @@ export default function ReportsGalleryPage() {
                   <div className="flex h-48 flex-col items-center justify-center text-center">
                     <Inbox className="h-8 w-8 text-slate-300 mb-1" />
                     <p className="text-xs text-slate-500">
-                      No records found for the selected period ({reportPeriodMonth}).
+                      No records found for the selected period (
+                      {reportPeriodMonth}).
                     </p>
                   </div>
                 ) : (
@@ -654,23 +746,40 @@ export default function ReportsGalleryPage() {
                     <table className="w-full text-left text-xs text-slate-600 border-collapse">
                       <thead className="bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-700 border-b border-slate-200">
                         <tr>
-                          {Object.keys((reportPreviewData as Record<string, unknown>[])[0] || {}).map((header) => (
-                            <th key={header} className="px-3.5 py-2.5 whitespace-nowrap">
+                          {Object.keys(
+                            (
+                              reportPreviewData as Record<string, unknown>[]
+                            )[0] || {},
+                          ).map((header) => (
+                            <th
+                              key={header}
+                              className="px-3.5 py-2.5 whitespace-nowrap"
+                            >
                               {header}
                             </th>
                           ))}
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100 bg-white">
-                        {(reportPreviewData as Record<string, unknown>[]).map((row: Record<string, unknown>, idx: number) => (
-                          <tr key={idx} className="hover:bg-slate-50/80 transition-colors">
-                            {Object.values(row).map((val: unknown, cellIdx: number) => (
-                              <td key={cellIdx} className="px-3.5 py-2 whitespace-nowrap font-medium text-slate-800">
-                                {String(val ?? "—")}
-                              </td>
-                            ))}
-                          </tr>
-                        ))}
+                        {(reportPreviewData as Record<string, unknown>[]).map(
+                          (row: Record<string, unknown>, idx: number) => (
+                            <tr
+                              key={idx}
+                              className="hover:bg-slate-50/80 transition-colors"
+                            >
+                              {Object.values(row).map(
+                                (val: unknown, cellIdx: number) => (
+                                  <td
+                                    key={cellIdx}
+                                    className="px-3.5 py-2 whitespace-nowrap font-medium text-slate-800"
+                                  >
+                                    {String(val ?? "—")}
+                                  </td>
+                                ),
+                              )}
+                            </tr>
+                          ),
+                        )}
                       </tbody>
                     </table>
                   </div>
