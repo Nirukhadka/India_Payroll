@@ -77,6 +77,11 @@ export const setDelegate = mutation({
       throw new ConvexError("Cannot delegate workflows to yourself.");
     }
 
+    const delegateEmp = await ctx.db.get(args.delegateEmployeeId);
+    if (!delegateEmp || delegateEmp.workspaceId !== args.workspaceId) {
+      throw new ConvexError("Forbidden: delegate employee does not belong to this workspace.");
+    }
+
     const now = Date.now();
     const id = await ctx.db.insert("workflowDelegates", {
       workspaceId: args.workspaceId,

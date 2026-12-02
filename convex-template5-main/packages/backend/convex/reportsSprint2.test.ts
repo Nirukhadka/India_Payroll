@@ -134,10 +134,24 @@ async function seedReportsWorkspace(t: any) {
 }
 
 describe("Reports Sprint 2: Dynamic Execution & Security Tests", () => {
-  test("1. Admin receives unmasked bank details and PAN in salary register", async () => {
+  test("1. Admin receives unmasked bank details and PAN in salary register (FUNC-001 & FUNC-002 verified)", async () => {
     const t = convexTest(schema, modules);
-    const { ws1, adminUser } = await seedReportsWorkspace(t);
+    const { ws1, adminUser, emp1 } = await seedReportsWorkspace(t);
     const asAdmin = t.withIdentity(as(adminUser));
+
+    // Seed real salary in INR (whole Rupees, not paisa)
+    await t.run(async (ctx) => {
+      await ctx.db.insert("salaries", {
+        workspaceId: ws1,
+        employeeId: emp1,
+        basicSalary: 60000,
+        grossSalary: 100000,
+        allowances: [{ name: "HRA", amount: 24000 }],
+        deductions: [],
+        effectiveDate: Date.now(),
+        createdAt: Date.now(),
+      });
+    });
 
     const data = await asAdmin.query(api.reports.generateReportData, {
       workspaceId: ws1,
@@ -150,26 +164,31 @@ describe("Reports Sprint 2: Dynamic Execution & Security Tests", () => {
     expect(rajesh).toBeDefined();
     expect(rajesh.employeeCode).toBe("EMP901");
     expect(rajesh.department).toBe("Engineering");
-    expect(rajesh.netSalary).toBeGreaterThan(0);
-    expect(rajesh.grossSalary).toBeGreaterThan(rajesh.basicSalary);
+    // FUNC-001: Verified values match actual Rupees (60000 basic, not 600 or 6000000)
+    expect(rajesh.basicSalary).toBe(60000);
+    expect(rajesh.grossSalary).toBe(100000);
+    expect(rajesh.hra).toBe(24000);
+    expect(rajesh.netSalary).toBeGreaterThan(50000);
+    expect(rajesh.netSalary).toBeLessThan(100000);
+
+    // FUNC-002: Real bank details returned when present, no fabricated fallbacks
+    expect(rajesh.bankName).toBe("HDFC Bank");
+    expect(rajesh.bankAccount).toBe("••••6778");
+    expect(rajesh.ifsc).toBe("HDFC0001234");
   });
 
-  test("2. Non-admin user receives masked bank details in payout reports", async () => {
+  test("2. Non-admin user is blocked from workspace payout reports (SEC-005)", async () => {
     const t = convexTest(schema, modules);
     const { ws1, regularMember } = await seedReportsWorkspace(t);
     const asMember = t.withIdentity(as(regularMember));
 
-    const data = await asMember.query(api.reports.generateReportData, {
-      workspaceId: ws1,
-      reportId: "payment_register",
-      periodMonth: "2026-11",
-    });
-
-    expect(data.length).toBe(2);
-    for (const row of data) {
-      expect(row.bankAccount).toBe("Restricted");
-      expect(row.ifsc).toBe("Restricted");
-    }
+    await expect(
+      asMember.query(api.reports.generateReportData, {
+        workspaceId: ws1,
+        reportId: "payment_register",
+        periodMonth: "2026-11",
+      })
+    ).rejects.toThrow(/Forbidden|Admin/i);
   });
 
   test("3. Cross-workspace report access is strictly blocked", async () => {
@@ -226,5 +245,148 @@ describe("Reports Sprint 2: Dynamic Execution & Security Tests", () => {
 
     expect(engineeringOnly.length).toBe(1);
     expect(engineeringOnly[0].employeeName).toBe("Rajesh Sharma");
+  });
+
+  test("6. FUNC-002: Does not fabricate bank details, PAN, or UAN when fields are null/missing", async () => {
+    const t = convexTest(schema, modules);
+    const now = Date.now();
+    const { ws1, adminUser } = await seedReportsWorkspace(t);
+    const asAdmin = t.withIdentity(as(adminUser));
+
+    // Add employee with empty bank/PAN/UAN
+    await t.run(async (ctx) => {
+      await ctx.db.insert("employees", {
+        workspaceId: ws1,
+        firstName: "Unbanked",
+        lastName: "Worker",
+        email: "unbanked@testcompany.com",
+        department: "Operations",
+        designation: "Staff",
+        employeeIdNumber: "EMP909",
+        joiningDate: "2026-11-15",
+        status: "active",
+        createdAt: now,
+        updatedAt: now,
+      });
+    });
+
+    const paymentData = await asAdmin.query(api.reports.generateReportData, {
+      workspaceId: ws1,
+      reportId: "payment_register",
+      periodMonth: "2026-11",
+      department: "Operations",
+    });
+
+    expect(paymentData.length).toBe(1);
+    const unbanked = paymentData[0];
+    // FUNC-002: Must be null, NOT fabricated "••••4892" or "HDFC Bank"
+    expect(unbanked.bankName).toBeNull();
+    expect(unbanked.bankAccount).toBeNull();
+    expect(unbanked.ifsc).toBeNull();
+    expect(unbanked.accountNumberMasked).toBeNull();
+
+    const statData = await asAdmin.query(api.reports.generateReportData, {
+      workspaceId: ws1,
+      reportId: "epf_monthly_ecr",
+      department: "Operations",
+    });
+    expect(statData.length).toBe(1);
+    expect(statData[0].pan).toBeNull();
+    expect(statData[0].uan).toBeNull();
+  });
+
+  test("7. PERF-001: Bounded queries return correctly without unscoped scans", async () => {
+    const t = convexTest(schema, modules);
+    const { ws1, adminUser } = await seedReportsWorkspace(t);
+    const asAdmin = t.withIdentity(as(adminUser));
+
+    const members = await asAdmin.query(api.orgs.members, { workspaceId: ws1 });
+    expect(members.length).toBe(2);
+
+    const pending = await asAdmin.query(api.orgs.pendingInvites, { workspaceId: ws1 });
+    expect(Array.isArray(pending)).toBe(true);
+
+    const myInvs = await asAdmin.query(api.orgs.myInvites, {});
+    expect(Array.isArray(myInvs)).toBe(true);
+  });
+
+  test("8. PERF-001: Cursor-based pagination traverses >200 records across pages without omission or duplication", async () => {
+    const t = convexTest(schema, modules);
+    const now = Date.now();
+
+    // 1. Seed admin and workspace
+    const { adminId, wsId } = await t.run(async (ctx) => {
+      const u = await ctx.db.insert("users", {
+        name: "Enterprise Admin",
+        email: "enterprise.admin@corp.test",
+      });
+      const ws = await ctx.db.insert("workspaces", {
+        name: "Enterprise Corp",
+        ownerId: u,
+        createdAt: now,
+      });
+      await ctx.db.insert("members", {
+        workspaceId: ws,
+        userId: u,
+        role: "admin",
+        status: "active",
+        createdAt: now,
+      });
+      return { adminId: u, wsId: ws };
+    });
+
+    // 2. Insert 220 additional members (>200 limit)
+    const totalAdditional = 220;
+    await t.run(async (ctx) => {
+      for (let i = 1; i <= totalAdditional; i++) {
+        const fakeUser = await ctx.db.insert("users", {
+          name: `Employee ${i.toString().padStart(3, "0")}`,
+          email: `emp${i}@corp.test`,
+        });
+        await ctx.db.insert("members", {
+          workspaceId: wsId,
+          userId: fakeUser,
+          role: "member",
+          status: "active",
+          createdAt: now + i,
+        });
+      }
+    });
+
+    const asAdmin = t.withIdentity({ subject: adminId });
+
+    // 3. Backward compatible bounded members query caps safely at 200
+    const boundedList = await asAdmin.query(api.orgs.members, { workspaceId: wsId });
+    expect(boundedList.length).toBe(200);
+
+    // 4. Cursor-based pagination retrieves 100% of records across pages
+    const allRetrievedIds = new Set<string>();
+    let cursor: string | null = null;
+    let isDone = false;
+    let pagesFetched = 0;
+
+    while (!isDone) {
+      pagesFetched++;
+      const res: any = await asAdmin.query(api.orgs.membersPaged, {
+        workspaceId: wsId,
+        paginationOpts: {
+          numItems: 100,
+          cursor: cursor,
+        },
+      });
+
+      expect(res.page.length).toBeGreaterThan(0);
+      for (const m of res.page) {
+        expect(allRetrievedIds.has(m._id)).toBe(false); // No duplicates
+        allRetrievedIds.add(m._id);
+      }
+
+      cursor = res.continueCursor;
+      isDone = res.isDone;
+    }
+
+    // Total = 1 admin + 220 members = 221 total members
+    expect(pagesFetched).toBe(3); // 100 + 100 + 21
+    expect(allRetrievedIds.size).toBe(221); // Zero omission
   });
 });

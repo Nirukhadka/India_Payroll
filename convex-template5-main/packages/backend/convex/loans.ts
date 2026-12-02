@@ -218,7 +218,7 @@ export const getLoanDetails = query({
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
     if (!userId) throw new ConvexError("Not authenticated");
-    await requireMember(ctx, userId, args.workspaceId);
+    const member = await requireMember(ctx, userId, args.workspaceId);
 
     const loan = await ctx.db.get(args.loanId);
     if (!loan || loan.workspaceId !== args.workspaceId) {
@@ -226,6 +226,10 @@ export const getLoanDetails = query({
     }
 
     const employee = await ctx.db.get(loan.employeeId);
+    const effectiveRole = member.role === "owner" ? "admin" : member.role;
+    if (effectiveRole !== "admin" && (!employee || employee.userId !== userId)) {
+      throw new ConvexError("Forbidden: Cannot view another employee's loan details");
+    }
     const repayments = await ctx.db
       .query("loanRepayments")
       .withIndex("by_loan", (q) => q.eq("loanId", args.loanId))

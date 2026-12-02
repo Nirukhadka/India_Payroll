@@ -1,3 +1,4 @@
+import { requireActiveSession } from "./sessions";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { ConvexError, v } from "convex/values";
 import type { Id } from "./_generated/dataModel";
@@ -829,6 +830,7 @@ export const approveRun = mutation({
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
     if (!userId) throw new ConvexError("Not authenticated");
+    await requireActiveSession(ctx);
     await requireRole(ctx, userId, args.workspaceId, ["admin"]);
 
     const run = await ctx.db.get(args.payrollRunId);
@@ -838,6 +840,40 @@ export const approveRun = mutation({
 
     if (run.status !== "pending_approval") {
       throw new ConvexError(`Cannot approve run with status ${run.status}`);
+    }
+
+    if (!run.submittedBy) {
+      throw new ConvexError(
+        "Maker-Checker: payroll run is missing submittedBy metadata. Reconcile submitter before approval.",
+      );
+    }
+
+    let singleAdminSelfApproval = false;
+
+    if (run.submittedBy === userId) {
+      const members = await ctx.db
+        .query("members")
+        .withIndex("by_workspace", (q) => q.eq("workspaceId", args.workspaceId))
+        .collect();
+      const activeAdmins = members.filter(
+        (m) =>
+          (m.role === "admin" || m.role === "owner") &&
+          m.status !== "suspended",
+      );
+
+      if (activeAdmins.length > 1) {
+        throw new ConvexError(
+          "Maker-Checker violation: submitter cannot approve their own payroll run",
+        );
+      }
+
+      const workspace = await ctx.db.get(args.workspaceId);
+      if (!workspace?.allowSingleAdminSelfApproval) {
+        throw new ConvexError(
+          "Maker-Checker: self-approval is disabled by workspace policy",
+        );
+      }
+      singleAdminSelfApproval = true;
     }
 
     const now = Date.now();
@@ -850,7 +886,55 @@ export const approveRun = mutation({
     await audit(ctx, args.workspaceId, userId, "payroll.approve", {
       payrollRunId: run._id,
       periodMonth: run.periodMonth,
+      ...(singleAdminSelfApproval ? { singleAdminSelfApproval: true } : {}),
     });
+  },
+});
+
+/**
+ * Reconciles missing submittedBy metadata on historical payroll runs
+ * so Maker-Checker controls can be enforced without silent bypasses.
+ */
+export const reconcileHistoricalRunSubmitter = mutation({
+  args: {
+    workspaceId: v.id("workspaces"),
+    payrollRunId: v.id("payrollRuns"),
+    submittedBy: v.id("users"),
+  },
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new ConvexError("Not authenticated");
+    await requireActiveSession(ctx);
+    await requireRole(ctx, userId, args.workspaceId, ["admin"]);
+
+    const run = await ctx.db.get(args.payrollRunId);
+    if (!run || run.workspaceId !== args.workspaceId) {
+      throw new ConvexError("Payroll run not found");
+    }
+    if (run.submittedBy) {
+      throw new ConvexError("Payroll run already has submittedBy metadata");
+    }
+
+    const submitterMember = await ctx.db
+      .query("members")
+      .withIndex("by_user_workspace", (q) =>
+        q.eq("userId", args.submittedBy).eq("workspaceId", args.workspaceId),
+      )
+      .unique();
+    if (!submitterMember || submitterMember.status === "suspended" || (submitterMember.role !== "admin" && submitterMember.role !== "owner")) {
+      throw new ConvexError("Reconciled submitter must be an active workspace member");
+    }
+
+    await ctx.db.patch(run._id, {
+      submittedBy: args.submittedBy,
+    });
+
+    await audit(ctx, args.workspaceId, userId, "payroll.reconcile_historical_submitter", {
+      payrollRunId: run._id,
+      reconciledSubmittedBy: args.submittedBy,
+    });
+
+    return { success: true };
   },
 });
 
@@ -863,6 +947,7 @@ export const rejectRun = mutation({
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
     if (!userId) throw new ConvexError("Not authenticated");
+    await requireActiveSession(ctx);
     await requireRole(ctx, userId, args.workspaceId, ["admin"]);
 
     const run = await ctx.db.get(args.payrollRunId);
@@ -899,6 +984,7 @@ export const finalizeRun = mutation({
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
     if (!userId) throw new ConvexError("Not authenticated");
+    await requireActiveSession(ctx);
     await requireRole(ctx, userId, args.workspaceId, ["admin"]);
 
     const run = await ctx.db.get(args.payrollRunId);

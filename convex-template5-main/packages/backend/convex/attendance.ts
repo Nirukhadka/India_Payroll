@@ -458,6 +458,10 @@ export const createShift = mutation({
     isDefault: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new ConvexError("Not authenticated");
+    await requireRole(ctx, userId, args.workspaceId, ["admin"]);
+
     const cleanCode = args.code.trim().toUpperCase();
     const existing = await ctx.db
       .query("shifts")
@@ -496,9 +500,13 @@ export const assignShift = mutation({
     shiftId: v.id("shifts"),
     effectiveFrom: v.string(),
     effectiveTo: v.optional(v.string()),
-    createdById: v.id("users"),
+    createdById: v.optional(v.id("users")),
   },
   handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new ConvexError("Not authenticated");
+    await requireRole(ctx, userId, args.workspaceId, ["admin"]);
+
     const employee = await ctx.db.get(args.employeeId);
     if (!employee || employee.workspaceId !== args.workspaceId) {
       throw new ConvexError("Employee not found in this workspace");
@@ -515,7 +523,7 @@ export const assignShift = mutation({
       shiftId: args.shiftId,
       effectiveFrom: args.effectiveFrom,
       effectiveTo: args.effectiveTo,
-      createdById: args.createdById,
+      createdById: userId,
       createdAt: now,
       updatedAt: now,
     });
@@ -531,12 +539,24 @@ export const listShiftAssignments = query({
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
     if (!userId) throw new ConvexError("Not authenticated");
-    await requireMember(ctx, userId, args.workspaceId);
+    const member = await requireMember(ctx, userId, args.workspaceId);
+    const effectiveRole = member.role === "owner" ? "admin" : member.role;
 
-    const assignments = await ctx.db
+    let assignments = await ctx.db
       .query("shiftAssignments")
       .withIndex("by_workspace", (q) => q.eq("workspaceId", args.workspaceId))
       .collect();
+
+    if (effectiveRole !== "admin") {
+      const me = await ctx.db
+        .query("employees")
+        .withIndex("by_workspace_user", (q) =>
+          q.eq("workspaceId", args.workspaceId).eq("userId", userId),
+        )
+        .first();
+      if (!me) return [];
+      assignments = assignments.filter((a) => a.employeeId === me._id);
+    }
 
     const shifts = await ctx.db
       .query("shifts")
@@ -990,6 +1010,10 @@ export const listShifts = query({
     workspaceId: v.id("workspaces"),
   },
   handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new ConvexError("Not authenticated");
+    await requireMember(ctx, userId, args.workspaceId);
+
     return await ctx.db
       .query("shifts")
       .withIndex("by_workspace", (q) => q.eq("workspaceId", args.workspaceId))

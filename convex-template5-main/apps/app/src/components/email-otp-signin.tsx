@@ -1,9 +1,11 @@
 "use client";
 
 import { determinePostLoginRedirect } from "@/lib/auth-redirect";
+import { classifyOtpSendError } from "./otp-error";
 import { useAuthActions } from "@convex-dev/auth/react";
 import { Button } from "@v1/ui/button";
 import { useConvex } from "convex/react";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 const inputCls =
@@ -12,6 +14,7 @@ const inputCls =
 export function EmailOtpSignin() {
   const { signIn } = useAuthActions();
   const convex = useConvex();
+  const router = useRouter();
   const [step, setStep] = useState<"signIn" | { email: string }>("signIn");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -22,6 +25,7 @@ export function EmailOtpSignin() {
         className="flex flex-col gap-3 w-64"
         onSubmit={(e) => {
           e.preventDefault();
+          if (pending) return;
           setError(null);
           const fd = new FormData(e.currentTarget);
           const emailVal = (fd.get("email") as string)?.trim() ?? "";
@@ -29,19 +33,7 @@ export function EmailOtpSignin() {
           void signIn("resend-otp", { email: emailVal })
             .then(() => setStep({ email: emailVal }))
             .catch((err) => {
-              console.error("Failed to send OTP code:", err);
-              const msg = (err as Error)?.message;
-              if (
-                !msg ||
-                msg.includes("reading 'redirect'") ||
-                msg.includes("Cannot read properties of null")
-              ) {
-                setError(
-                  "Could not send code. Please verify your email address or check provider settings.",
-                );
-              } else {
-                setError(msg);
-              }
+              setError(classifyOtpSendError(err));
             })
             .finally(() => setPending(false));
         }}
@@ -82,7 +74,7 @@ export function EmailOtpSignin() {
         void signIn("resend-otp", { email: step.email, code: codeVal })
           .then(async () => {
             const destination = await determinePostLoginRedirect(convex);
-            window.location.href = destination;
+            router.replace(destination);
           })
           .catch((err) => {
             console.error("OTP verification error:", err);
@@ -108,7 +100,7 @@ export function EmailOtpSignin() {
         type="text"
         inputMode="numeric"
         required
-        placeholder="8-digit code"
+        placeholder="6-digit code"
         className={inputCls}
       />
       <input name="email" value={step.email} type="hidden" />

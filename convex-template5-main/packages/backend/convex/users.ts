@@ -1,8 +1,8 @@
-import { getAuthUserId } from "@convex-dev/auth/server";
+import { getAuthUserId, modifyAccountCredentials, retrieveAccount } from "@convex-dev/auth/server";
 import { asyncMap } from "convex-helpers";
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
-import { action, internalMutation, mutation, query } from "./_generated/server";
+import { action, internalMutation, internalQuery, mutation, query } from "./_generated/server";
 import { polar } from "./subscriptions";
 import { username } from "./utils/validators";
 
@@ -143,7 +143,12 @@ export const updateProfileInfo = mutation({
       throw new Error("Unauthorized: Please sign in to update profile");
     }
 
-    const updates: Record<string, string | undefined> = {};
+    const currentUser = await ctx.db.get(userId);
+    if (!currentUser) {
+      throw new Error("User not found");
+    }
+
+    const updates: Record<string, string | number | undefined> = {};
     if (args.name !== undefined) {
       const trimmed = args.name.trim();
       if (!trimmed) {
@@ -153,11 +158,23 @@ export const updateProfileInfo = mutation({
       updates.username = trimmed;
     }
     if (args.email !== undefined) {
+      const normalizedEmail = args.email.trim().toLowerCase();
       const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      if (!emailRegex.test(args.email)) {
+      if (!emailRegex.test(normalizedEmail)) {
         throw new Error("Invalid email address format");
       }
-      updates.email = args.email.trim();
+      const existingEmail = (currentUser.email ?? "").trim().toLowerCase();
+      if (normalizedEmail !== existingEmail) {
+        const collision = await ctx.db
+          .query("users")
+          .withIndex("email", (q) => q.eq("email", normalizedEmail))
+          .first();
+        if (collision && collision._id !== userId) {
+          throw new Error("Email address is already in use");
+        }
+        updates.email = normalizedEmail;
+        updates.emailVerificationTime = undefined;
+      }
     }
     if (args.timezone !== undefined) {
       updates.timezone = args.timezone.trim();
@@ -171,14 +188,46 @@ export const updateProfileInfo = mutation({
   },
 });
 
-export const changeUserPassword = mutation({
+export const getUserForPasswordChange = internalQuery({
+  args: { userId: v.id("users") },
+  handler: async (ctx, args) => {
+    return await ctx.db.get(args.userId);
+  },
+});
+
+export const recordPasswordChange = internalMutation({
+  args: {
+    userId: v.id("users"),
+    ipAddress: v.optional(v.string()),
+    email: v.optional(v.string()),
+    userName: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    const now = Date.now();
+    await ctx.db.patch(args.userId, {
+      lastPasswordChangedDate: now,
+    });
+
+    await ctx.db.insert("loginHistory", {
+      userId: args.userId,
+      userEmail: args.email || "unknown@domain.com",
+      userName: args.userName,
+      eventType: "password_changed",
+      ipAddress: args.ipAddress || "127.0.0.1",
+      timestamp: now,
+    });
+    return now;
+  },
+});
+
+export const changeUserPassword = action({
   args: {
     currentPassword: v.string(),
     newPassword: v.string(),
     confirmPassword: v.string(),
     ipAddress: v.optional(v.string()),
   },
-  handler: async (ctx, args) => {
+  handler: async (ctx, args): Promise<{ success: boolean }> => {
     const userId = await getAuthUserId(ctx);
     if (!userId) {
       throw new Error("Unauthorized: Please sign in to change password");
@@ -199,21 +248,34 @@ export const changeUserPassword = mutation({
       );
     }
 
-    const user = await ctx.db.get(userId);
-    const now = Date.now();
+    const user = await ctx.runQuery(internal.users.getUserForPasswordChange, {
+      userId,
+    });
+    if (!user || !user.email) {
+      throw new Error("Password account not found");
+    }
 
-    await ctx.db.patch(userId, {
-      lastPasswordChangedDate: now,
+    const accountId = user.email.trim().toLowerCase();
+
+    try {
+      await retrieveAccount(ctx, {
+        provider: "password",
+        account: { id: accountId, secret: args.currentPassword },
+      });
+    } catch {
+      throw new Error("Current password is incorrect");
+    }
+
+    await modifyAccountCredentials(ctx, {
+      provider: "password",
+      account: { id: accountId, secret: args.newPassword },
     });
 
-    // Record security audit event in loginHistory
-    await ctx.db.insert("loginHistory", {
+    await ctx.runMutation(internal.users.recordPasswordChange, {
       userId,
-      userEmail: user?.email || "unknown@domain.com",
-      userName: user?.name || user?.username,
-      eventType: "password_changed",
-      ipAddress: args.ipAddress || "127.0.0.1",
-      timestamp: now,
+      ipAddress: args.ipAddress,
+      email: accountId,
+      userName: user.name || user.username,
     });
 
     return { success: true };

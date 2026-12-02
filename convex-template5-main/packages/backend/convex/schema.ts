@@ -5,6 +5,19 @@ import { v } from "convex/values";
 // Multi-tenant: resources carry workspaceId. It is `optional` on pre-existing tables only so
 // deploys don't fail validation against pre-migration rows; the function layer always sets it.
 export default defineSchema({
+  marketingLeads: defineTable({
+    source: v.union(v.literal("contact"), v.literal("talk_to_us")),
+    name: v.string(),
+    email: v.string(),
+    company: v.optional(v.string()),
+    subject: v.optional(v.string()),
+    headcount: v.optional(v.string()),
+    currentTool: v.optional(v.string()),
+    message: v.optional(v.string()),
+    createdAt: v.number(),
+  })
+    .index("by_email", ["email"])
+    .index("by_created", ["createdAt"]),
   ...authTables,
   users: defineTable({
     name: v.optional(v.string()),
@@ -86,6 +99,10 @@ export default defineSchema({
     storageId: v.id("_storage"),
     size: v.number(),
     contentType: v.string(),
+    visibility: v.optional(
+      v.union(v.literal("private"), v.literal("workspace_policy")),
+    ),
+    isWorkspacePolicy: v.optional(v.boolean()),
     category: v.optional(
       v.union(
         v.literal("documents"),
@@ -128,6 +145,7 @@ export default defineSchema({
   workspaces: defineTable({
     name: v.string(),
     ownerId: v.id("users"),
+    allowSingleAdminSelfApproval: v.optional(v.boolean()),
     createdAt: v.number(),
   }),
   members: defineTable({
@@ -533,6 +551,7 @@ export default defineSchema({
     effectiveDate: v.string(), // "YYYY-MM-DD"
     reason: v.string(),
     status: v.union(v.literal("pending_approval"), v.literal("approved"), v.literal("rejected")),
+    createdById: v.optional(v.id("users")),
     approvedById: v.optional(v.id("users")),
     approvedAt: v.optional(v.number()),
     createdAt: v.number(),
@@ -1759,6 +1778,7 @@ export default defineSchema({
     registrationCertificateNo: v.optional(v.string()),
     twitterHandle: v.optional(v.string()),
     companyLogoUrl: v.optional(v.string()),
+    companyLogoStorageId: v.optional(v.id("_storage")),
     signatureUploadUrl: v.optional(v.string()),
     updatedAt: v.number(),
     updatedBy: v.optional(v.id("users")),
@@ -2318,4 +2338,10 @@ export default defineSchema({
     .index("by_admin", ["adminUserId"])
     .index("by_target", ["targetUserId"])
     .index("by_workspace_status", ["workspaceId", "status"]),
+
+  rateLimits: defineTable({
+    key: v.string(),
+    count: v.number(),
+    resetAt: v.number(),
+  }).index("by_key", ["key"]),
 });

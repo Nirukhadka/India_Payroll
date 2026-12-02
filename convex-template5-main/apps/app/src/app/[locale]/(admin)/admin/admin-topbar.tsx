@@ -164,6 +164,14 @@ export function AdminTopbar({
   const { workspaces, current, select } = useWorkspace();
   const effectiveWsId = current ?? workspaces[0]?._id;
   const currentWs = workspaces.find((w) => w._id === effectiveWsId);
+  const companySettings = useQuery(
+    api.systemSettings.getCompanySettings,
+    currentWs?._id ? {} : "skip",
+  );
+  const [logoError, setLogoError] = useState(false);
+  useEffect(() => {
+    setLogoError(false);
+  }, [(companySettings as any)?.companyLogoUrl]);
   const activeRole = currentWs?.role;
   const isAdmin = activeRole === "admin" || activeRole === "owner";
 
@@ -267,9 +275,22 @@ export function AdminTopbar({
           ) : (
             <Link
               href="/admin"
-              className="flex items-center rounded-full bg-[#FFDF00] px-3 py-1 text-xs font-bold tracking-wide text-black hover:opacity-95 shadow-2xs shrink-0"
+              className={
+                (companySettings as any)?.companyLogoUrl && !logoError
+                  ? "flex items-center shrink-0 hover:opacity-95"
+                  : "flex items-center rounded-full bg-[#FFDF00] px-3 py-1 text-xs font-bold tracking-wide text-black hover:opacity-95 shadow-2xs shrink-0"
+              }
             >
-              {currentWs?.name || "VICTOR CHASEX"}
+              {(companySettings as any)?.companyLogoUrl && !logoError ? (
+                <img
+                  src={(companySettings as any).companyLogoUrl}
+                  alt={currentWs?.name || "Company Logo"}
+                  onError={() => setLogoError(true)}
+                  className="h-7 max-w-[140px] object-contain"
+                />
+              ) : (
+                currentWs?.name || "IndiaPay"
+              )}
             </Link>
           )}
 
@@ -486,7 +507,7 @@ export function AdminTopbar({
                     role="menuitem"
                     className="flex items-center justify-between rounded-lg px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-blue-600 transition"
                   >
-                    <div className="flex items-center gap-3">
+                    <div className="flex min-w-0 flex-1 items-center gap-3">
                       <Users className="h-4 w-4 text-slate-400" />
                       <span>User Administration</span>
                     </div>

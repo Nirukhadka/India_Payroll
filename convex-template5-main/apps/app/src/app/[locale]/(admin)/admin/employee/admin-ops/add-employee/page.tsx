@@ -137,11 +137,12 @@ export default function AddEmployeeWizardPage() {
   } | null>(null);
 
   // Queries for real master data
-  const employeeNoSeriesList = useQuery(api.systemSettings.getEmployeeNoSeries);
+  const employeeNoSeriesList = useQuery(api.systemSettings.getEmployeeNoSeries, {});
   const employeePositionsList = useQuery(
     api.systemSettings.getEmployeePositions,
+    {},
   );
-  const companySettings = useQuery(api.systemSettings.getCompanySettings);
+  const companySettings = useQuery(api.systemSettings.getCompanySettings, {});
 
   const addEmployeeMutation = useMutation(api.employees.add);
 

@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { api, internal } from "./_generated/api";
 import schema from "./schema";
 import crypto from "node:crypto";
+process.env.BIOMETRIC_ENCRYPTION_KEY = process.env.BIOMETRIC_ENCRYPTION_KEY || "test-biometric-encryption-key-32-bytes";
 
 const modules: Record<string, () => Promise<any>> =
   typeof (import.meta as any).glob === "function"

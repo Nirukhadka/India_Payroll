@@ -18,7 +18,7 @@ import { useEffect, useState } from "react";
 
 export default function PayrollPreferencesPage() {
   const [showHelp, setShowHelp] = useState(true);
-  const data = useQuery(api.systemSettings.getPayrollPreferences);
+  const data = useQuery(api.systemSettings.getPayrollPreferences, {});
   const updateSettings = useMutation(
     api.systemSettings.updatePayrollPreferences,
   );

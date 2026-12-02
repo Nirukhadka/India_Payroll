@@ -133,6 +133,15 @@ describe("Phase 7: Admin Settings & Master Configurations", () => {
       });
     });
 
+    await t.run(async (ctx) => {
+      await ctx.db.insert("members", {
+        workspaceId,
+        userId: adminUserId,
+        role: "admin",
+        createdAt: now,
+      });
+    });
+
     const asAdmin = t.withIdentity({ subject: adminUserId });
 
     // 1. Initial settings query
@@ -193,6 +202,15 @@ describe("Phase 7: Admin Settings & Master Configurations", () => {
       return await ctx.db.insert("workspaces", {
         name: "IndiaPay Dev",
         ownerId: adminUserId,
+        createdAt: now,
+      });
+    });
+
+    await t.run(async (ctx) => {
+      await ctx.db.insert("members", {
+        workspaceId,
+        userId: adminUserId,
+        role: "admin",
         createdAt: now,
       });
     });

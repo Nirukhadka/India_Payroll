@@ -44,7 +44,7 @@ export default function EmployeePositionsPage() {
 
   let positionsData: any = undefined;
   try {
-    positionsData = useQuery(api.systemSettings.getEmployeePositions);
+    positionsData = useQuery(api.systemSettings.getEmployeePositions, {});
   } catch (e) {
     positionsData = undefined;
   }

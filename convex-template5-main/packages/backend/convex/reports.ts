@@ -91,12 +91,27 @@ export const listRecentReports = query({
       .order("desc")
       .take(50);
 
-    const users = await ctx.db
-      .query("users")
-      .collect();
-    const userMap = new Map(users.map((u) => [u._id, u.name || "User"]));
+    const scopedRuns = runs.filter((r) => r.workspaceId === args.workspaceId);
+    const uniqueUserIds = Array.from(new Set(scopedRuns.map((r) => r.userId)));
+    const userDocs = await Promise.all(
+      uniqueUserIds.map(async (uid) => {
+        const membership = await ctx.db
+          .query("members")
+          .withIndex("by_user_workspace", (q) =>
+            q.eq("userId", uid).eq("workspaceId", args.workspaceId),
+          )
+          .unique();
+        if (!membership) return null;
+        return await ctx.db.get(uid);
+      }),
+    );
+    const userMap = new Map(
+      userDocs
+        .filter((u): u is NonNullable<typeof u> => u !== null)
+        .map((u) => [u._id, u.name || "User"]),
+    );
 
-    return runs.map((r) => ({
+    return scopedRuns.map((r) => ({
       ...r,
       generatedByName: userMap.get(r.userId) ?? "Admin User",
     }));
@@ -169,18 +184,39 @@ export const generateReportData = query({
     const userId = await getAuthUserId(ctx);
     if (!userId) throw new ConvexError("Not authenticated");
     const member = await requireMember(ctx, userId, args.workspaceId);
-    const isAdmin = member.role === "admin";
+    const effectiveRole = member.role === "owner" ? "admin" : member.role;
+    const isAdmin = effectiveRole === "admin";
+
+    let scopedEmployeeId = args.employeeId;
+    if (!isAdmin) {
+      const callerEmp = await ctx.db
+        .query("employees")
+        .withIndex("by_workspace_user", (q) =>
+          q.eq("workspaceId", args.workspaceId).eq("userId", userId),
+        )
+        .first();
+      if (!callerEmp) {
+        throw new ConvexError("Forbidden: No linked employee record");
+      }
+      if (args.employeeId && args.employeeId !== callerEmp._id) {
+        throw new ConvexError("Forbidden: Cannot access another employee's report");
+      }
+      scopedEmployeeId = callerEmp._id;
+    }
 
     const pCtx = {
       workspaceId: args.workspaceId,
       isAdmin,
       periodMonth: args.periodMonth,
       department: args.department,
-      employeeId: args.employeeId,
+      employeeId: scopedEmployeeId,
       statusFilter: args.statusFilter,
     };
 
     // ── BATCH R3: PAYROLL REPORTS DISPATCHER ────────────────────────────────
+    if (!isAdmin && !args.reportId.includes("loan_") && !args.reportId.includes("reimbursement_")) {
+      throw new ConvexError("Forbidden: Admin access required for workspace payroll reports");
+    }
     if (args.reportId === "salary_register" || args.reportId === "salary_statement_monthly" || args.reportId === "salary_bill_register" || args.reportId === "salary_register_cash") {
       return await calculateSalaryRegister(ctx, pCtx);
     }
@@ -217,8 +253,8 @@ export const generateReportData = query({
     if (args.department && args.department !== "All") {
       employees = employees.filter((e) => e.department === args.department);
     }
-    if (args.employeeId) {
-      employees = employees.filter((e) => e._id === args.employeeId);
+    if (scopedEmployeeId) {
+      employees = employees.filter((e) => e._id === scopedEmployeeId);
     }
 
     // 1. SALARY / PAYOUT REPORTS
@@ -249,9 +285,9 @@ export const generateReportData = query({
           employeeName: `${emp.firstName} ${emp.lastName}`,
           department: emp.department ?? "General",
           designation: emp.designation ?? "Associate",
-          bankName: isAdmin ? (emp.bankName ?? "HDFC Bank") : "Restricted",
-          bankAccount: isAdmin ? (emp.bankAccountNumber ? `••••${emp.bankAccountNumber.slice(-4)}` : "••••4892") : "Restricted",
-          ifsc: isAdmin ? (emp.ifscCode ?? "HDFC0001234") : "Restricted",
+          bankName: isAdmin ? (emp.bankName || null) : "Restricted",
+          bankAccount: isAdmin ? (emp.bankAccountNumber ? `••••${emp.bankAccountNumber.slice(-4)}` : null) : "Restricted",
+          ifsc: isAdmin ? (emp.ifscCode || null) : "Restricted",
           basicSalary: Math.round(basic),
           grossSalary: Math.round(gross),
           epfDeduction: Math.round(epf),
@@ -269,9 +305,16 @@ export const generateReportData = query({
       args.reportId.includes("esi") ||
       args.reportId.includes("pt")
     ) {
+      const salaries = await ctx.db
+        .query("salaries")
+        .withIndex("by_workspace", (q) => q.eq("workspaceId", args.workspaceId))
+        .collect();
+      const salaryMap = new Map(salaries.map((s) => [s.employeeId, s]));
+
       return employees.map((emp) => {
-        const basic = 35000;
-        const gross = basic * 1.6;
+        const sal = salaryMap.get(emp._id);
+        const basic = sal?.basicSalary ?? 0;
+        const gross = sal?.grossSalary ?? basic;
         const epfWage = Math.min(basic, 15000);
         const epfEmployee = epfWage * 0.12;
         const epsEmployer = epfWage * 0.0833;
@@ -281,8 +324,8 @@ export const generateReportData = query({
         return {
           employeeCode: emp.employeeIdNumber ?? emp._id.slice(-6).toUpperCase(),
           employeeName: `${emp.firstName} ${emp.lastName}`,
-          uan: emp.uan ?? "101928374650",
-          pan: isAdmin ? (emp.pan ?? "ABCDE1234F") : "•••••1234F",
+          uan: emp.uan || null,
+          pan: isAdmin ? (emp.pan || null) : (emp.pan ? `•••••${emp.pan.slice(-4)}` : null),
           grossWages: Math.round(gross),
           epfWages: Math.round(epfWage),
           epfEmployeeShare: Math.round(epfEmployee),

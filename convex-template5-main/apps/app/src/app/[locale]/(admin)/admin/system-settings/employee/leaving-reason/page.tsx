@@ -41,7 +41,7 @@ export default function LeavingReasonPage() {
 
   let reasonsData: any = undefined;
   try {
-    reasonsData = useQuery(api.systemSettings.getLeavingReasons);
+    reasonsData = useQuery(api.systemSettings.getLeavingReasons, {});
   } catch (e) {
     reasonsData = undefined;
   }

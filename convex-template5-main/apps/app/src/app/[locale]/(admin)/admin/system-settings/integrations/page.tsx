@@ -20,7 +20,7 @@ import { useState } from "react";
 
 export default function IntegrationsSettingsPage() {
   const [showHelp, setShowHelp] = useState(true);
-  const connectors = useQuery(api.systemSettings.getIntegrationConnectors);
+  const connectors = useQuery(api.systemSettings.getIntegrationConnectors, {});
   const toggleStatus = useMutation(api.systemSettings.toggleConnectorStatus);
 
   const [feedback, setFeedback] = useState<{

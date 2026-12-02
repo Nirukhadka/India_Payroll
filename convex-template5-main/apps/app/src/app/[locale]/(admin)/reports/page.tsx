@@ -26,16 +26,16 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ReportsHeader } from "./reports-header";
+import { ReportsHeader } from "../admin/reports/reports-header";
 import {
   type ReportCategoryDefinition,
   type ReportItemDefinition,
   REPORTS_REGISTRY,
-} from "./reports-registry";
+} from "../admin/reports/reports-registry";
 import {
   REPORT_PARAMETER_SCHEMAS,
   type ReportParameterSchema,
-} from "./report-parameter-schemas";
+} from "../admin/reports/report-parameter-schemas";
 
 export default function ReportsGalleryPage() {
   const { current, workspaces } = useWorkspace();

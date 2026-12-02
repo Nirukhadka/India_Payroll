@@ -18,7 +18,7 @@ import { useEffect, useState } from "react";
 
 export default function LeavePreferencesPage() {
   const [showHelp, setShowHelp] = useState(true);
-  const data = useQuery(api.systemSettings.getLeavePreferences);
+  const data = useQuery(api.systemSettings.getLeavePreferences, {});
   const updateSettings = useMutation(api.systemSettings.updateLeavePreferences);
 
   const [startMonth, setStartMonth] = useState(1);

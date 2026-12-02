@@ -17,12 +17,27 @@ export const listWorkspaceLoans = query({
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
     if (!userId) throw new ConvexError("Not authenticated");
-    await requireMember(ctx, userId, args.workspaceId);
+    const member = await requireMember(ctx, userId, args.workspaceId);
+    const effectiveRole = member.role === "owner" ? "admin" : member.role;
 
     let loans = await ctx.db
       .query("loans")
       .withIndex("by_workspace", (q) => q.eq("workspaceId", args.workspaceId))
       .collect();
+
+    if (effectiveRole !== "admin") {
+      const callerEmp = await ctx.db
+        .query("employees")
+        .withIndex("by_workspace_user", (q) =>
+          q.eq("workspaceId", args.workspaceId).eq("userId", userId),
+        )
+        .first();
+      if (!callerEmp) return [];
+      if (args.employeeId && args.employeeId !== callerEmp._id) {
+        throw new ConvexError("Forbidden: Cannot view another employee's loans");
+      }
+      loans = loans.filter((l) => l.employeeId === callerEmp._id);
+    }
 
     if (args.employeeId) {
       loans = loans.filter((l) => l.employeeId === args.employeeId);
@@ -106,12 +121,27 @@ export const listReimbursementClaims = query({
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
     if (!userId) throw new ConvexError("Not authenticated");
-    await requireMember(ctx, userId, args.workspaceId);
+    const member = await requireMember(ctx, userId, args.workspaceId);
+    const effectiveRole = member.role === "owner" ? "admin" : member.role;
 
     let claims = await ctx.db
       .query("reimbursementClaims")
       .withIndex("by_workspace", (q) => q.eq("workspaceId", args.workspaceId))
       .collect();
+
+    if (effectiveRole !== "admin") {
+      const callerEmp = await ctx.db
+        .query("employees")
+        .withIndex("by_workspace_user", (q) =>
+          q.eq("workspaceId", args.workspaceId).eq("userId", userId),
+        )
+        .first();
+      if (!callerEmp) return [];
+      if (args.employeeId && args.employeeId !== callerEmp._id) {
+        throw new ConvexError("Forbidden: Cannot view another employee's claims");
+      }
+      claims = claims.filter((c) => c.employeeId === callerEmp._id);
+    }
 
     if (args.employeeId) {
       claims = claims.filter((c) => c.employeeId === args.employeeId);
@@ -137,13 +167,17 @@ export const submitReimbursementClaim = mutation({
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
     if (!userId) throw new ConvexError("Not authenticated");
-    await requireMember(ctx, userId, args.workspaceId);
+    const member = await requireMember(ctx, userId, args.workspaceId);
 
     const employee = await ctx.db.get(args.employeeId);
     if (!employee || employee.workspaceId !== args.workspaceId) {
       throw new ConvexError(
         "Invalid employee reference or cross-tenant violation",
       );
+    }
+    const effectiveRole = member.role === "owner" ? "admin" : member.role;
+    if (effectiveRole !== "admin" && employee.userId !== userId) {
+      throw new ConvexError("Forbidden: Cannot submit claim for another employee");
     }
 
     const now = Date.now();

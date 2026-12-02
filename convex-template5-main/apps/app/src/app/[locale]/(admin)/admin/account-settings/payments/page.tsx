@@ -23,7 +23,7 @@ type PaymentItem = {
 };
 
 export default function PaymentsSettingsPage() {
-  const payments = useQuery(api.accountSettings.getPayments);
+  const payments = useQuery(api.accountSettings.getPayments, {});
   const [showHelp, setShowHelp] = useState(true);
   const [expandedId, setExpandedId] = useState<string | null>("seed_pmt_1");
 

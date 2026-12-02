@@ -1,14 +1,11 @@
 import { getAuthUserId } from "@convex-dev/auth/server";
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
+import { requireRole, resolveAuthorizedWorkspace } from "./orgs";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { mutation, query } from "./_generated/server";
 
-// Helper to retrieve active workspace
-async function getActiveWorkspace(ctx: QueryCtx | MutationCtx) {
-  const ws = await ctx.db.query("workspaces").first();
-  return ws;
-}
+
 
 // Default Company Settings for IndiaPay
 export const DEFAULT_COMPANY_SETTINGS = {
@@ -72,10 +69,17 @@ export const DEFAULT_CONNECTORS = [
 // =============================================================================
 
 export const getCompanySettings = query({
-  args: {},
-  handler: async (ctx) => {
-    const ws = await getActiveWorkspace(ctx);
-    if (!ws) return null;
+  args: { workspaceId: v.optional(v.id("workspaces")) },
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new ConvexError("Unauthorized");
+
+    const { workspace: ws } = await resolveAuthorizedWorkspace(
+      ctx,
+      userId,
+      args.workspaceId,
+      ["admin"],
+    );
 
     const existing = await ctx.db
       .query("systemCompanySettings")
@@ -90,7 +94,16 @@ export const getCompanySettings = query({
       };
     }
 
-    return existing;
+    let resolvedLogoUrl = existing.companyLogoUrl;
+    if (existing.companyLogoStorageId) {
+      const freshUrl = await ctx.storage.getUrl(existing.companyLogoStorageId);
+      if (freshUrl) resolvedLogoUrl = freshUrl;
+    }
+
+    return {
+      ...existing,
+      companyLogoUrl: resolvedLogoUrl || undefined,
+    };
   },
 });
 
@@ -116,10 +129,14 @@ export const updateCompanySettings = mutation({
   },
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error("Unauthorized");
+    if (!userId) throw new ConvexError("Unauthorized");
 
-    const ws = await getActiveWorkspace(ctx);
-    if (!ws) throw new Error("No active workspace");
+    const { workspace: ws } = await resolveAuthorizedWorkspace(
+      ctx,
+      userId,
+      undefined,
+      ["admin"],
+    );
 
     const existing = await ctx.db
       .query("systemCompanySettings")
@@ -145,18 +162,95 @@ export const updateCompanySettings = mutation({
   },
 });
 
+export const generateCompanyUploadUrl = mutation({
+  args: {},
+  handler: async (ctx) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new ConvexError("Unauthorized");
+    await resolveAuthorizedWorkspace(ctx, userId, undefined, ["admin"]);
+    return await ctx.storage.generateUploadUrl();
+  },
+});
+
+export const saveCompanyLogo = mutation({
+  args: {
+    workspaceId: v.optional(v.id("workspaces")),
+    logoStorageId: v.optional(v.id("_storage")),
+    logoUrl: v.optional(v.string()),
+    logoEnabled: v.boolean(),
+  },
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new ConvexError("Unauthorized");
+
+    const { workspace: ws } = await resolveAuthorizedWorkspace(
+      ctx,
+      userId,
+      args.workspaceId,
+      ["admin"],
+    );
+
+    let resolvedUrl = args.logoUrl;
+    if (args.logoStorageId) {
+      const url = await ctx.storage.getUrl(args.logoStorageId);
+      if (url) resolvedUrl = url;
+    }
+
+    const existing = await ctx.db
+      .query("systemCompanySettings")
+      .withIndex("by_workspace", (q) => q.eq("workspaceId", ws._id))
+      .first();
+
+    const now = Date.now();
+    if (existing) {
+      await ctx.db.patch(existing._id, {
+        companyLogoUrl: args.logoEnabled
+          ? resolvedUrl ?? existing.companyLogoUrl
+          : undefined,
+        companyLogoStorageId: args.logoEnabled
+          ? args.logoStorageId ?? existing.companyLogoStorageId
+          : undefined,
+        updatedAt: now,
+        updatedBy: userId,
+      });
+      return { success: true, id: existing._id, logoUrl: resolvedUrl };
+    }
+
+    const id = await ctx.db.insert("systemCompanySettings", {
+      workspaceId: ws._id,
+      companyName: DEFAULT_COMPANY_SETTINGS.companyName,
+      companyAddress: DEFAULT_COMPANY_SETTINGS.companyAddress,
+      country: DEFAULT_COMPANY_SETTINGS.country,
+      states: DEFAULT_COMPANY_SETTINGS.states,
+      industry: DEFAULT_COMPANY_SETTINGS.industry,
+      timezone: DEFAULT_COMPANY_SETTINGS.timezone,
+      currency: DEFAULT_COMPANY_SETTINGS.currency,
+      companyLogoUrl: args.logoEnabled ? resolvedUrl : undefined,
+      companyLogoStorageId: args.logoEnabled ? args.logoStorageId : undefined,
+      updatedAt: now,
+      updatedBy: userId,
+    });
+    return { success: true, id, logoUrl: resolvedUrl };
+  },
+});
+
 export const saveCompanySignature = mutation({
   args: {
+    workspaceId: v.optional(v.id("workspaces")),
     signatureStorageId: v.optional(v.id("_storage")),
     signatureUrl: v.optional(v.string()),
     signatureEnabled: v.boolean(),
   },
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error("Unauthorized");
+    if (!userId) throw new ConvexError("Unauthorized");
 
-    const ws = await getActiveWorkspace(ctx);
-    if (!ws) throw new Error("No active workspace");
+    const { workspace: ws } = await resolveAuthorizedWorkspace(
+      ctx,
+      userId,
+      args.workspaceId,
+      ["admin"],
+    );
 
     let resolvedUrl = args.signatureUrl;
     if (args.signatureStorageId) {
@@ -203,10 +297,18 @@ export const saveCompanySignature = mutation({
 // =============================================================================
 
 export const getEmployeePreferences = query({
-  args: {},
-  handler: async (ctx) => {
-    const ws = await getActiveWorkspace(ctx);
-    if (!ws) return null;
+  args: {
+    workspaceId: v.optional(v.id("workspaces")),
+  },
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new ConvexError("Unauthorized");
+    const { workspace: ws } = await resolveAuthorizedWorkspace(
+      ctx,
+      userId,
+      args.workspaceId,
+      ["admin"],
+    );
 
     const existing = await ctx.db
       .query("systemEmployeePreferences")
@@ -229,6 +331,7 @@ export const getEmployeePreferences = query({
 
 export const updateEmployeePreferences = mutation({
   args: {
+    workspaceId: v.optional(v.id("workspaces")),
     empNoAutoGenerate: v.boolean(),
     empNoPrefix: v.string(),
     empNoStartingNumber: v.number(),
@@ -238,10 +341,14 @@ export const updateEmployeePreferences = mutation({
   },
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error("Unauthorized");
+    if (!userId) throw new ConvexError("Unauthorized");
 
-    const ws = await getActiveWorkspace(ctx);
-    if (!ws) throw new Error("No active workspace");
+    const { workspace: ws } = await resolveAuthorizedWorkspace(
+      ctx,
+      userId,
+      args.workspaceId,
+      ["admin"],
+    );
 
     const existing = await ctx.db
       .query("systemEmployeePreferences")
@@ -267,10 +374,18 @@ export const updateEmployeePreferences = mutation({
 // =============================================================================
 
 export const getPayrollPreferences = query({
-  args: {},
-  handler: async (ctx) => {
-    const ws = await getActiveWorkspace(ctx);
-    if (!ws) return null;
+  args: {
+    workspaceId: v.optional(v.id("workspaces")),
+  },
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new ConvexError("Unauthorized");
+    const { workspace: ws } = await resolveAuthorizedWorkspace(
+      ctx,
+      userId,
+      args.workspaceId,
+      ["admin"],
+    );
 
     const existing = await ctx.db
       .query("systemPayrollPreferences")
@@ -294,6 +409,7 @@ export const getPayrollPreferences = query({
 
 export const updatePayrollPreferences = mutation({
   args: {
+    workspaceId: v.optional(v.id("workspaces")),
     payPeriodCycle: v.string(),
     payDay: v.number(),
     roundOffSalary: v.boolean(),
@@ -304,10 +420,14 @@ export const updatePayrollPreferences = mutation({
   },
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error("Unauthorized");
+    if (!userId) throw new ConvexError("Unauthorized");
 
-    const ws = await getActiveWorkspace(ctx);
-    if (!ws) throw new Error("No active workspace");
+    const { workspace: ws } = await resolveAuthorizedWorkspace(
+      ctx,
+      userId,
+      args.workspaceId,
+      ["admin"],
+    );
 
     const existing = await ctx.db
       .query("systemPayrollPreferences")
@@ -333,10 +453,18 @@ export const updatePayrollPreferences = mutation({
 // =============================================================================
 
 export const getIncomeTaxPreferences = query({
-  args: {},
-  handler: async (ctx) => {
-    const ws = await getActiveWorkspace(ctx);
-    if (!ws) return null;
+  args: {
+    workspaceId: v.optional(v.id("workspaces")),
+  },
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new ConvexError("Unauthorized");
+    const { workspace: ws } = await resolveAuthorizedWorkspace(
+      ctx,
+      userId,
+      args.workspaceId,
+      ["admin"],
+    );
 
     const existing = await ctx.db
       .query("systemIncomeTaxPreferences")
@@ -359,6 +487,7 @@ export const getIncomeTaxPreferences = query({
 
 export const updateIncomeTaxPreferences = mutation({
   args: {
+    workspaceId: v.optional(v.id("workspaces")),
     activeFinancialYear: v.string(),
     defaultTaxRegime: v.union(v.literal("new"), v.literal("old")),
     allowRegimeSwitch: v.boolean(),
@@ -368,10 +497,14 @@ export const updateIncomeTaxPreferences = mutation({
   },
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error("Unauthorized");
+    if (!userId) throw new ConvexError("Unauthorized");
 
-    const ws = await getActiveWorkspace(ctx);
-    if (!ws) throw new Error("No active workspace");
+    const { workspace: ws } = await resolveAuthorizedWorkspace(
+      ctx,
+      userId,
+      args.workspaceId,
+      ["admin"],
+    );
 
     const existing = await ctx.db
       .query("systemIncomeTaxPreferences")
@@ -397,10 +530,18 @@ export const updateIncomeTaxPreferences = mutation({
 // =============================================================================
 
 export const getLeavePreferences = query({
-  args: {},
-  handler: async (ctx) => {
-    const ws = await getActiveWorkspace(ctx);
-    if (!ws) return null;
+  args: {
+    workspaceId: v.optional(v.id("workspaces")),
+  },
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new ConvexError("Unauthorized");
+    const { workspace: ws } = await resolveAuthorizedWorkspace(
+      ctx,
+      userId,
+      args.workspaceId,
+      ["admin"],
+    );
 
     const existing = await ctx.db
       .query("systemLeavePreferences")
@@ -423,6 +564,7 @@ export const getLeavePreferences = query({
 
 export const updateLeavePreferences = mutation({
   args: {
+    workspaceId: v.optional(v.id("workspaces")),
     leaveYearStartMonth: v.number(),
     enableCarryForward: v.boolean(),
     maxCarryForwardDays: v.number(),
@@ -432,10 +574,14 @@ export const updateLeavePreferences = mutation({
   },
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error("Unauthorized");
+    if (!userId) throw new ConvexError("Unauthorized");
 
-    const ws = await getActiveWorkspace(ctx);
-    if (!ws) throw new Error("No active workspace");
+    const { workspace: ws } = await resolveAuthorizedWorkspace(
+      ctx,
+      userId,
+      args.workspaceId,
+      ["admin"],
+    );
 
     const existing = await ctx.db
       .query("systemLeavePreferences")
@@ -461,10 +607,18 @@ export const updateLeavePreferences = mutation({
 // =============================================================================
 
 export const getIntegrationConnectors = query({
-  args: {},
-  handler: async (ctx) => {
-    const ws = await getActiveWorkspace(ctx);
-    if (!ws) return [];
+  args: {
+    workspaceId: v.optional(v.id("workspaces")),
+  },
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new ConvexError("Unauthorized");
+    const { workspace: ws } = await resolveAuthorizedWorkspace(
+      ctx,
+      userId,
+      args.workspaceId,
+      ["admin"],
+    );
 
     const list = await ctx.db
       .query("systemIntegrationConnectors")
@@ -480,15 +634,20 @@ export const getIntegrationConnectors = query({
 
 export const toggleConnectorStatus = mutation({
   args: {
+    workspaceId: v.optional(v.id("workspaces")),
     connectorKey: v.string(),
     isEnabled: v.boolean(),
   },
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error("Unauthorized");
+    if (!userId) throw new ConvexError("Unauthorized");
 
-    const ws = await getActiveWorkspace(ctx);
-    if (!ws) throw new Error("No active workspace");
+    const { workspace: ws } = await resolveAuthorizedWorkspace(
+      ctx,
+      userId,
+      args.workspaceId,
+      ["admin"],
+    );
 
     const existing = await ctx.db
       .query("systemIntegrationConnectors")
@@ -1205,11 +1364,18 @@ export const DEFAULT_TRANSITION_GROUPS = [
 // 1. LIST OF VALUES (LOV)
 export const getListOfValues = query({
   args: {
+    workspaceId: v.optional(v.id("workspaces")),
     category: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    const ws = await getActiveWorkspace(ctx);
-    if (!ws) return [];
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new ConvexError("Unauthorized");
+    const { workspace: ws } = await resolveAuthorizedWorkspace(
+      ctx,
+      userId,
+      args.workspaceId,
+      ["admin"],
+    );
 
     let items = await ctx.db
       .query("systemListOfValues")
@@ -1232,6 +1398,7 @@ export const getListOfValues = query({
 
 export const saveListOfValue = mutation({
   args: {
+    workspaceId: v.optional(v.id("workspaces")),
     category: v.string(),
     code: v.string(),
     description: v.string(),
@@ -1239,10 +1406,14 @@ export const saveListOfValue = mutation({
     isActive: v.boolean(),
   },
   handler: async (ctx, args) => {
-    const ws = await getActiveWorkspace(ctx);
-    if (!ws) throw new Error("Workspace not found");
     const userId = await getAuthUserId(ctx);
-
+    if (!userId) throw new ConvexError("Unauthorized");
+    const { workspace: ws } = await resolveAuthorizedWorkspace(
+      ctx,
+      userId,
+      args.workspaceId,
+      ["admin"],
+    );
     // Validation
     const cleanCode = args.code.trim().toUpperCase();
     const cleanDesc = args.description.trim();
@@ -1292,11 +1463,11 @@ export const deleteListOfValue = mutation({
     id: v.id("systemListOfValues"),
   },
   handler: async (ctx, args) => {
-    const ws = await getActiveWorkspace(ctx);
-    if (!ws) throw new Error("Workspace not found");
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new ConvexError("Unauthorized");
     const item = await ctx.db.get(args.id);
-    if (!item || item.workspaceId !== ws._id)
-      throw new Error("Record not found");
+    if (!item) throw new ConvexError("Record not found");
+    await requireRole(ctx, userId, item.workspaceId, ["admin"]);
     if (item.isSystem) throw new Error("Cannot delete built-in system values");
     await ctx.db.delete(args.id);
     return { success: true };
@@ -1306,11 +1477,18 @@ export const deleteListOfValue = mutation({
 // 2. BANK BRANCH
 export const getBankBranches = query({
   args: {
+    workspaceId: v.optional(v.id("workspaces")),
     bankName: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    const ws = await getActiveWorkspace(ctx);
-    if (!ws) return [];
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new ConvexError("Unauthorized");
+    const { workspace: ws } = await resolveAuthorizedWorkspace(
+      ctx,
+      userId,
+      args.workspaceId,
+      ["admin"],
+    );
 
     let branches = await ctx.db
       .query("systemBankBranches")
@@ -1332,6 +1510,7 @@ export const getBankBranches = query({
 
 export const saveBankBranch = mutation({
   args: {
+    workspaceId: v.optional(v.id("workspaces")),
     bankName: v.string(),
     branchName: v.string(),
     ifscCode: v.string(),
@@ -1342,10 +1521,14 @@ export const saveBankBranch = mutation({
     isActive: v.boolean(),
   },
   handler: async (ctx, args) => {
-    const ws = await getActiveWorkspace(ctx);
-    if (!ws) throw new Error("Workspace not found");
     const userId = await getAuthUserId(ctx);
-
+    if (!userId) throw new ConvexError("Unauthorized");
+    const { workspace: ws } = await resolveAuthorizedWorkspace(
+      ctx,
+      userId,
+      args.workspaceId,
+      ["admin"],
+    );
     const ifsc = args.ifscCode.trim().toUpperCase();
     if (!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(ifsc)) {
       throw new Error(
@@ -1398,11 +1581,11 @@ export const saveBankBranch = mutation({
 export const deleteBankBranch = mutation({
   args: { id: v.id("systemBankBranches") },
   handler: async (ctx, args) => {
-    const ws = await getActiveWorkspace(ctx);
-    if (!ws) throw new Error("Workspace not found");
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new ConvexError("Unauthorized");
     const item = await ctx.db.get(args.id);
-    if (!item || item.workspaceId !== ws._id)
-      throw new Error("Record not found");
+    if (!item) throw new ConvexError("Record not found");
+    await requireRole(ctx, userId, item.workspaceId, ["admin"]);
     await ctx.db.delete(args.id);
     return { success: true };
   },
@@ -1410,10 +1593,18 @@ export const deleteBankBranch = mutation({
 
 // 3. COMPANY BANK DETAILS
 export const getCompanyBanks = query({
-  args: {},
-  handler: async (ctx) => {
-    const ws = await getActiveWorkspace(ctx);
-    if (!ws) return [];
+  args: {
+    workspaceId: v.optional(v.id("workspaces")),
+  },
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new ConvexError("Unauthorized");
+    const { workspace: ws } = await resolveAuthorizedWorkspace(
+      ctx,
+      userId,
+      args.workspaceId,
+      ["admin"],
+    );
 
     const banks = await ctx.db
       .query("systemCompanyBanks")
@@ -1429,6 +1620,7 @@ export const getCompanyBanks = query({
 
 export const saveCompanyBank = mutation({
   args: {
+    workspaceId: v.optional(v.id("workspaces")),
     bankName: v.string(),
     branchName: v.string(),
     ifscCode: v.string(),
@@ -1439,10 +1631,14 @@ export const saveCompanyBank = mutation({
     status: v.string(),
   },
   handler: async (ctx, args) => {
-    const ws = await getActiveWorkspace(ctx);
-    if (!ws) throw new Error("Workspace not found");
     const userId = await getAuthUserId(ctx);
-
+    if (!userId) throw new ConvexError("Unauthorized");
+    const { workspace: ws } = await resolveAuthorizedWorkspace(
+      ctx,
+      userId,
+      args.workspaceId,
+      ["admin"],
+    );
     const accNo = args.accountNumber.trim();
     if (accNo.length < 8 || accNo.length > 25) {
       throw new Error("Invalid account number length");
@@ -1508,11 +1704,11 @@ export const saveCompanyBank = mutation({
 export const deleteCompanyBank = mutation({
   args: { id: v.id("systemCompanyBanks") },
   handler: async (ctx, args) => {
-    const ws = await getActiveWorkspace(ctx);
-    if (!ws) throw new Error("Workspace not found");
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new ConvexError("Unauthorized");
     const item = await ctx.db.get(args.id);
-    if (!item || item.workspaceId !== ws._id)
-      throw new Error("Record not found");
+    if (!item) throw new ConvexError("Record not found");
+    await requireRole(ctx, userId, item.workspaceId, ["admin"]);
     if (item.isPrimary)
       throw new Error("Cannot delete the primary company bank account");
     await ctx.db.delete(args.id);
@@ -1523,11 +1719,18 @@ export const deleteCompanyBank = mutation({
 // 4. STATE CONFIGURATION
 export const getStates = query({
   args: {
+    workspaceId: v.optional(v.id("workspaces")),
     country: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    const ws = await getActiveWorkspace(ctx);
-    if (!ws) return [];
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new ConvexError("Unauthorized");
+    const { workspace: ws } = await resolveAuthorizedWorkspace(
+      ctx,
+      userId,
+      args.workspaceId,
+      ["admin"],
+    );
 
     let states = await ctx.db
       .query("systemStates")
@@ -1549,6 +1752,7 @@ export const getStates = query({
 
 export const saveStateConfig = mutation({
   args: {
+    workspaceId: v.optional(v.id("workspaces")),
     country: v.string(),
     stateCode: v.string(),
     stateName: v.string(),
@@ -1559,10 +1763,14 @@ export const saveStateConfig = mutation({
     isActive: v.boolean(),
   },
   handler: async (ctx, args) => {
-    const ws = await getActiveWorkspace(ctx);
-    if (!ws) throw new Error("Workspace not found");
     const userId = await getAuthUserId(ctx);
-
+    if (!userId) throw new ConvexError("Unauthorized");
+    const { workspace: ws } = await resolveAuthorizedWorkspace(
+      ctx,
+      userId,
+      args.workspaceId,
+      ["admin"],
+    );
     const code = args.stateCode.trim().toUpperCase();
     if (!code) throw new Error("State code is required");
     if (!args.stateName.trim()) throw new Error("State name is required");
@@ -1609,10 +1817,18 @@ export const saveStateConfig = mutation({
 
 // 5. EMPLOYEE NUMBER SERIES
 export const getEmployeeNoSeries = query({
-  args: {},
-  handler: async (ctx) => {
-    const ws = await getActiveWorkspace(ctx);
-    if (!ws) return [];
+  args: {
+    workspaceId: v.optional(v.id("workspaces")),
+  },
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new ConvexError("Unauthorized");
+    const { workspace: ws } = await resolveAuthorizedWorkspace(
+      ctx,
+      userId,
+      args.workspaceId,
+      ["admin"],
+    );
 
     const list = await ctx.db
       .query("systemEmployeeNoSeries")
@@ -1628,6 +1844,7 @@ export const getEmployeeNoSeries = query({
 
 export const saveEmployeeNoSeries = mutation({
   args: {
+    workspaceId: v.optional(v.id("workspaces")),
     seriesName: v.string(),
     prefix: v.string(),
     startingNumber: v.number(),
@@ -1637,10 +1854,14 @@ export const saveEmployeeNoSeries = mutation({
     isDisabled: v.boolean(),
   },
   handler: async (ctx, args) => {
-    const ws = await getActiveWorkspace(ctx);
-    if (!ws) throw new Error("Workspace not found");
     const userId = await getAuthUserId(ctx);
-
+    if (!userId) throw new ConvexError("Unauthorized");
+    const { workspace: ws } = await resolveAuthorizedWorkspace(
+      ctx,
+      userId,
+      args.workspaceId,
+      ["admin"],
+    );
     const name = args.seriesName.trim();
     if (!name) throw new Error("Series name is required");
     if (args.startingNumber < 0)
@@ -1705,11 +1926,11 @@ export const saveEmployeeNoSeries = mutation({
 export const deleteEmployeeNoSeries = mutation({
   args: { id: v.id("systemEmployeeNoSeries") },
   handler: async (ctx, args) => {
-    const ws = await getActiveWorkspace(ctx);
-    if (!ws) throw new Error("Workspace not found");
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new ConvexError("Unauthorized");
     const item = await ctx.db.get(args.id);
-    if (!item || item.workspaceId !== ws._id)
-      throw new Error("Record not found");
+    if (!item) throw new ConvexError("Record not found");
+    await requireRole(ctx, userId, item.workspaceId, ["admin"]);
     if (item.isDefault)
       throw new Error("Cannot delete default employee number series");
     await ctx.db.delete(args.id);
@@ -1720,11 +1941,18 @@ export const deleteEmployeeNoSeries = mutation({
 // 6. TRANSITION GROUPS (CATEGORY GROUPS)
 export const getTransitionGroups = query({
   args: {
+    workspaceId: v.optional(v.id("workspaces")),
     screenKey: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    const ws = await getActiveWorkspace(ctx);
-    if (!ws) return [];
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new ConvexError("Unauthorized");
+    const { workspace: ws } = await resolveAuthorizedWorkspace(
+      ctx,
+      userId,
+      args.workspaceId,
+      ["admin"],
+    );
 
     let groups = await ctx.db
       .query("systemTransitionGroups")
@@ -1746,16 +1974,21 @@ export const getTransitionGroups = query({
 
 export const saveTransitionGroup = mutation({
   args: {
+    workspaceId: v.optional(v.id("workspaces")),
     screenKey: v.string(),
     screenName: v.string(),
     availableCategories: v.array(v.string()),
     selectedCategories: v.array(v.string()),
   },
   handler: async (ctx, args) => {
-    const ws = await getActiveWorkspace(ctx);
-    if (!ws) throw new Error("Workspace not found");
     const userId = await getAuthUserId(ctx);
-
+    if (!userId) throw new ConvexError("Unauthorized");
+    const { workspace: ws } = await resolveAuthorizedWorkspace(
+      ctx,
+      userId,
+      args.workspaceId,
+      ["admin"],
+    );
     const existing = await ctx.db
       .query("systemTransitionGroups")
       .withIndex("by_workspace_screenKey", (q) =>
@@ -2008,10 +2241,18 @@ export const DEFAULT_DIRECTORY_CONFIG = {
 
 // --- Employee Positions Query & Mutation ---
 export const getEmployeePositions = query({
-  args: {},
-  handler: async (ctx) => {
-    const ws = await getActiveWorkspace(ctx);
-    if (!ws) return DEFAULT_EMPLOYEE_POSITIONS;
+  args: {
+    workspaceId: v.optional(v.id("workspaces")),
+  },
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new ConvexError("Unauthorized");
+    const { workspace: ws } = await resolveAuthorizedWorkspace(
+      ctx,
+      userId,
+      args.workspaceId,
+      ["admin"],
+    );
     const positions = await ctx.db
       .query("systemEmployeePositions")
       .withIndex("by_workspace", (q) => q.eq("workspaceId", ws._id))
@@ -2022,6 +2263,7 @@ export const getEmployeePositions = query({
 
 export const saveEmployeePosition = mutation({
   args: {
+    workspaceId: v.optional(v.id("workspaces")),
     id: v.optional(v.id("systemEmployeePositions")),
     code: v.string(),
     title: v.string(),
@@ -2030,10 +2272,14 @@ export const saveEmployeePosition = mutation({
     isActive: v.boolean(),
   },
   handler: async (ctx, args) => {
-    const ws = await getActiveWorkspace(ctx);
-    if (!ws) throw new Error("Workspace not found");
     const userId = await getAuthUserId(ctx);
-
+    if (!userId) throw new ConvexError("Unauthorized");
+    const { workspace: ws } = await resolveAuthorizedWorkspace(
+      ctx,
+      userId,
+      args.workspaceId,
+      ["admin"],
+    );
     const now = Date.now();
     if (args.id) {
       await ctx.db.patch(args.id, {
@@ -2064,10 +2310,18 @@ export const saveEmployeePosition = mutation({
 
 // --- Leaving Reasons Query & Mutation ---
 export const getLeavingReasons = query({
-  args: {},
-  handler: async (ctx) => {
-    const ws = await getActiveWorkspace(ctx);
-    if (!ws) return DEFAULT_LEAVING_REASONS;
+  args: {
+    workspaceId: v.optional(v.id("workspaces")),
+  },
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new ConvexError("Unauthorized");
+    const { workspace: ws } = await resolveAuthorizedWorkspace(
+      ctx,
+      userId,
+      args.workspaceId,
+      ["admin"],
+    );
     const reasons = await ctx.db
       .query("systemLeavingReasons")
       .withIndex("by_workspace", (q) => q.eq("workspaceId", ws._id))
@@ -2078,6 +2332,7 @@ export const getLeavingReasons = query({
 
 export const saveLeavingReason = mutation({
   args: {
+    workspaceId: v.optional(v.id("workspaces")),
     id: v.optional(v.id("systemLeavingReasons")),
     code: v.string(),
     description: v.string(),
@@ -2085,10 +2340,14 @@ export const saveLeavingReason = mutation({
     isActive: v.boolean(),
   },
   handler: async (ctx, args) => {
-    const ws = await getActiveWorkspace(ctx);
-    if (!ws) throw new Error("Workspace not found");
     const userId = await getAuthUserId(ctx);
-
+    if (!userId) throw new ConvexError("Unauthorized");
+    const { workspace: ws } = await resolveAuthorizedWorkspace(
+      ctx,
+      userId,
+      args.workspaceId,
+      ["admin"],
+    );
     const now = Date.now();
     if (args.id) {
       await ctx.db.patch(args.id, {
@@ -2117,10 +2376,18 @@ export const saveLeavingReason = mutation({
 
 // --- Asset Group Settings Query & Mutation ---
 export const getAssetGroupSettings = query({
-  args: {},
-  handler: async (ctx) => {
-    const ws = await getActiveWorkspace(ctx);
-    if (!ws) return DEFAULT_ASSET_GROUP_SETTINGS;
+  args: {
+    workspaceId: v.optional(v.id("workspaces")),
+  },
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new ConvexError("Unauthorized");
+    const { workspace: ws } = await resolveAuthorizedWorkspace(
+      ctx,
+      userId,
+      args.workspaceId,
+      ["admin"],
+    );
     const settings = await ctx.db
       .query("systemAssetGroupSettings")
       .withIndex("by_workspace", (q) => q.eq("workspaceId", ws._id))
@@ -2131,6 +2398,7 @@ export const getAssetGroupSettings = query({
 
 export const saveAssetGroupSetting = mutation({
   args: {
+    workspaceId: v.optional(v.id("workspaces")),
     id: v.optional(v.id("systemAssetGroupSettings")),
     groupCode: v.string(),
     groupName: v.string(),
@@ -2139,10 +2407,14 @@ export const saveAssetGroupSetting = mutation({
     approvalRequired: v.boolean(),
   },
   handler: async (ctx, args) => {
-    const ws = await getActiveWorkspace(ctx);
-    if (!ws) throw new Error("Workspace not found");
     const userId = await getAuthUserId(ctx);
-
+    if (!userId) throw new ConvexError("Unauthorized");
+    const { workspace: ws } = await resolveAuthorizedWorkspace(
+      ctx,
+      userId,
+      args.workspaceId,
+      ["admin"],
+    );
     const now = Date.now();
     if (args.id) {
       await ctx.db.patch(args.id, {
@@ -2173,10 +2445,18 @@ export const saveAssetGroupSetting = mutation({
 
 // --- Employee Directory Config Query & Mutation ---
 export const getEmployeeDirectoryConfig = query({
-  args: {},
-  handler: async (ctx) => {
-    const ws = await getActiveWorkspace(ctx);
-    if (!ws) return DEFAULT_DIRECTORY_CONFIG;
+  args: {
+    workspaceId: v.optional(v.id("workspaces")),
+  },
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new ConvexError("Unauthorized");
+    const { workspace: ws } = await resolveAuthorizedWorkspace(
+      ctx,
+      userId,
+      args.workspaceId,
+      ["admin"],
+    );
     const config = await ctx.db
       .query("systemEmployeeDirectoryConfig")
       .withIndex("by_workspace", (q) => q.eq("workspaceId", ws._id))
@@ -2187,13 +2467,18 @@ export const getEmployeeDirectoryConfig = query({
 
 export const saveEmployeeDirectoryConfig = mutation({
   args: {
+    workspaceId: v.optional(v.id("workspaces")),
     config: v.any(),
   },
   handler: async (ctx, args) => {
-    const ws = await getActiveWorkspace(ctx);
-    if (!ws) throw new Error("Workspace not found");
     const userId = await getAuthUserId(ctx);
-
+    if (!userId) throw new ConvexError("Unauthorized");
+    const { workspace: ws } = await resolveAuthorizedWorkspace(
+      ctx,
+      userId,
+      args.workspaceId,
+      ["admin"],
+    );
     const existing = await ctx.db
       .query("systemEmployeeDirectoryConfig")
       .withIndex("by_workspace", (q) => q.eq("workspaceId", ws._id))

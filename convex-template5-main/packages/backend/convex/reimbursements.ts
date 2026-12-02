@@ -632,13 +632,30 @@ export const listWorkspaceClaims = query({
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
     if (!userId) throw new ConvexError("Not authenticated");
-    await requireMember(ctx, userId, args.workspaceId);
+    const member = await requireMember(ctx, userId, args.workspaceId);
+    const effectiveRole = member.role === "owner" ? "admin" : member.role;
 
     let claims = await ctx.db
       .query("reimbursementClaims")
       .withIndex("by_workspace", (q) => q.eq("workspaceId", args.workspaceId))
       .order("desc")
       .collect();
+
+    if (effectiveRole !== "admin") {
+      const callerEmp = await ctx.db
+        .query("employees")
+        .withIndex("by_workspace_user", (q) =>
+          q.eq("workspaceId", args.workspaceId).eq("userId", userId),
+        )
+        .first();
+      if (!callerEmp) {
+        return [];
+      }
+      if (args.employeeId && args.employeeId !== callerEmp._id) {
+        throw new ConvexError("Forbidden: Cannot view another employee's claims");
+      }
+      claims = claims.filter((c) => c.employeeId === callerEmp._id);
+    }
 
     if (args.status && args.status !== "ALL") {
       claims = claims.filter((c) => c.status === args.status);
@@ -676,7 +693,7 @@ export const getClaimDetails = query({
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
     if (!userId) throw new ConvexError("Not authenticated");
-    await requireMember(ctx, userId, args.workspaceId);
+    const member = await requireMember(ctx, userId, args.workspaceId);
 
     const claim = await ctx.db.get(args.claimId);
     if (!claim || claim.workspaceId !== args.workspaceId) {
@@ -684,6 +701,10 @@ export const getClaimDetails = query({
     }
 
     const employee = await ctx.db.get(claim.employeeId);
+    const effectiveRole = member.role === "owner" ? "admin" : member.role;
+    if (effectiveRole !== "admin" && (!employee || employee.userId !== userId)) {
+      throw new ConvexError("Forbidden: Cannot view another employee's claim details");
+    }
     const auditLogs = await ctx.db
       .query("reimbursementAuditLogs")
       .withIndex("by_claim", (q) => q.eq("claimId", args.claimId))

@@ -44,7 +44,7 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { GreytHRAdminDashboard } from "./_components/greyt-admin-dashboard";
+import { GreytHRAdminDashboard } from "../_components/greyt-admin-dashboard";
 
 // ── Shared Stat Card ─────────────────────────────────────────────────────────
 

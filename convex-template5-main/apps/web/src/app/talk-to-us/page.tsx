@@ -16,6 +16,8 @@ import {
 
 export default function TalkToUsPage() {
   const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [formData, setFormData] = useState({
     name: "",
     email: "",
@@ -25,9 +27,27 @@ export default function TalkToUsPage() {
     notes: "",
   });
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSubmitted(true);
+    setError(null);
+    setSubmitting(true);
+    try {
+      const res = await fetch("/api/leads", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ source: "talk_to_us", ...formData }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(data.error || "Failed to submit demo request. Please try again.");
+        return;
+      }
+      setSubmitted(true);
+    } catch {
+      setError("Network error. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -121,6 +141,7 @@ export default function TalkToUsPage() {
                 </div>
               ) : (
                 <form onSubmit={handleSubmit} className="space-y-4">
+              {error && <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-600 dark:text-red-400">{error}</div>}
                   <h2 className="text-lg font-bold text-slate-900 dark:text-white mb-2">
                     Request a Customized Demonstration
                   </h2>
@@ -138,7 +159,7 @@ export default function TalkToUsPage() {
                           setFormData({ ...formData, name: e.target.value })
                         }
                         placeholder="e.g. Priya Sharma"
-                        className="w-full rounded-xl border border-slate-200 dark:border-white/[0.1] bg-slate-50 dark:bg-slate-50 dark:bg-black/40 border border-slate-200 dark:border-white/[0.06] px-3.5 py-2.5 text-xs text-white placeholder-slate-500 focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500"
+                        className="w-full rounded-xl border border-slate-200 dark:border-white/[0.1] bg-slate-50 dark:bg-slate-50 dark:bg-black/40 border border-slate-200 dark:border-white/[0.06] px-3.5 py-2.5 text-xs text-slate-900 dark:text-white placeholder-slate-500 focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500"
                       />
                     </div>
 
@@ -154,7 +175,7 @@ export default function TalkToUsPage() {
                           setFormData({ ...formData, email: e.target.value })
                         }
                         placeholder="priya@company.com"
-                        className="w-full rounded-xl border border-slate-200 dark:border-white/[0.1] bg-slate-50 dark:bg-slate-50 dark:bg-black/40 border border-slate-200 dark:border-white/[0.06] px-3.5 py-2.5 text-xs text-white placeholder-slate-500 focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500"
+                        className="w-full rounded-xl border border-slate-200 dark:border-white/[0.1] bg-slate-50 dark:bg-slate-50 dark:bg-black/40 border border-slate-200 dark:border-white/[0.06] px-3.5 py-2.5 text-xs text-slate-900 dark:text-white placeholder-slate-500 focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500"
                       />
                     </div>
                   </div>
@@ -172,7 +193,7 @@ export default function TalkToUsPage() {
                           setFormData({ ...formData, company: e.target.value })
                         }
                         placeholder="e.g. TechCorp India Pvt Ltd"
-                        className="w-full rounded-xl border border-slate-200 dark:border-white/[0.1] bg-slate-50 dark:bg-slate-50 dark:bg-black/40 border border-slate-200 dark:border-white/[0.06] px-3.5 py-2.5 text-xs text-white placeholder-slate-500 focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500"
+                        className="w-full rounded-xl border border-slate-200 dark:border-white/[0.1] bg-slate-50 dark:bg-slate-50 dark:bg-black/40 border border-slate-200 dark:border-white/[0.06] px-3.5 py-2.5 text-xs text-slate-900 dark:text-white placeholder-slate-500 focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500"
                       />
                     </div>
 
@@ -185,7 +206,7 @@ export default function TalkToUsPage() {
                         onChange={(e) =>
                           setFormData({ ...formData, headcount: e.target.value })
                         }
-                        className="w-full rounded-xl border border-slate-200 dark:border-white/[0.1] bg-[#0A1020] px-3.5 py-2.5 text-xs text-white focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500"
+                        className="w-full rounded-xl border border-slate-200 dark:border-white/[0.1] bg-slate-50 dark:bg-[#0A1020] px-3.5 py-2.5 text-xs text-slate-900 dark:text-white focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500"
                       >
                         <option value="1-25">1 – 25 Employees</option>
                         <option value="25-100">25 – 100 Employees</option>
@@ -204,7 +225,7 @@ export default function TalkToUsPage() {
                       onChange={(e) =>
                         setFormData({ ...formData, currentTool: e.target.value })
                       }
-                      className="w-full rounded-xl border border-slate-200 dark:border-white/[0.1] bg-[#0A1020] px-3.5 py-2.5 text-xs text-white focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500"
+                      className="w-full rounded-xl border border-slate-200 dark:border-white/[0.1] bg-slate-50 dark:bg-[#0A1020] px-3.5 py-2.5 text-xs text-slate-900 dark:text-white focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500"
                     >
                       <option value="Spreadsheets">Spreadsheets (Excel / Google Sheets)</option>
                       <option value="greythr">greytHR</option>
@@ -225,7 +246,7 @@ export default function TalkToUsPage() {
                         setFormData({ ...formData, notes: e.target.value })
                       }
                       placeholder="e.g. Dual TDS regime handling, multi-branch professional tax slabs, custom shift overtime rules..."
-                      className="w-full rounded-xl border border-slate-200 dark:border-white/[0.1] bg-slate-50 dark:bg-slate-50 dark:bg-black/40 border border-slate-200 dark:border-white/[0.06] px-3.5 py-2.5 text-xs text-white placeholder-slate-500 focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500"
+                      className="w-full rounded-xl border border-slate-200 dark:border-white/[0.1] bg-slate-50 dark:bg-slate-50 dark:bg-black/40 border border-slate-200 dark:border-white/[0.06] px-3.5 py-2.5 text-xs text-slate-900 dark:text-white placeholder-slate-500 focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500"
                     />
                   </div>
 

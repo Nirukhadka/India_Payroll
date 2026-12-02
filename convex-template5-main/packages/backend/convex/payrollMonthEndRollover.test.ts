@@ -240,6 +240,7 @@ describe("IndiaPay — Enterprise Month-End Closing & Rollover 20-Scenario Suite
         reason: "Promotion to Principal PM",
       });
 
+    await t.run(async (ctx) => { await ctx.db.patch(ws, { allowSingleAdminSelfApproval: true }); });
     const res = await t
       .withIdentity(as(adminUser))
       .mutation(api.payrollRevisionsHelper.approveSalaryRevision, {

@@ -15,7 +15,7 @@ export const listLeaveCancelRequests = query({
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
     if (!userId) throw new ConvexError("Not authenticated");
-    await requireMember(ctx, userId, args.workspaceId);
+    await requireRole(ctx, userId, args.workspaceId, ["admin"]);
 
     // Fetch leaves that are either pending, approved, or cancelled
     const leaves = await ctx.db
@@ -96,7 +96,7 @@ export const listHelpDeskTicketsAdmin = query({
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
     if (!userId) throw new ConvexError("Not authenticated");
-    await requireMember(ctx, userId, args.workspaceId);
+    await requireRole(ctx, userId, args.workspaceId, ["admin"]);
 
     const tickets = await ctx.db
       .query("helpdeskTickets")
@@ -168,7 +168,7 @@ export const listOnboardingTasks = query({
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
     if (!userId) throw new ConvexError("Not authenticated");
-    await requireMember(ctx, userId, args.workspaceId);
+    await requireRole(ctx, userId, args.workspaceId, ["admin"]);
 
     let tasksQuery = ctx.db
       .query("onboardingTasks")
@@ -180,7 +180,7 @@ export const listOnboardingTasks = query({
         .withIndex("by_employee", (q) => q.eq("employeeId", args.employeeId!));
     }
 
-    const tasks = await tasksQuery.order("desc").collect();
+    const tasks = (await tasksQuery.order("desc").collect()).filter((t) => t.workspaceId === args.workspaceId);
 
     const employees = await ctx.db
       .query("employees")
@@ -298,7 +298,7 @@ export const listConfirmations = query({
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
     if (!userId) throw new ConvexError("Not authenticated");
-    await requireMember(ctx, userId, args.workspaceId);
+    await requireRole(ctx, userId, args.workspaceId, ["admin"]);
 
     const records = await ctx.db
       .query("employeeConfirmations")
@@ -415,7 +415,7 @@ export const listAllDelegatesAdmin = query({
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
     if (!userId) throw new ConvexError("Not authenticated");
-    await requireMember(ctx, userId, args.workspaceId);
+    await requireRole(ctx, userId, args.workspaceId, ["admin"]);
 
     const delegates = await ctx.db
       .query("workflowDelegates")

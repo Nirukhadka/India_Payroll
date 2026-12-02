@@ -1,3 +1,4 @@
+import { NextResponse } from "next/server";
 import {
   convexAuthNextjsMiddleware,
   createRouteMatcher,
@@ -16,6 +17,25 @@ const isSignInPage = createRouteMatcher([
   "/login",
   "/:locale/login",
   "/(.*)/login",
+]);
+
+const isPublicMarketingRoute = createRouteMatcher([
+  "/",
+  "/:locale",
+  "/platform",
+  "/:locale/platform",
+  "/features",
+  "/:locale/features",
+  "/solutions",
+  "/:locale/solutions",
+  "/pricing",
+  "/:locale/pricing",
+  "/about",
+  "/:locale/about",
+  "/contact",
+  "/:locale/contact",
+  "/talk-to-us",
+  "/:locale/talk-to-us",
 ]);
 
 function applySecurityHeaders<T extends { headers?: Headers }>(res: T): T {
@@ -55,11 +75,15 @@ export default convexAuthNextjsMiddleware(async (request, { convexAuth }) => {
     return applySecurityHeaders(response);
   }
 
+  if (request.nextUrl.pathname === "/api/leads") {
+    return applySecurityHeaders(NextResponse.next());
+  }
+
   const isAuthenticated = await convexAuth.isAuthenticated();
   if (isSignIn && isAuthenticated) {
-    return applySecurityHeaders(nextjsMiddlewareRedirect(request, "/"));
+    return applySecurityHeaders(nextjsMiddlewareRedirect(request, "/employee"));
   }
-  if (!isSignIn && !isAuthenticated) {
+  if (!isSignIn && !isPublicMarketingRoute(request) && !isAuthenticated) {
     const redirectResponse = nextjsMiddlewareRedirect(request, "/login");
     redirectResponse.headers.set(
       "Cache-Control",

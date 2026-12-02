@@ -34,7 +34,7 @@ type InvoiceItem = {
 };
 
 export default function InvoicesSettingsPage() {
-  const invoices = useQuery(api.accountSettings.getInvoices);
+  const invoices = useQuery(api.accountSettings.getInvoices, {});
   const [showHelp, setShowHelp] = useState(true);
   const [expandedId, setExpandedId] = useState<string | null>("seed_inv_1");
   const [downloadingId, setDownloadingId] = useState<string | null>(null);

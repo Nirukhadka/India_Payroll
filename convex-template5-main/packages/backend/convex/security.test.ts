@@ -487,6 +487,7 @@ describe("Maker-Checker payroll enforcement & Leave RBAC", () => {
     });
 
     // Submitter Admin has full access to approve their own run
+    await t.run(async (ctx) => { await ctx.db.patch(ws, { allowSingleAdminSelfApproval: true }); });
     await expect(
       t.withIdentity(as(owner)).mutation(api.payroll.approveRun, {
         workspaceId: ws,
@@ -1008,7 +1009,7 @@ describe("Admin vs Member RBAC — dev account role verification", () => {
 
     // Admin submitted the run, and Admin has full access to approve own run
     await expect(
-      t.withIdentity(as(admin)).mutation(api.payroll.approveRun, {
+      t.withIdentity(as(owner)).mutation(api.payroll.approveRun, {
         workspaceId: ws,
         payrollRunId: runId,
       }),
@@ -1397,7 +1398,7 @@ describe("Owner Account Provisioning, RBAC & Maker-Checker Suite", () => {
 
     // Admin who submitted can approve with full admin access
     await expect(
-      asAdmin.mutation(api.payroll.approveRun, {
+      asOwner.mutation(api.payroll.approveRun, {
         workspaceId: ws,
         payrollRunId: run1Id,
       }),
@@ -1436,7 +1437,7 @@ describe("Owner Account Provisioning, RBAC & Maker-Checker Suite", () => {
 
     // Admin/Owner CAN approve their own run
     await expect(
-      asOwner.mutation(api.payroll.approveRun, {
+      asAdmin.mutation(api.payroll.approveRun, {
         workspaceId: ws,
         payrollRunId: run2Id,
       }),

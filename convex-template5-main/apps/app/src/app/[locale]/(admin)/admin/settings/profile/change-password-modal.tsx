@@ -1,7 +1,7 @@
 "use client";
 
 import { api } from "@v1/backend/convex/_generated/api";
-import { useMutation } from "convex/react";
+import { useAction } from "convex/react";
 import {
   AlertCircle,
   CheckCircle2,
@@ -24,7 +24,7 @@ export function ChangePasswordModal({
   onClose,
   userEmail,
 }: ChangePasswordModalProps) {
-  const changePassword = useMutation(api.users.changeUserPassword);
+  const changePassword = useAction(api.users.changeUserPassword);
 
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");

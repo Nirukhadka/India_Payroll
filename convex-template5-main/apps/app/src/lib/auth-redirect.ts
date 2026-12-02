@@ -59,12 +59,12 @@ export async function determinePostLoginRedirect(convexClient?: ConvexReactClien
         return "/admin";
       }
 
-      return "/";
+      return "/employee";
     }
 
-    return "/";
+    return "/employee";
   } catch (error) {
-    console.warn("[AuthRedirect] Error resolving post-login destination, falling back to /:", error);
-    return "/";
+    console.warn("[AuthRedirect] Error resolving post-login destination, falling back to /employee:", error);
+    return "/employee";
   }
 }

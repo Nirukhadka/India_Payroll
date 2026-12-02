@@ -334,7 +334,7 @@ describe("Two-Organization Multi-Tenant User Acceptance Test (UAT)", () => {
     ).rejects.toThrow("Forbidden");
 
     // Submitter Admin1 can approve their own run with full access:
-    await asAdmin1.mutation(api.payroll.approveRun, {
+    await asOwner1.mutation(api.payroll.approveRun, {
       workspaceId: ws1Id,
       payrollRunId: run1Id,
     });

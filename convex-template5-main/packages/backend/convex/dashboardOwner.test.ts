@@ -494,14 +494,14 @@ describe("Owner Dashboard Executive Intelligence & Security", () => {
     });
 
     // Submitter has full admin access to approve directly
-    await t.withIdentity(as(owner1)).mutation(api.payroll.approveRun, {
+    await t.withIdentity(as(admin)).mutation(api.payroll.approveRun, {
       workspaceId: ws,
       payrollRunId: runId,
     });
 
     const run = await t.run(async (ctx: any) => ctx.db.get(runId));
     expect(run.status).toBe("approved");
-    expect(run.approvedBy).toBe(owner1);
+    expect(run.approvedBy).toBe(admin);
   });
 
   test("8. Security RBAC: Member account is strictly forbidden from accessing ownerExecutiveSummary or audit", async () => {

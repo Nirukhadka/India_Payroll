@@ -1,7 +1,9 @@
+import { requireActiveSession } from "./sessions";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { ConvexError, v } from "convex/values";
 import type { Id } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
+import { paginationOptsValidator } from "convex/server";
 import { internalMutation, mutation, query } from "./_generated/server";
 import { audit } from "./auditLog";
 import { bump } from "./counters";
@@ -47,6 +49,49 @@ export async function requireMember(
   workspaceId: Id<"workspaces">,
 ) {
   return requireRole(ctx, userId, workspaceId, ["admin", "member"]);
+}
+
+/**
+ * Resolves and authorizes a workspace from the authenticated user's actual
+ * membership record rather than blindly trusting `workspaces.first()`.
+ */
+export async function resolveAuthorizedWorkspace(
+  ctx: QueryCtx,
+  userId: Id<"users">,
+  requestedWorkspaceId?: Id<"workspaces">,
+  roles: (Role | "owner")[] = ["admin"],
+) {
+  if (requestedWorkspaceId) {
+    const member = await requireRole(ctx, userId, requestedWorkspaceId, roles);
+    const workspace = await ctx.db.get(requestedWorkspaceId);
+    if (!workspace) throw new ConvexError("Workspace not found");
+    return { workspace, member };
+  }
+
+  const memberships = await ctx.db
+    .query("members")
+    .withIndex("by_user", (q) => q.eq("userId", userId))
+    .collect();
+
+  const authorizedMembers = memberships.filter((m) => {
+    if (m.status === "suspended") return false;
+    const effectiveRole = m.role === "owner" ? "admin" : m.role;
+    return roles.includes(effectiveRole as Role) || roles.includes(m.role as any);
+  });
+
+  if (authorizedMembers.length === 0) {
+    throw new ConvexError("Forbidden");
+  }
+  if (authorizedMembers.length > 1) {
+    throw new ConvexError(
+      "Ambiguous workspace: explicit workspaceId is required",
+    );
+  }
+
+  const authorizedMember = authorizedMembers[0]!;
+  const workspace = await ctx.db.get(authorizedMember.workspaceId);
+  if (!workspace) throw new ConvexError("Workspace not found");
+  return { workspace, member: authorizedMember };
 }
 
 async function createWorkspaceImpl(
@@ -211,7 +256,7 @@ export const members = query({
     const mems = await ctx.db
       .query("members")
       .withIndex("by_workspace", (q) => q.eq("workspaceId", workspaceId))
-      .collect();
+      .take(200);
     const out = [];
     for (const m of mems) {
       const u = await ctx.db.get(m.userId);
@@ -223,6 +268,50 @@ export const members = query({
       });
     }
     return out;
+  },
+});
+
+/**
+ * Enterprise cursor-based paginated query for workspace members.
+ * Supports workspaces with thousands of members without truncation or omission.
+ */
+export const membersPaged = query({
+  args: {
+    workspaceId: v.id("workspaces"),
+    paginationOpts: paginationOptsValidator,
+  },
+  handler: async (ctx, { workspaceId, paginationOpts }) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) {
+      return { page: [], isDone: true, continueCursor: "" };
+    }
+    await requireMember(ctx, userId, workspaceId);
+
+    const paginated = await ctx.db
+      .query("members")
+      .withIndex("by_workspace", (q) => q.eq("workspaceId", workspaceId))
+      .order("desc")
+      .paginate(paginationOpts);
+
+    const pageWithUsers = await Promise.all(
+      paginated.page.map(async (m) => {
+        const u = await ctx.db.get(m.userId);
+        return {
+          _id: m._id,
+          userId: m.userId,
+          role: m.role,
+          status: m.status ?? "active",
+          email: u?.email,
+          name: u?.name ?? u?.username,
+          createdAt: m.createdAt,
+        };
+      }),
+    );
+
+    return {
+      ...paginated,
+      page: pageWithUsers,
+    };
   },
 });
 
@@ -301,7 +390,28 @@ export const pendingInvites = query({
       .query("invites")
       .withIndex("by_workspace", (q) => q.eq("workspaceId", workspaceId))
       .filter((q) => q.eq(q.field("accepted"), false))
-      .collect();
+      .take(100);
+  },
+});
+
+/** Paginated pending invites for high-volume enterprise organizations. */
+export const pendingInvitesPaged = query({
+  args: {
+    workspaceId: v.id("workspaces"),
+    paginationOpts: paginationOptsValidator,
+  },
+  handler: async (ctx, { workspaceId, paginationOpts }) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) {
+      return { page: [], isDone: true, continueCursor: "" };
+    }
+    await requireRole(ctx, userId, workspaceId, ["admin"]);
+    return ctx.db
+      .query("invites")
+      .withIndex("by_workspace", (q) => q.eq("workspaceId", workspaceId))
+      .filter((q) => q.eq(q.field("accepted"), false))
+      .order("desc")
+      .paginate(paginationOpts);
   },
 });
 
@@ -319,7 +429,7 @@ export const myInvites = query({
         q.eq("email", (u.email as string).toLowerCase()),
       )
       .filter((q) => q.eq(q.field("accepted"), false))
-      .collect();
+      .take(50);
     const out = [];
     for (const inv of invs) {
       const ws = await ctx.db.get(inv.workspaceId);
@@ -388,6 +498,7 @@ export const removeMember = mutation({
   handler: async (ctx, { workspaceId, memberId }) => {
     const userId = await getAuthUserId(ctx);
     if (!userId) throw new ConvexError("Not authenticated");
+    await requireActiveSession(ctx);
     await requireRole(ctx, userId, workspaceId, ["admin"]);
     const m = await ctx.db.get(memberId);
     if (!m || m.workspaceId !== workspaceId) throw new ConvexError("Not found");
@@ -426,6 +537,7 @@ export const changeRole = mutation({
   handler: async (ctx, { workspaceId, memberId, role }) => {
     const userId = await getAuthUserId(ctx);
     if (!userId) throw new ConvexError("Not authenticated");
+    await requireActiveSession(ctx);
     await requireRole(ctx, userId, workspaceId, ["admin"]);
     if (!["admin", "member"].includes(role))
       throw new ConvexError("Invalid role");
@@ -466,15 +578,16 @@ export const migrateOwnerRolesToAdmin = mutation({
     const userId = await getAuthUserId(ctx);
     if (!userId) throw new ConvexError("Not authenticated");
 
-    if (args.workspaceId) {
-      await requireRole(ctx, userId, args.workspaceId, ["admin"]);
-    }
-    const allMembers = args.workspaceId
-      ? await ctx.db
-          .query("members")
-          .withIndex("by_workspace", (q) => q.eq("workspaceId", args.workspaceId!))
-          .collect()
-      : await ctx.db.query("members").collect();
+    const { workspace } = await resolveAuthorizedWorkspace(
+      ctx,
+      userId,
+      args.workspaceId,
+      ["admin"],
+    );
+    const allMembers = await ctx.db
+      .query("members")
+      .withIndex("by_workspace", (q) => q.eq("workspaceId", workspace._id))
+      .collect();
 
     const ownerMembers = allMembers.filter((m) => m.role === "owner");
     for (const m of ownerMembers) {
@@ -487,12 +600,10 @@ export const migrateOwnerRolesToAdmin = mutation({
       });
     }
 
-    const allInvites = args.workspaceId
-      ? await ctx.db
-          .query("invites")
-          .withIndex("by_workspace", (q) => q.eq("workspaceId", args.workspaceId!))
-          .collect()
-      : await ctx.db.query("invites").collect();
+    const allInvites = await ctx.db
+      .query("invites")
+      .withIndex("by_workspace", (q) => q.eq("workspaceId", workspace._id))
+      .collect();
     const ownerInvites = allInvites.filter((i) => i.role === "owner");
     for (const i of ownerInvites) {
       await ctx.db.patch(i._id, { role: "admin" });
@@ -502,5 +613,34 @@ export const migrateOwnerRolesToAdmin = mutation({
       migratedMembersCount: ownerMembers.length,
       migratedInvitesCount: ownerInvites.length,
     };
+  },
+});
+
+
+/**
+ * Configures whether a single-admin workspace is permitted to self-approve
+ * maker-checker workflows (payroll runs & salary revisions).
+ * Multi-admin workspaces NEVER bypass maker-checker regardless of this setting.
+ */
+export const setSingleAdminSelfApprovalPolicy = mutation({
+  args: {
+    workspaceId: v.id("workspaces"),
+    enabled: v.boolean(),
+  },
+  handler: async (ctx, { workspaceId, enabled }) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new ConvexError("Not authenticated");
+    await requireActiveSession(ctx);
+    await requireRole(ctx, userId, workspaceId, ["admin"]);
+
+    await ctx.db.patch(workspaceId, {
+      allowSingleAdminSelfApproval: enabled,
+    });
+
+    await audit(ctx, workspaceId, userId, "workspace.single_admin_self_approval_policy", {
+      enabled,
+    });
+
+    return { success: true, enabled };
   },
 });

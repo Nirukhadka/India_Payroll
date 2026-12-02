@@ -57,6 +57,8 @@ export default function PoliciesListPage() {
 
   const policyDocs = (files ?? []).filter(
     (f) =>
+      f.isWorkspacePolicy ||
+      f.visibility === "workspace_policy" ||
       f.name.toLowerCase().includes("policy") ||
       f.name.toLowerCase().includes("handbook") ||
       f.name.toLowerCase().includes("posh") ||

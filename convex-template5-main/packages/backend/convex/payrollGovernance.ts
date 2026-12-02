@@ -35,8 +35,20 @@ export const listPayrollInputs = query({
       .collect();
     const empMap = new Map(employees.map((e) => [e._id, e]));
 
-    const users = await ctx.db.query("users").collect();
-    const userMap = new Map(users.map((u) => [u._id, u.name ?? u.email]));
+    const userIds = new Set<string>();
+    for (const inp of inputs) {
+      if (inp.enteredById) userIds.add(inp.enteredById);
+      if (inp.approvedById) userIds.add(inp.approvedById);
+    }
+    const userMap = new Map<string, string>();
+    await Promise.all(
+      Array.from(userIds).map(async (uid) => {
+        const u = await ctx.db.get(uid as any);
+        if (u) {
+          userMap.set(u._id, (u as any).name ?? (u as any).email ?? "Admin");
+        }
+      }),
+    );
 
     let result = inputs.map((inp) => {
       const emp = empMap.get(inp.employeeId);
@@ -495,8 +507,13 @@ export const getPayrollGovernanceState = query({
       )
       .first();
 
-    const users = await ctx.db.query("users").collect();
-    const userMap = new Map(users.map((u) => [u._id, u.name ?? u.email]));
+    let lastUpdatedByName = "System";
+    if (control?.lockedById) {
+      const u = await ctx.db.get(control.lockedById);
+      if (u) {
+        lastUpdatedByName = (u as any).name ?? (u as any).email ?? "Admin";
+      }
+    }
 
     return {
       periodMonth: args.periodMonth,
@@ -505,9 +522,7 @@ export const getPayrollGovernanceState = query({
       payrollLocked: control?.payrollLocked ?? false,
       employeeViewReleased: control?.employeeViewReleased ?? false,
       itStatementReleased: control?.itStatementReleased ?? false,
-      lastUpdatedBy: control?.lockedById
-        ? userMap.get(control.lockedById) ?? "Admin"
-        : "System",
+      lastUpdatedBy: lastUpdatedByName,
       lastUpdatedAt: control?.updatedAt ?? Date.now(),
       runId: run?._id ?? null,
     };

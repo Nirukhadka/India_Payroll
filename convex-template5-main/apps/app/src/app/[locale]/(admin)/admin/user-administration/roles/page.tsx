@@ -38,7 +38,7 @@ const DEFAULT_PERMS: PermissionMatrix = {
 };
 
 export default function UserRolesPage() {
-  const roles = useQuery(api.userAdministration.getRoles);
+  const roles = useQuery(api.userAdministration.getRoles, {});
   const addRole = useMutation(api.userAdministration.addRole);
   const editRole = useMutation(api.userAdministration.editRole);
   const deleteRole = useMutation(api.userAdministration.deleteRole);

@@ -3,6 +3,7 @@ import { internal } from "./_generated/api";
 import { httpAction } from "./_generated/server";
 import { auth } from "./auth";
 import { polar } from "./subscriptions";
+import { constantTimeEqual, isWebhookTimestampValid } from "./webhookSecurity";
 
 const http = httpRouter();
 
@@ -18,8 +19,13 @@ http.route({
   method: "POST",
   handler: httpAction(async (ctx, req) => {
     const secret = req.headers.get("x-webhook-secret");
-    if (!secret || secret !== process.env.BACKEND_WEBHOOK_SECRET) {
+    const expectedSecret = process.env.BACKEND_WEBHOOK_SECRET;
+    if (!expectedSecret || !secret || !constantTimeEqual(secret, expectedSecret)) {
       return new Response("unauthorized", { status: 401 });
+    }
+    const tsHeader = req.headers.get("x-webhook-timestamp");
+    if (!isWebhookTimestampValid(tsHeader)) {
+      return new Response("unauthorized: invalid or missing webhook timestamp", { status: 401 });
     }
     const payload = (await req.json().catch(() => ({}))) as Record<
       string,

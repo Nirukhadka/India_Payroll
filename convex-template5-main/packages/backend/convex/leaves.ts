@@ -777,7 +777,26 @@ export const getAttachmentUrl = query({
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
     if (!userId) throw new ConvexError("Not authenticated");
-    await requireMember(ctx, userId, args.workspaceId);
+    const member = await requireMember(ctx, userId, args.workspaceId);
+
+    const leaveRecord = await ctx.db
+      .query("leaveRequests")
+      .withIndex("by_workspace", (q) => q.eq("workspaceId", args.workspaceId))
+      .filter((q) => q.eq(q.field("storageId"), args.storageId))
+      .first();
+
+    if (!leaveRecord) {
+      throw new ConvexError("Forbidden: Attachment does not belong to this workspace");
+    }
+
+    const effectiveRole = member.role === "owner" ? "admin" : member.role;
+    if (effectiveRole !== "admin") {
+      const emp = await ctx.db.get(leaveRecord.employeeId);
+      if (!emp || emp.userId !== userId) {
+        throw new ConvexError("Forbidden: Cannot access another employee's attachment");
+      }
+    }
+
     return await ctx.storage.getUrl(args.storageId);
   },
 });

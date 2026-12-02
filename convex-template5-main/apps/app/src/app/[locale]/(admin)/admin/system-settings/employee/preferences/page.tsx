@@ -19,7 +19,7 @@ import { useEffect, useState } from "react";
 
 export default function EmployeePreferencesPage() {
   const [showHelp, setShowHelp] = useState(true);
-  const data = useQuery(api.systemSettings.getEmployeePreferences);
+  const data = useQuery(api.systemSettings.getEmployeePreferences, {});
   const updateSettings = useMutation(
     api.systemSettings.updateEmployeePreferences,
   );

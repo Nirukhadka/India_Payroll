@@ -133,7 +133,7 @@ export function Footer() {
               </li>
               <li>
                 <a
-                  href={`${process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"}/login`}
+                  href="/en/login"
                   className="hover:text-cyan-400 transition-colors flex items-center gap-1"
                 >
                   <span>Sign In to App</span>

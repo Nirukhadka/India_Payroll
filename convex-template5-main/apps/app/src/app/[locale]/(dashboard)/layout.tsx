@@ -17,7 +17,7 @@ export default async function Layout({
   try {
     token = await convexAuthNextjsToken();
     if (!token) {
-      return redirect("/login");
+      return redirect("/");
     }
     user = await fetchQuery(api.users.getUser, {}, { token });
   } catch (error: unknown) {
@@ -35,9 +35,6 @@ export default async function Layout({
 
   if (!user) {
     return redirect("/login");
-  }
-  if (!user.username) {
-    return redirect("/onboarding");
   }
 
   // Server-side check for valid workspace membership
@@ -74,6 +71,14 @@ export default async function Layout({
       console.log("[DashboardLayout] Active workspace is invalid or suspended.");
       return redirect("/login?expired=1");
     }
+
+    const explicitView = cookieStore.get("indiapay_view")?.value;
+    if (
+      (activeWorkspace.role === "admin" || activeWorkspace.role === "owner") &&
+      explicitView !== "ess"
+    ) {
+      return redirect("/admin");
+    }
   } catch (error: unknown) {
     if (
       error &&
@@ -85,6 +90,7 @@ export default async function Layout({
       throw error;
     }
     console.error("[DashboardLayout] Workspace check error:", error);
+    return redirect("/login?error=workspace_check_failed");
   }
 
   return (

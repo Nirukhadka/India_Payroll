@@ -22,7 +22,7 @@ import {
 } from "lucide-react";
 
 export function Header() {
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+  const appUrl = "";
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
@@ -239,7 +239,7 @@ export function Header() {
             <ThemeToggle />
 
             <a
-              href="http://localhost:3000/login"
+              href="/en/login"
               className="text-sm font-medium text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white px-4 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-white/[0.05] transition-colors flex items-center gap-1.5"
             >
               <span>Sign In</span>
@@ -262,7 +262,7 @@ export function Header() {
           <div className="flex lg:hidden items-center gap-2">
             <ThemeToggle />
             <a
-              href="http://localhost:3000/login"
+              href="/en/login"
               className="text-xs font-medium text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-white/[0.05] px-3 py-1.5 rounded-lg border border-slate-200 dark:border-white/10"
             >
               Sign In

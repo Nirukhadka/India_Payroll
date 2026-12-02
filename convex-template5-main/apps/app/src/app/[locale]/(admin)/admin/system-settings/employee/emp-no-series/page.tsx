@@ -34,7 +34,7 @@ export default function EmployeeNoSeriesPage() {
   const [errorMessage, setErrorMessage] = useState("");
 
   let seriesData: any = undefined;
-  try { seriesData = useQuery(api.systemSettings.getEmployeeNoSeries); } catch (e) { seriesData = undefined; }
+  try { seriesData = useQuery(api.systemSettings.getEmployeeNoSeries, {}); } catch (e) { seriesData = undefined; }
   const seriesList: any[] = seriesData || [];
   let saveSeries: any = null;
   try { saveSeries = useMutation(api.systemSettings.saveEmployeeNoSeries); } catch (e) { saveSeries = null; }

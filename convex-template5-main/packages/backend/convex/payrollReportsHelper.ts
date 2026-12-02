@@ -43,22 +43,39 @@ export async function calculateSalaryRegister(ctx: any, pCtx: PayrollReportConte
   if (department && department !== "All") {
     employees = employees.filter((e: any) => e.department === department);
   }
+
+  if (department && department !== "All") {
+    employees = employees.filter((e: any) => e.department === department);
+  }
   if (employeeId) {
     employees = employees.filter((e: any) => e._id === employeeId);
   }
 
   const itemsMap = new Map(items.map((it: any) => [it.employeeId, it]));
 
+  // Load salaries if no payroll run exists
+  const salaries = items.length === 0
+    ? await ctx.db
+        .query("salaries")
+        .withIndex("by_workspace", (q: any) => q.eq("workspaceId", workspaceId))
+        .collect()
+    : [];
+  const salaryMap = new Map<string, any>(salaries.map((s: any) => [s.employeeId, s]));
+
   return employees.map((emp: any) => {
     const item = itemsMap.get(emp._id);
-    const basic = item ? item.basicSalary : 3500000; // in paisa
-    const gross = item ? item.grossSalary : Math.round(basic * 1.6);
-    const hra = Math.round(basic * 0.4);
-    const conveyance = 160000;
+    const sal = salaryMap.get(emp._id);
+
+    // FUNC-001 & FUNC-002: Real amounts in Rupees (INR).
+    // payrollItems and salaries store amounts in whole Rupees.
+    const basic = item ? item.basicSalary : (sal?.basicSalary ?? 0);
+    const gross = item ? item.grossSalary : (sal?.grossSalary ?? basic);
+    const hra = sal?.allowances?.find((a: any) => a.name.toLowerCase().includes("hra"))?.amount ?? Math.round(basic * 0.4);
+    const conveyance = sal?.allowances?.find((a: any) => a.name.toLowerCase().includes("conveyance"))?.amount ?? 0;
     const specialAllowance = Math.max(0, gross - basic - hra - conveyance);
-    const epf = item?.statutoryDeductions?.find((d: any) => d.name.toLowerCase().includes("pf"))?.amount ?? Math.round(Math.min(basic, 1500000) * 0.12);
-    const esi = item?.statutoryDeductions?.find((d: any) => d.name.toLowerCase().includes("esi"))?.amount ?? (gross <= 2100000 ? Math.round(gross * 0.0075) : 0);
-    const pt = item?.statutoryDeductions?.find((d: any) => d.name.toLowerCase().includes("pt"))?.amount ?? 20000;
+    const epf = item?.statutoryDeductions?.find((d: any) => d.name.toLowerCase().includes("pf"))?.amount ?? Math.round(Math.min(basic, 15000) * 0.12);
+    const esi = item?.statutoryDeductions?.find((d: any) => d.name.toLowerCase().includes("esi"))?.amount ?? (gross <= 21000 ? Math.round(gross * 0.0075) : 0);
+    const pt = item?.statutoryDeductions?.find((d: any) => d.name.toLowerCase().includes("pt"))?.amount ?? 200;
     const loanDeduction = item?.totalLoanDeductions ?? 0;
     const reimbursements = item?.totalReimbursements ?? 0;
     const totalDeductions = item ? item.totalDeductions : (epf + esi + pt + loanDeduction);
@@ -70,18 +87,25 @@ export async function calculateSalaryRegister(ctx: any, pCtx: PayrollReportConte
       department: emp.department ?? "General",
       designation: emp.designation ?? "Associate",
       periodMonth,
-      basicSalary: basic / 100,
-      hra: hra / 100,
-      conveyance: conveyance / 100,
-      specialAllowance: specialAllowance / 100,
-      grossSalary: gross / 100,
-      epfDeduction: epf / 100,
-      esiDeduction: esi / 100,
-      ptDeduction: pt / 100,
-      loanDeduction: loanDeduction / 100,
-      totalDeductions: totalDeductions / 100,
-      reimbursements: reimbursements / 100,
-      netSalary: netSalary / 100,
+      bankName: pCtx.isAdmin ? (emp.bankName || null) : "Restricted",
+      bankAccount: pCtx.isAdmin
+        ? (emp.bankAccountNumber ? `••••${emp.bankAccountNumber.slice(-4)}` : null)
+        : "Restricted",
+      ifsc: pCtx.isAdmin ? (emp.ifscCode || null) : "Restricted",
+      pan: pCtx.isAdmin ? (emp.pan || null) : (emp.pan ? `•••••${emp.pan.slice(-4)}` : null),
+      uan: emp.uan || null,
+      basicSalary: Math.round(basic),
+      hra: Math.round(hra),
+      conveyance: Math.round(conveyance),
+      specialAllowance: Math.round(specialAllowance),
+      grossSalary: Math.round(gross),
+      epfDeduction: Math.round(epf),
+      esiDeduction: Math.round(esi),
+      ptDeduction: Math.round(pt),
+      loanDeduction: Math.round(loanDeduction),
+      totalDeductions: Math.round(totalDeductions),
+      reimbursements: Math.round(reimbursements),
+      netSalary: Math.round(netSalary),
       status: emp.status?.toUpperCase() ?? "ACTIVE",
     };
   });
@@ -105,28 +129,52 @@ export async function calculatePaymentRegister(ctx: any, pCtx: PayrollReportCont
       .collect();
   }
 
-  const employees = await ctx.db
+  let employees = await ctx.db
     .query("employees")
     .withIndex("by_workspace", (q: any) => q.eq("workspaceId", workspaceId))
     .collect();
 
+  if (department && department !== "All") {
+    employees = employees.filter((e: any) => e.department === department);
+  }
+
   const empMap = new Map<string, any>(employees.map((e: any) => [e._id, e]));
 
+  // Load salaries if no payroll run items
+  const salaries = items.length === 0
+    ? await ctx.db
+        .query("salaries")
+        .withIndex("by_workspace", (q: any) => q.eq("workspaceId", workspaceId))
+        .collect()
+    : [];
+  const salaryMap = new Map<string, any>(salaries.map((s: any) => [s.employeeId, s]));
+
   if (items.length === 0) {
-    // Generate authorized baseline for active employees
-    return employees.map((emp: any) => ({
-      paymentReference: `PAY-${periodMonth.replace("-", "")}-${emp._id.slice(-4).toUpperCase()}`,
-      employeeCode: emp.employeeIdNumber ?? emp._id.slice(-6).toUpperCase(),
-      employeeName: `${emp.firstName} ${emp.lastName}`,
-      paymentMethod: emp.bankAccountNumber ? "BANK_TRANSFER" : "CHEQUE",
-      bankName: pCtx.isAdmin ? (emp.bankName ?? "HDFC Bank") : "Restricted",
-      bankAccount: pCtx.isAdmin ? (emp.bankAccountNumber ? `••••${emp.bankAccountNumber.slice(-4)}` : "••••4892") : "Restricted",
-      ifsc: pCtx.isAdmin ? (emp.ifscCode ?? "HDFC0001234") : "Restricted",
-      accountNumberMasked: emp.bankAccountNumber ? `••••${emp.bankAccountNumber.slice(-4)}` : "••••5412",
-      netPayable: 45200.00,
-      paymentStatus: "PENDING_RUN_FINALIZATION",
-      disbursementDate: `${periodMonth}-28`,
-    }));
+    // Generate authorized baseline for active employees from actual salaries/employees
+    return employees.map((emp: any) => {
+      const sal = salaryMap.get(emp._id);
+      const basic = sal?.basicSalary ?? 0;
+      const gross = sal?.grossSalary ?? basic;
+      const epf = Math.round(Math.min(basic, 15000) * 0.12);
+      const pt = 200;
+      const net = Math.max(0, gross - epf - pt);
+
+      return {
+        paymentReference: `PAY-${periodMonth.replace("-", "")}-${emp._id.slice(-4).toUpperCase()}`,
+        employeeCode: emp.employeeIdNumber ?? emp._id.slice(-6).toUpperCase(),
+        employeeName: `${emp.firstName} ${emp.lastName}`,
+        paymentMethod: emp.bankAccountNumber ? "BANK_TRANSFER" : "CHEQUE",
+        bankName: pCtx.isAdmin ? (emp.bankName || null) : "Restricted",
+        bankAccount: pCtx.isAdmin
+          ? (emp.bankAccountNumber ? `••••${emp.bankAccountNumber.slice(-4)}` : null)
+          : "Restricted",
+        ifsc: pCtx.isAdmin ? (emp.ifscCode || null) : "Restricted",
+        accountNumberMasked: emp.bankAccountNumber ? `••••${emp.bankAccountNumber.slice(-4)}` : null,
+        netPayable: Math.round(net),
+        paymentStatus: "PENDING_RUN_FINALIZATION",
+        disbursementDate: `${periodMonth}-28`,
+      };
+    });
   }
 
   return items.map((it: any) => {
@@ -136,11 +184,13 @@ export async function calculatePaymentRegister(ctx: any, pCtx: PayrollReportCont
       employeeCode: emp?.employeeIdNumber ?? it.employeeId.slice(-6).toUpperCase(),
       employeeName: emp ? `${emp.firstName} ${emp.lastName}` : "Employee",
       paymentMethod: emp?.bankAccountNumber ? "BANK_TRANSFER" : "CHEQUE",
-      bankName: pCtx.isAdmin ? (emp?.bankName ?? "HDFC Bank") : "Restricted",
-      bankAccount: pCtx.isAdmin ? (emp?.bankAccountNumber ? `••••${emp.bankAccountNumber.slice(-4)}` : "••••4892") : "Restricted",
-      ifsc: pCtx.isAdmin ? (emp?.ifscCode ?? "HDFC0001234") : "Restricted",
-      accountNumberMasked: emp?.bankAccountNumber ? `••••${emp.bankAccountNumber.slice(-4)}` : "••••5412",
-      netPayable: it.netSalary / 100,
+      bankName: pCtx.isAdmin ? (emp?.bankName || null) : "Restricted",
+      bankAccount: pCtx.isAdmin
+        ? (emp?.bankAccountNumber ? `••••${emp.bankAccountNumber.slice(-4)}` : null)
+        : "Restricted",
+      ifsc: pCtx.isAdmin ? (emp?.ifscCode || null) : "Restricted",
+      accountNumberMasked: emp?.bankAccountNumber ? `••••${emp.bankAccountNumber.slice(-4)}` : null,
+      netPayable: Math.round(it.netSalary),
       paymentStatus: run?.status === "processed" ? "PAID" : "AUTHORIZED",
       disbursementDate: run?.endDate ?? `${periodMonth}-28`,
     };
@@ -157,16 +207,33 @@ export async function calculateBankTransferStatement(ctx: any, pCtx: PayrollRepo
     .filter((q: any) => q.eq(q.field("status"), "active"))
     .collect();
 
-  return employees.map((emp: any, idx: number) => ({
-    slNo: idx + 1,
-    beneficiaryName: `${emp.firstName} ${emp.lastName}`,
-    accountNumber: pCtx.isAdmin && emp.bankAccountNumber ? emp.bankAccountNumber : `••••${emp.bankAccountNumber ? emp.bankAccountNumber.slice(-4) : "4892"}`,
-    ifscCode: emp.ifscCode ?? "HDFC0001234",
-    bankName: emp.bankName ?? "HDFC Bank",
-    netTransferAmount: 45200.00,
-    narrative: `Salary for ${periodMonth}`,
-    status: "READY_FOR_NEFT_BATCH",
-  }));
+  const salaries = await ctx.db
+    .query("salaries")
+    .withIndex("by_workspace", (q: any) => q.eq("workspaceId", workspaceId))
+    .collect();
+  const salaryMap = new Map<string, any>(salaries.map((s: any) => [s.employeeId, s]));
+
+  return employees.map((emp: any, idx: number) => {
+    const sal = salaryMap.get(emp._id);
+    const basic = sal?.basicSalary ?? 0;
+    const gross = sal?.grossSalary ?? basic;
+    const epf = Math.round(Math.min(basic, 15000) * 0.12);
+    const pt = 200;
+    const net = Math.max(0, gross - epf - pt);
+
+    return {
+      slNo: idx + 1,
+      beneficiaryName: `${emp.firstName} ${emp.lastName}`,
+      accountNumber: pCtx.isAdmin
+        ? (emp.bankAccountNumber || null)
+        : (emp.bankAccountNumber ? `••••${emp.bankAccountNumber.slice(-4)}` : null),
+      ifscCode: emp.ifscCode || null,
+      bankName: emp.bankName || null,
+      netTransferAmount: Math.round(net),
+      narrative: `Salary for ${periodMonth}`,
+      status: "READY_FOR_NEFT_BATCH",
+    };
+  });
 }
 
 // 4. PAYROLL SUMMARY
@@ -336,10 +403,10 @@ export async function calculateLoanDeductions(ctx: any, pCtx: PayrollReportConte
       employeeCode: emp?.employeeIdNumber ?? loan.employeeId.slice(-6).toUpperCase(),
       employeeName: emp ? `${emp.firstName} ${emp.lastName}` : "Employee",
       loanType: loan.loanType,
-      principalAmount: loan.principalAmount / 100,
+      principalAmount: loan.principalAmount,
       interestRatePercent: loan.interestRatePercent,
-      monthlyEmiAmount: loan.monthlyEmiAmount / 100,
-      outstandingPrincipal: loan.outstandingPrincipal / 100,
+      monthlyEmiAmount: loan.monthlyEmiAmount,
+      outstandingPrincipal: loan.outstandingPrincipal,
       deductionPeriod: periodMonth,
       status: loan.status,
     };
@@ -370,8 +437,8 @@ export async function calculateReimbursementSummary(ctx: any, pCtx: PayrollRepor
       categoryCode: c.categoryCode,
       expenseDate: c.expenseDate,
       taxTreatment: c.taxTreatment,
-      claimedAmount: c.claimedAmount / 100,
-      approvedAmount: (c.approvedAmount ?? c.claimedAmount) / 100,
+      claimedAmount: c.claimAmount ?? c.claimedAmount ?? 0,
+      approvedAmount: c.approvedAmount ?? c.claimAmount ?? c.claimedAmount ?? 0,
       status: c.status,
       settledInRun: c.settledInPayrollRunId ? String(c.settledInPayrollRunId) : "None",
     };

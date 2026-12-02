@@ -70,3 +70,25 @@ export const revokeOtherSessions = mutation({
     return n;
   },
 });
+
+
+/**
+ * Verifies that the current session still exists in authSessions (not revoked).
+ * Sensitive mutations can call this to reject revoked sessions immediately
+ * without waiting for JWT expiry.
+ */
+export async function requireActiveSession(ctx: { db: any; auth: any }) {
+  const sessionId = await getAuthSessionId(ctx as any);
+  if (sessionId) {
+    const normalizedId = ctx.db.normalizeId("authSessions", sessionId);
+    if (!normalizedId) {
+      return null;
+    }
+    const session = await ctx.db.get(normalizedId);
+    if (!session) {
+      throw new ConvexError("Session has been revoked");
+    }
+    return session;
+  }
+  return null;
+}

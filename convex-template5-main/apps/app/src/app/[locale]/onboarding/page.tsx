@@ -6,6 +6,7 @@ import { api } from "@v1/backend/convex/_generated/api";
 import * as validators from "@v1/backend/convex/utils/validators";
 import { Button } from "@v1/ui/button";
 import { Input } from "@v1/ui/input";
+import { useAuthActions } from "@convex-dev/auth/react";
 import { useMutation, useQuery } from "convex/react";
 import { Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -23,7 +24,9 @@ function SubmitButton() {
 
 export default function OnboardingUsername() {
   const user = useQuery(api.users.getUser);
+  const workspaces = useQuery(api.orgs.myWorkspaces);
   const updateUsername = useMutation(api.users.updateUsername);
+  const { signOut } = useAuthActions();
   const router = useRouter();
 
   const form = useForm({
@@ -42,15 +45,37 @@ export default function OnboardingUsername() {
     if (!user) {
       return;
     }
-    if (user?.username) {
-      router.push("/");
+    if (user?.username && workspaces && workspaces.length > 0) {
+      router.replace("/employee");
     }
-  }, [user]);
+  }, [user, workspaces, router]);
 
-  if (user === undefined) {
+  if (user === undefined || (user && workspaces === undefined)) {
     return (
       <div className="flex h-screen items-center justify-center">
         Loading user...
+      </div>
+    );
+  }
+
+  if (user && user.username && workspaces && workspaces.length === 0) {
+    return (
+      <div className="mx-auto flex h-screen w-full max-w-96 flex-col items-center justify-center gap-4 text-center">
+        <h3 className="text-xl font-medium text-primary">No Workspace Assigned</h3>
+        <p className="text-sm text-primary/60">
+          Your account ({user.email}) is not yet a member of an active workspace. Please contact your workspace administrator.
+        </p>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={async () => {
+            await signOut();
+            router.replace("/en/login");
+          }}
+        >
+          Sign Out
+        </Button>
       </div>
     );
   }

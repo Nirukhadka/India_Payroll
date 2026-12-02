@@ -68,7 +68,7 @@ const PLANS = [
 ];
 
 export default function PlanSettingsPage() {
-  const subscription = useQuery(api.accountSettings.getSubscriptionInfo);
+  const subscription = useQuery(api.accountSettings.getSubscriptionInfo, {});
   const requestChange = useMutation(api.accountSettings.requestPlanChange);
 
   const [showHelp, setShowHelp] = useState(true);

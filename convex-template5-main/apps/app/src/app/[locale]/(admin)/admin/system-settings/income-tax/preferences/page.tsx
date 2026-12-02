@@ -18,7 +18,7 @@ import { useEffect, useState } from "react";
 
 export default function IncomeTaxPreferencesPage() {
   const [showHelp, setShowHelp] = useState(true);
-  const data = useQuery(api.systemSettings.getIncomeTaxPreferences);
+  const data = useQuery(api.systemSettings.getIncomeTaxPreferences, {});
   const updateSettings = useMutation(
     api.systemSettings.updateIncomeTaxPreferences,
   );

@@ -1,5 +1,6 @@
 import { getAuthUserId } from "@convex-dev/auth/server";
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
+import { requireRole, resolveAuthorizedWorkspace } from "./orgs";
 import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query } from "./_generated/server";
 
@@ -257,10 +258,18 @@ async function getActiveWorkspace(
 // -----------------------------------------------------------------------------
 
 export const getRoles = query({
-  args: {},
-  handler: async (ctx) => {
-    const ws = await getActiveWorkspace(ctx);
-    if (!ws) return [];
+  args: {
+    workspaceId: v.optional(v.id("workspaces")),
+  },
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new ConvexError("Unauthorized");
+    const { workspace: ws } = await resolveAuthorizedWorkspace(
+      ctx,
+      userId,
+      args.workspaceId,
+      ["admin"],
+    );
 
     const roles = await ctx.db
       .query("userAdminRoles")
@@ -322,10 +331,14 @@ export const addRole = mutation({
   },
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error("Unauthorized");
+    if (!userId) throw new ConvexError("Unauthorized");
 
-    const ws = await getActiveWorkspace(ctx);
-    if (!ws) throw new Error("No active workspace");
+    const { workspace: ws } = await resolveAuthorizedWorkspace(
+      ctx,
+      userId,
+      undefined,
+      ["admin"],
+    );
 
     const cleanName = args.name.trim();
     if (!cleanName) throw new Error("Role name is required");
@@ -403,10 +416,12 @@ export const editRole = mutation({
   },
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error("Unauthorized");
+    if (!userId) throw new ConvexError("Unauthorized");
 
     const role = await ctx.db.get(args.roleId);
-    if (!role) throw new Error("Role not found");
+    if (!role) throw new ConvexError("Role not found");
+
+    await requireRole(ctx, userId, role.workspaceId, ["admin"]);
 
     const now = Date.now();
     const dateFormatted = `${new Date(now).toLocaleDateString("en-GB", {
@@ -433,10 +448,12 @@ export const deleteRole = mutation({
   },
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error("Unauthorized");
+    if (!userId) throw new ConvexError("Unauthorized");
 
     const role = await ctx.db.get(args.roleId);
-    if (!role) throw new Error("Role not found");
+    if (!role) throw new ConvexError("Role not found");
+
+    await requireRole(ctx, userId, role.workspaceId, ["admin"]);
 
     if (role.isSystem) {
       throw new Error(`Cannot delete protected system role "${role.name}".`);
@@ -453,11 +470,18 @@ export const deleteRole = mutation({
 
 export const getLinkedEmployees = query({
   args: {
+    workspaceId: v.optional(v.id("workspaces")),
     employeeFilter: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    const ws = await getActiveWorkspace(ctx);
-    if (!ws) return [];
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new ConvexError("Unauthorized");
+    const { workspace: ws } = await resolveAuthorizedWorkspace(
+      ctx,
+      userId,
+      args.workspaceId,
+      ["admin"],
+    );
 
     let list = await ctx.db
       .query("linkedEmployeeAccounts")
@@ -487,16 +511,30 @@ export const addLinkedEmployee = mutation({
   },
   handler: async (ctx, args) => {
     const authUserId = await getAuthUserId(ctx);
-    if (!authUserId) throw new Error("Unauthorized");
-
-    const ws = await getActiveWorkspace(ctx);
-    if (!ws) throw new Error("No active workspace");
+    if (!authUserId) throw new ConvexError("Unauthorized");
 
     const employee = await ctx.db.get(args.employeeId);
-    if (!employee) throw new Error("Employee not found");
+    if (!employee) throw new ConvexError("Employee not found");
+
+    const { workspace: ws } = await resolveAuthorizedWorkspace(
+      ctx,
+      authUserId,
+      employee.workspaceId,
+      ["admin"],
+    );
 
     const targetUser = await ctx.db.get(args.userId);
-    if (!targetUser) throw new Error("User not found");
+    if (!targetUser) throw new ConvexError("User not found");
+
+    const targetMembership = await ctx.db
+      .query("members")
+      .withIndex("by_user_workspace", (q) =>
+        q.eq("userId", args.userId).eq("workspaceId", ws._id),
+      )
+      .unique();
+    if (!targetMembership) {
+      throw new ConvexError("Target user is not a member of this workspace");
+    }
 
     // Check if already mapped actively
     const existing = await ctx.db
@@ -540,10 +578,12 @@ export const removeLinkedEmployee = mutation({
   },
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error("Unauthorized");
+    if (!userId) throw new ConvexError("Unauthorized");
 
     const mapping = await ctx.db.get(args.mappingId);
-    if (!mapping) throw new Error("Mapping not found");
+    if (!mapping) throw new ConvexError("Mapping not found");
+
+    await requireRole(ctx, userId, mapping.workspaceId, ["admin"]);
 
     await ctx.db.delete(args.mappingId);
     return { success: true };
@@ -552,30 +592,26 @@ export const removeLinkedEmployee = mutation({
 
 export const listUsersWithRoles = query({
   args: {
+    workspaceId: v.optional(v.id("workspaces")),
     search: v.optional(v.string()),
     roleFilter: v.optional(v.string()),
     statusFilter: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
-    if (!userId) return [];
+    if (!userId) throw new ConvexError("Unauthorized");
 
-    const ws = await getActiveWorkspace(ctx);
-    if (!ws) return [];
+    const { workspace: ws } = await resolveAuthorizedWorkspace(
+      ctx,
+      userId,
+      args.workspaceId,
+      ["admin"],
+    );
 
-    const users = await ctx.db.query("users").collect();
     const members = await ctx.db
       .query("members")
       .withIndex("by_workspace", (q) => q.eq("workspaceId", ws._id))
       .collect();
-
-    const memberMap = new Map<string, { role: string; status: string }>();
-    for (const m of members) {
-      memberMap.set(m.userId, {
-        role: m.role,
-        status: m.status || "active",
-      });
-    }
 
     const roles = await ctx.db
       .query("userAdminRoles")
@@ -587,23 +623,30 @@ export const listUsersWithRoles = query({
       roleMap.set(r.roleKey, r.name);
     }
 
-    let userList = users.map((u) => {
-      const explicitRole = (u as unknown as { role?: string }).role;
-      const wsMember = memberMap.get(u._id);
-      const userRole = wsMember?.role || explicitRole || "employee";
-      const userStatus = wsMember?.status || (u as unknown as { status?: string }).status || "active";
+    const memberUserDocs = await Promise.all(
+      members.map(async (m) => ({
+        member: m,
+        user: await ctx.db.get(m.userId),
+      })),
+    );
 
-      return {
-        _id: u._id,
-        name: u.name || u.username || "System User",
-        email: u.email || "no-email@indiapay.com",
-        role: userRole,
-        roleName: roleMap.get(userRole) || userRole || "Employee",
-        status: userStatus,
-        createdAt: u._creationTime,
-        lastLogin: "18 Nov 2026 @ 14:20:10",
-      };
-    });
+    let userList = memberUserDocs
+      .filter((entry): entry is { member: (typeof members)[number]; user: Doc<"users"> } => entry.user !== null)
+      .map(({ member: m, user: u }) => {
+        const userRole = m.role || "member";
+        const userStatus = m.status || "active";
+
+        return {
+          _id: u._id,
+          name: u.name || u.username || "System User",
+          email: u.email || "no-email@indiapay.com",
+          role: userRole,
+          roleName: roleMap.get(userRole) || userRole || "Employee",
+          status: userStatus,
+          createdAt: u._creationTime,
+          lastLogin: "18 Nov 2026 @ 14:20:10",
+        };
+      });
 
     if (args.search) {
       const q = args.search.toLowerCase();
@@ -632,31 +675,30 @@ export const updateUserRole = mutation({
   },
   handler: async (ctx, args) => {
     const authUserId = await getAuthUserId(ctx);
-    if (!authUserId) throw new Error("Unauthorized");
+    if (!authUserId) throw new ConvexError("Unauthorized");
 
     const user = await ctx.db.get(args.targetUserId);
-    if (!user) throw new Error("User not found");
+    if (!user) throw new ConvexError("User not found");
 
-    const ws = await getActiveWorkspace(ctx);
-    if (ws) {
-      const member = await ctx.db
-        .query("members")
-        .withIndex("by_user_workspace", (q) =>
-          q.eq("userId", args.targetUserId).eq("workspaceId", ws._id),
-        )
-        .unique();
+    const { workspace: ws } = await resolveAuthorizedWorkspace(
+      ctx,
+      authUserId,
+      undefined,
+      ["admin"],
+    );
 
-      if (member) {
-        await ctx.db.patch(member._id, { role: args.role });
-      } else {
-        await ctx.db.insert("members", {
-          workspaceId: ws._id,
-          userId: args.targetUserId,
-          role: args.role,
-          createdAt: Date.now(),
-        });
-      }
+    const member = await ctx.db
+      .query("members")
+      .withIndex("by_user_workspace", (q) =>
+        q.eq("userId", args.targetUserId).eq("workspaceId", ws._id),
+      )
+      .unique();
+
+    if (!member) {
+      throw new ConvexError("Target user is not a member of this workspace");
     }
+
+    await ctx.db.patch(member._id, { role: args.role });
 
     return { success: true };
   },
@@ -669,58 +711,55 @@ export const toggleUserStatus = mutation({
   },
   handler: async (ctx, args) => {
     const authUserId = await getAuthUserId(ctx);
-    if (!authUserId) throw new Error("Unauthorized");
+    if (!authUserId) throw new ConvexError("Unauthorized");
 
     const user = await ctx.db.get(args.targetUserId);
-    if (!user) throw new Error("User not found");
+    if (!user) throw new ConvexError("User not found");
 
-    const ws = await getActiveWorkspace(ctx);
-    if (ws) {
-      // Find the member record for this workspace
-      const member = await ctx.db
+    const { workspace: ws } = await resolveAuthorizedWorkspace(
+      ctx,
+      authUserId,
+      undefined,
+      ["admin"],
+    );
+
+    const member = await ctx.db
+      .query("members")
+      .withIndex("by_user_workspace", (q) =>
+        q.eq("userId", args.targetUserId).eq("workspaceId", ws._id),
+      )
+      .unique();
+
+    if (!member) {
+      throw new ConvexError("Target user is not a member of this workspace");
+    }
+
+    const newStatus = args.status === "inactive" || args.status === "suspended" ? "suspended" : "active";
+
+    // Protect last active administrator: Cannot suspend the last admin in workspace
+    const effectiveRole = member.role === "owner" ? "admin" : member.role;
+    if (effectiveRole === "admin" && newStatus === "suspended") {
+      const otherActiveAdmins = await ctx.db
         .query("members")
-        .withIndex("by_user_workspace", (q) =>
-          q.eq("userId", args.targetUserId).eq("workspaceId", ws._id),
+        .withIndex("by_workspace", (q) => q.eq("workspaceId", ws._id))
+        .filter((q) =>
+          q.and(
+            q.neq(q.field("_id"), member._id),
+            q.or(
+              q.eq(q.field("role"), "admin"),
+              q.eq(q.field("role"), "owner"),
+            ),
+            q.neq(q.field("status"), "suspended"),
+          ),
         )
-        .unique();
+        .first();
 
-      const newStatus = args.status === "inactive" || args.status === "suspended" ? "suspended" : "active";
-
-      if (member) {
-        // Protect last active administrator: Cannot suspend the last admin in workspace
-        const effectiveRole = member.role === "owner" ? "admin" : member.role;
-        if (effectiveRole === "admin" && newStatus === "suspended") {
-          const otherActiveAdmins = await ctx.db
-            .query("members")
-            .withIndex("by_workspace", (q) => q.eq("workspaceId", ws._id))
-            .filter((q) =>
-              q.and(
-                q.neq(q.field("_id"), member._id),
-                q.or(
-                  q.eq(q.field("role"), "admin"),
-                  q.eq(q.field("role"), "owner"),
-                ),
-                q.neq(q.field("status"), "suspended"),
-              ),
-            )
-            .first();
-
-          if (!otherActiveAdmins) {
-            throw new Error("Cannot suspend the last active administrator in this workspace");
-          }
-        }
-
-        await ctx.db.patch(member._id, { status: newStatus });
-      } else {
-        await ctx.db.insert("members", {
-          workspaceId: ws._id,
-          userId: args.targetUserId,
-          role: "member",
-          status: newStatus,
-          createdAt: Date.now(),
-        });
+      if (!otherActiveAdmins) {
+        throw new Error("Cannot suspend the last active administrator in this workspace");
       }
     }
+
+    await ctx.db.patch(member._id, { status: newStatus });
 
     // Keep top-level user doc backwards-compatible
     await ctx.db.patch(args.targetUserId, {

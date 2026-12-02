@@ -49,45 +49,12 @@ export function EmployeeHeader({
 
   return (
     <>
-      {/* ── Level 1 Header: Isolated greytHR Admin Topbar with More Multi-Level Menu ── */}
-      <AdminTopbar activeView="welcome" currentModule="employee" activeCategory={currentCategory} />
-
-      {/* ── Level 2 Module Header: Secondary Navigation & Module Selectors ── */}
-      <div className="border-b border-[#E2E8F0] bg-white px-4 py-2 sm:px-6 select-none z-30 relative">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          {/* Left: Breadcrumbs & Secondary Nav Tabs */}
-          <div className="flex items-center gap-4">
-            {/* Breadcrumb */}
-            <div className="flex items-center gap-1.5 text-xs text-slate-500">
-              <Link
-                href="/admin"
-                className="text-[#0284C7] hover:underline font-normal flex items-center gap-1"
-              >
-                <span className="w-1.5 h-1.5 rounded-full bg-[#00A389]" />
-                Home
-              </Link>
-              <ChevronRight className="h-3 w-3 text-slate-400" />
-              <Link
-                href="/admin/employee/main/overview"
-                className="text-[#0284C7] hover:underline font-normal"
-              >
-                Employee
-              </Link>
-              {currentPageTitle && currentPageTitle !== "Overview" && (
-                <>
-                  <ChevronRight className="h-3 w-3 text-slate-400" />
-                  <span className="font-medium text-slate-800">
-                    {currentPageTitle}
-                  </span>
-                </>
-              )}
-            </div>
-
-            {/* Direct Category Dropdowns (Main, Information, Admin, Setup) */}
-            <div
-              className="hidden md:flex items-center gap-1 text-xs relative"
-              ref={menuRef}
-            >
+      {/* ── Single-Row Primary Navigation (greytHR Employee Header Parity) ── */}
+      <AdminTopbar activeView="welcome" currentModule="employee" activeCategory={currentCategory}>
+        <div
+          className="hidden md:flex items-center gap-1 text-xs relative ml-1"
+          ref={menuRef}
+        >
               <Link
                 href="/admin/employee/main/overview"
                 className={`rounded-full px-3 py-1 font-semibold transition ${
@@ -156,40 +123,8 @@ export function EmployeeHeader({
                 );
               })}
             </div>
-          </div>
 
-          {/* Right: Selectors & History */}
-          <div className="hidden sm:flex items-center gap-3 text-xs">
-            {/* Payroll Month Picker */}
-            <div className="flex items-center gap-1.5 rounded border border-[#CBD5E1] bg-white px-2.5 py-1 text-slate-700 shadow-2xs">
-              <Calendar className="h-3.5 w-3.5 text-slate-400" />
-              <span>Payroll Month:</span>
-              <span className="font-semibold text-slate-900">
-                {payrollMonth}
-              </span>
-              <ChevronDown className="h-3 w-3 text-slate-400 ml-1" />
-            </div>
-
-            {/* Employee Picker */}
-            <div className="flex items-center gap-1.5 rounded border border-[#CBD5E1] bg-white px-2.5 py-1 text-slate-700 shadow-2xs">
-              <Users className="h-3.5 w-3.5 text-slate-400" />
-              <span className="font-semibold text-slate-900">
-                {employeeFilter}
-              </span>
-              <ChevronDown className="h-3 w-3 text-slate-400 ml-1" />
-            </div>
-
-            {/* History Clock */}
-            <button
-              title="Recent History"
-              type="button"
-              className="flex h-7 w-7 items-center justify-center rounded border border-[#CBD5E1] bg-white text-slate-600 hover:bg-slate-50 shadow-2xs"
-            >
-              <Clock className="h-3.5 w-3.5" />
-            </button>
-          </div>
-        </div>
-      </div>
+      </AdminTopbar>
     </>
   );
 }

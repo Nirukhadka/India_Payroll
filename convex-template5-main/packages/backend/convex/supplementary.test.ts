@@ -320,7 +320,7 @@ describe("Supplementary Payroll Workflow Suite", () => {
     });
 
     // Primary Owner/Admin CAN approve their own run with full access
-    await asOwner.mutation(api.payroll.approveRun, {
+    await t.withIdentity(as(admin)).mutation(api.payroll.approveRun, {
       workspaceId: ws,
       payrollRunId: suppRunId,
     });

@@ -4,9 +4,10 @@ import {
   action,
   internalAction,
   internalMutation,
+  internalQuery,
   query,
 } from "./_generated/server";
-import { requireMember } from "./orgs";
+import { requireMember, resolveAuthorizedWorkspace } from "./orgs";
 
 /**
  * Hybrid backend adapter — Convex side.
@@ -47,8 +48,12 @@ async function doCall(
   return { status: res.status, ok: res.ok, body: safeJson(text) };
 }
 
+const ALLOWED_PROXY_METHODS = new Set(["GET", "POST", "PUT", "PATCH", "DELETE"]);
+const ALLOWED_PROXY_PREFIXES = ["/api/", "/v1/", "/health"];
+
 export const callBackend = action({
   args: {
+    workspaceId: v.optional(v.id("workspaces")),
     path: v.string(),
     method: v.optional(v.string()),
     body: v.optional(v.any()),
@@ -56,7 +61,31 @@ export const callBackend = action({
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
     if (!userId) throw new Error("Not authenticated");
-    return doCall(userId, args.path, args.method ?? "POST", args.body);
+
+    const isAdmin = await ctx.runQuery(
+      (await import("./_generated/api")).internal.backend.verifyProxyAdmin,
+      { userId, workspaceId: args.workspaceId },
+    );
+    if (!isAdmin) {
+      throw new Error("Forbidden: Admin access required for backend proxy");
+    }
+
+    const method = (args.method ?? "POST").toUpperCase();
+    if (!ALLOWED_PROXY_METHODS.has(method)) {
+      throw new Error("Invalid HTTP method");
+    }
+
+    const path = args.path.trim();
+    if (
+      !path.startsWith("/") ||
+      path.startsWith("//") ||
+      path.includes("..") ||
+      !ALLOWED_PROXY_PREFIXES.some((prefix) => path.startsWith(prefix))
+    ) {
+      throw new Error("Forbidden: Invalid or disallowed backend proxy path");
+    }
+
+    return doCall(userId, path, method, args.body);
   },
 });
 
@@ -102,5 +131,20 @@ export const listEvents = query({
       .withIndex("by_workspace", (q) => q.eq("workspaceId", workspaceId))
       .order("desc")
       .take(50);
+  },
+});
+
+export const verifyProxyAdmin = internalQuery({
+  args: {
+    userId: v.id("users"),
+    workspaceId: v.optional(v.id("workspaces")),
+  },
+  handler: async (ctx, args) => {
+    try {
+      await resolveAuthorizedWorkspace(ctx, args.userId, args.workspaceId, ["admin"]);
+      return true;
+    } catch {
+      return false;
+    }
   },
 });

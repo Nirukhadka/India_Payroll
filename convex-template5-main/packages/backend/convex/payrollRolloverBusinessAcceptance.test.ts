@@ -225,6 +225,7 @@ describe("IndiaPay — Month-End Payroll Rollover Business Acceptance (Nov -> De
         effectiveDate: "2026-12-01",
         reason: "Annual appraisal effective Dec 1",
       });
+    await t.run(async (ctx) => { await ctx.db.patch(ws, { allowSingleAdminSelfApproval: true }); });
     await t
       .withIdentity(as(adminUser))
       .mutation(api.payrollRevisionsHelper.approveSalaryRevision, {

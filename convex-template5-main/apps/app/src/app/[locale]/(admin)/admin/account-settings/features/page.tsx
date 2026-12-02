@@ -21,7 +21,7 @@ export default function NewFeaturesSettingsPage() {
   >("all");
   const [updatingKey, setUpdatingKey] = useState<string | null>(null);
 
-  const features = useQuery(api.accountSettings.getAccountFeatures);
+  const features = useQuery(api.accountSettings.getAccountFeatures, {});
   const toggleFeature = useMutation(api.accountSettings.toggleAccountFeature);
 
   const allFeatures = features || [];

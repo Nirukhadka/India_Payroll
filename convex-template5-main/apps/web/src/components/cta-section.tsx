@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ArrowRight, ShieldCheck, Sparkles, Building2 } from "lucide-react";
 
 export function CTASection() {
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+  const appUrl = "";
 
   return (
     <section className="relative z-10 py-24 bg-white dark:bg-[#060A14] overflow-hidden border-t border-slate-200 dark:border-white/[0.08] transition-colors duration-200">

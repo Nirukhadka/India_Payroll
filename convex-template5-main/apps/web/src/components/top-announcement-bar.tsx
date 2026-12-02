@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Sparkles, ArrowRight, ShieldCheck, Phone, MapPin, Clock, ExternalLink } from "lucide-react";
 
 export function TopAnnouncementBar() {
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+  const appUrl = "";
 
   return (
     <div className="w-full text-[11px] sm:text-xs z-50">

@@ -18,7 +18,10 @@ function hexToBuf(hex: string): Uint8Array {
 }
 
 async function getMasterAesKey(): Promise<CryptoKey> {
-  const envKey = process.env.BIOMETRIC_ENCRYPTION_KEY || 'indiapay-biometric-default-enc-key';
+  const envKey = process.env.BIOMETRIC_ENCRYPTION_KEY;
+  if (!envKey || envKey.trim().length < 16) {
+    throw new ConvexError("BIOMETRIC_ENCRYPTION_KEY must be configured on the Convex deployment");
+  }
   const enc = new TextEncoder();
   const rawHash = await crypto.subtle.digest('SHA-256', enc.encode(envKey));
   return await crypto.subtle.importKey('raw', rawHash, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']);

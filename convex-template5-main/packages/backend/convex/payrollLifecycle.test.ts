@@ -250,7 +250,7 @@ describe("Full IndiaPay End-to-End Payroll Lifecycle & Immutability Audit", () =
     });
 
     // Submitter (Admin) CAN approve their own run with full admin access
-    await asAdmin.mutation(api.payroll.approveRun, {
+    await asOwner.mutation(api.payroll.approveRun, {
       workspaceId: wsId,
       payrollRunId,
     });

@@ -91,8 +91,19 @@ export const listOffboardingKanban = query({
       .collect();
     const settlementMap = new Map(settlements.map((s) => [s.employeeId, s]));
 
-    const users = await ctx.db.query("users").collect();
-    const userMap = new Map(users.map((u) => [u._id, u.name || u.email || "HR"]));
+    const hrUserIds = new Set<string>();
+    for (const c of clearances) {
+      if (c.assignedHrOwnerId) hrUserIds.add(c.assignedHrOwnerId);
+    }
+    const userMap = new Map<string, string>();
+    await Promise.all(
+      Array.from(hrUserIds).map(async (uid) => {
+        const u = await ctx.db.get(uid as any);
+        if (u) {
+          userMap.set(u._id, (u as any).name || (u as any).email || "HR");
+        }
+      }),
+    );
 
     const enriched = clearances.map((c) => {
       const emp = empMap.get(c.employeeId);
@@ -175,8 +186,13 @@ export const getOffboardingDetails = query({
       ? await ctx.db.get(clearance.resignationId)
       : null;
 
-    const users = await ctx.db.query("users").collect();
-    const userMap = new Map(users.map((u) => [u._id, u.name || u.email || "HR"]));
+    let assignedHrName: string | undefined = undefined;
+    if (clearance.assignedHrOwnerId) {
+      const u = await ctx.db.get(clearance.assignedHrOwnerId);
+      if (u) {
+        assignedHrName = (u as any).name || (u as any).email || "HR";
+      }
+    }
 
     return {
       ...clearance,
@@ -221,9 +237,7 @@ export const getOffboardingDetails = query({
             leavingDate: fnf.leavingDate,
           }
         : null,
-      assignedHrName: clearance.assignedHrOwnerId
-        ? userMap.get(clearance.assignedHrOwnerId)
-        : undefined,
+      assignedHrName,
     };
   },
 });

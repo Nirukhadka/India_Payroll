@@ -20,7 +20,8 @@ import { useEffect, useState } from "react";
 
 export default function CompanyInfoPage() {
   const [showHelp, setShowHelp] = useState(true);
-  const companyData = useQuery(api.systemSettings.getCompanySettings);
+  const companyData = useQuery(api.systemSettings.getCompanySettings, {});
+  const saveCompanyLogo = useMutation(api.systemSettings.saveCompanyLogo);
   const updateSettings = useMutation(api.systemSettings.updateCompanySettings);
 
   const [companyName, setCompanyName] = useState("");
@@ -447,6 +448,7 @@ export default function CompanyInfoPage() {
                     <img
                       src={logoUrl}
                       alt="Company Logo"
+                      onError={() => setLogoUrl(null)}
                       className="max-h-[70px] max-w-[210px] object-contain"
                     />
                     <span className="absolute top-1 right-1 inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
@@ -460,24 +462,8 @@ export default function CompanyInfoPage() {
                       onClick={async () => {
                         setUploadingLogo(true);
                         try {
-                          await updateSettings({
-                            companyName,
-                            companyAddress,
-                            country,
-                            states,
-                            industry,
-                            timezone,
-                            currency,
-                            pfNo: pfNo.trim() || undefined,
-                            tanNo: tanNo.trim() || undefined,
-                            panNo: panNo.trim() || undefined,
-                            esiNo: esiNo.trim() || undefined,
-                            linNo: linNo.trim() || undefined,
-                            gstNo: gstNo.trim() || undefined,
-                            registrationCertificateNo:
-                              regCertNo.trim() || undefined,
-                            twitterHandle: twitter.trim() || undefined,
-                            companyLogoUrl: "",
+                          await saveCompanyLogo({
+                            logoEnabled: false,
                           });
                           setLogoEnabled(false);
                           setLogoUrl(null);

@@ -14,7 +14,7 @@ import { SecurityCompliance } from "@/components/security-compliance";
 import { CTASection } from "@/components/cta-section";
 
 export default function HomePage() {
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+  const appUrl = "";
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-[#080D19] text-slate-900 dark:text-white transition-colors duration-200 selection:bg-cyan-500/30 selection:text-cyan-200 overflow-x-hidden w-full">

@@ -1,5 +1,6 @@
 import { getAuthUserId } from "@convex-dev/auth/server";
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
+import { resolveAuthorizedWorkspace } from "./orgs";
 import { mutation, query } from "./_generated/server";
 
 // 25 greytHR Features Seed Registry
@@ -238,10 +239,18 @@ async function getActiveWorkspace(
 // 1. Plan Subscriptions
 // -----------------------------------------------------------------------------
 export const getSubscriptionInfo = query({
-  args: {},
-  handler: async (ctx) => {
-    const ws = await getActiveWorkspace(ctx);
-    if (!ws) return null;
+  args: {
+    workspaceId: v.optional(v.id("workspaces")),
+  },
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new ConvexError("Unauthorized");
+    const { workspace: ws } = await resolveAuthorizedWorkspace(
+      ctx,
+      userId,
+      args.workspaceId,
+      ["admin"],
+    );
 
     const sub = await ctx.db
       .query("accountSubscriptions")
@@ -270,6 +279,7 @@ export const getSubscriptionInfo = query({
 
 export const requestPlanChange = mutation({
   args: {
+    workspaceId: v.optional(v.id("workspaces")),
     planKey: v.union(
       v.literal("essential"),
       v.literal("growth"),
@@ -281,10 +291,14 @@ export const requestPlanChange = mutation({
   },
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error("Unauthorized");
+    if (!userId) throw new ConvexError("Unauthorized");
 
-    const ws = await getActiveWorkspace(ctx);
-    if (!ws) throw new Error("No active workspace");
+    const { workspace: ws } = await resolveAuthorizedWorkspace(
+      ctx,
+      userId,
+      args.workspaceId,
+      ["admin"],
+    );
 
     const existing = await ctx.db
       .query("accountSubscriptions")
@@ -334,10 +348,18 @@ export const requestPlanChange = mutation({
 // 2. Invoices
 // -----------------------------------------------------------------------------
 export const getInvoices = query({
-  args: {},
-  handler: async (ctx) => {
-    const ws = await getActiveWorkspace(ctx);
-    if (!ws) return [];
+  args: {
+    workspaceId: v.optional(v.id("workspaces")),
+  },
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new ConvexError("Unauthorized");
+    const { workspace: ws } = await resolveAuthorizedWorkspace(
+      ctx,
+      userId,
+      args.workspaceId,
+      ["admin"],
+    );
 
     const invoices = await ctx.db
       .query("accountInvoices")
@@ -401,10 +423,18 @@ export const getInvoices = query({
 // 3. Payments
 // -----------------------------------------------------------------------------
 export const getPayments = query({
-  args: {},
-  handler: async (ctx) => {
-    const ws = await getActiveWorkspace(ctx);
-    if (!ws) return [];
+  args: {
+    workspaceId: v.optional(v.id("workspaces")),
+  },
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new ConvexError("Unauthorized");
+    const { workspace: ws } = await resolveAuthorizedWorkspace(
+      ctx,
+      userId,
+      args.workspaceId,
+      ["admin"],
+    );
 
     const payments = await ctx.db
       .query("accountPayments")
@@ -442,12 +472,19 @@ export const getPayments = query({
 // -----------------------------------------------------------------------------
 export const getTickets = query({
   args: {
+    workspaceId: v.optional(v.id("workspaces")),
     searchTerm: v.optional(v.string()),
     status: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    const ws = await getActiveWorkspace(ctx);
-    if (!ws) return [];
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new ConvexError("Unauthorized");
+    const { workspace: ws } = await resolveAuthorizedWorkspace(
+      ctx,
+      userId,
+      args.workspaceId,
+      ["admin"],
+    );
 
     let tickets = await ctx.db
       .query("accountTickets")
@@ -554,6 +591,7 @@ export const getTickets = query({
 
 export const createTicket = mutation({
   args: {
+    workspaceId: v.optional(v.id("workspaces")),
     subject: v.string(),
     category: v.string(),
     description: v.string(),
@@ -566,10 +604,14 @@ export const createTicket = mutation({
   },
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error("Unauthorized");
+    if (!userId) throw new ConvexError("Unauthorized");
 
-    const ws = await getActiveWorkspace(ctx);
-    if (!ws) throw new Error("No active workspace");
+    const { workspace: ws } = await resolveAuthorizedWorkspace(
+      ctx,
+      userId,
+      args.workspaceId,
+      ["admin"],
+    );
 
     const user = await ctx.db.get(userId);
     const now = Date.now();
@@ -612,10 +654,18 @@ export const createTicket = mutation({
 // 5. New Features Registry & Persistence
 // -----------------------------------------------------------------------------
 export const getAccountFeatures = query({
-  args: {},
-  handler: async (ctx) => {
-    const ws = await getActiveWorkspace(ctx);
-    if (!ws) return [];
+  args: {
+    workspaceId: v.optional(v.id("workspaces")),
+  },
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new ConvexError("Unauthorized");
+    const { workspace: ws } = await resolveAuthorizedWorkspace(
+      ctx,
+      userId,
+      args.workspaceId,
+      ["admin"],
+    );
 
     const existing = await ctx.db
       .query("accountFeatures")
@@ -645,15 +695,20 @@ export const getAccountFeatures = query({
 
 export const toggleAccountFeature = mutation({
   args: {
+    workspaceId: v.optional(v.id("workspaces")),
     featureKey: v.string(),
     enabled: v.boolean(),
   },
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error("Unauthorized");
+    if (!userId) throw new ConvexError("Unauthorized");
 
-    const ws = await getActiveWorkspace(ctx);
-    if (!ws) throw new Error("No active workspace");
+    const { workspace: ws } = await resolveAuthorizedWorkspace(
+      ctx,
+      userId,
+      args.workspaceId,
+      ["admin"],
+    );
 
     const existing = await ctx.db
       .query("accountFeatures")
