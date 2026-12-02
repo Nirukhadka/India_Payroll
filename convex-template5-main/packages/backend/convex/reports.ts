@@ -214,7 +214,7 @@ export const generateReportData = query({
     };
 
     // ── BATCH R3: PAYROLL REPORTS DISPATCHER ────────────────────────────────
-    if (!isAdmin && !args.reportId.includes("loan_") && !args.reportId.includes("reimbursement_")) {
+    if (!isAdmin) {
       throw new ConvexError("Forbidden: Admin access required for workspace payroll reports");
     }
     if (args.reportId === "salary_register" || args.reportId === "salary_statement_monthly" || args.reportId === "salary_bill_register" || args.reportId === "salary_register_cash") {

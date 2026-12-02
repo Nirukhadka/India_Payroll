@@ -1,6 +1,6 @@
 import { getAuthUserId } from "@convex-dev/auth/server";
-import { ConvexError } from "convex/values";
-import { mutation } from "./_generated/server";
+import { ConvexError, v } from "convex/values";
+import { internalMutation, mutation } from "./_generated/server";
 
 export const AI_ASSISTANT_RATE_LIMIT_WINDOW_MS = 60_000;
 export const AI_ASSISTANT_RATE_LIMIT_MAX = 20;
@@ -52,6 +52,53 @@ export const consumeAiAssistantRateLimit = mutation({
     return {
       allowed: true,
       remaining: AI_ASSISTANT_RATE_LIMIT_MAX - nextCount,
+      resetAt: existing.resetAt,
+    };
+  },
+});
+
+export const NEWSLETTER_EMAIL_WINDOW_MS = 15 * 60_000;
+export const NEWSLETTER_EMAIL_MAX = 3;
+
+export const consumeNewsletterRateLimit = internalMutation({
+  args: {
+    email: v.string(),
+  },
+  handler: async (ctx, args) => {
+    const key = `newsletter:email:${args.email}`;
+    const now = Date.now();
+    const existing = await ctx.db
+      .query("rateLimits")
+      .withIndex("by_key", (q) => q.eq("key", key))
+      .first();
+
+    if (!existing || now >= existing.resetAt) {
+      const resetAt = now + NEWSLETTER_EMAIL_WINDOW_MS;
+      if (existing) {
+        await ctx.db.patch(existing._id, { count: 1, resetAt });
+      } else {
+        await ctx.db.insert("rateLimits", { key, count: 1, resetAt });
+      }
+      return {
+        allowed: true,
+        remaining: NEWSLETTER_EMAIL_MAX - 1,
+        resetAt,
+      };
+    }
+
+    if (existing.count >= NEWSLETTER_EMAIL_MAX) {
+      return {
+        allowed: false,
+        remaining: 0,
+        resetAt: existing.resetAt,
+      };
+    }
+
+    const nextCount = existing.count + 1;
+    await ctx.db.patch(existing._id, { count: nextCount });
+    return {
+      allowed: true,
+      remaining: NEWSLETTER_EMAIL_MAX - nextCount,
       resetAt: existing.resetAt,
     };
   },

@@ -73,22 +73,40 @@ export const revokeOtherSessions = mutation({
 
 
 /**
- * Verifies that the current session still exists in authSessions (not revoked).
- * Sensitive mutations can call this to reject revoked sessions immediately
- * without waiting for JWT expiry.
+ * Fail-closed session validation: verifies that the current session exists in
+ * authSessions (not revoked), belongs to the authenticated user, and is not expired.
  */
 export async function requireActiveSession(ctx: { db: any; auth: any }) {
-  const sessionId = await getAuthSessionId(ctx as any);
-  if (sessionId) {
-    const normalizedId = ctx.db.normalizeId("authSessions", sessionId);
-    if (!normalizedId) {
-      return null;
-    }
-    const session = await ctx.db.get(normalizedId);
-    if (!session) {
-      throw new ConvexError("Session has been revoked");
-    }
-    return session;
+  const userId = await getAuthUserId(ctx as any);
+  if (!userId) {
+    throw new ConvexError("Not authenticated");
   }
-  return null;
+  const sessionId = await getAuthSessionId(ctx as any);
+  if (!sessionId) {
+    throw new ConvexError("Active session required");
+  }
+  const normalizedId = ctx.db.normalizeId("authSessions", sessionId);
+  if (!normalizedId) {
+    throw new ConvexError("Invalid session identifier");
+  }
+  const session = await ctx.db.get(normalizedId);
+  if (!session) {
+    throw new ConvexError("Session has been revoked");
+  }
+  if (session.userId !== userId) {
+    throw new ConvexError("Session does not belong to authenticated user");
+  }
+  if (session.expirationTime && session.expirationTime < Date.now()) {
+    throw new ConvexError("Session has expired");
+  }
+  const user = await ctx.db.get(session.userId);
+  if (
+    !user ||
+    user.deletedAt ||
+    user.status === "deleted" ||
+    user.status === "disabled"
+  ) {
+    throw new ConvexError("Account has been deleted or disabled");
+  }
+  return session;
 }

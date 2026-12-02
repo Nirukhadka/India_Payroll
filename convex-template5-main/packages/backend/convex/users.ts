@@ -1,8 +1,11 @@
 import { getAuthUserId, modifyAccountCredentials, retrieveAccount } from "@convex-dev/auth/server";
 import { asyncMap } from "convex-helpers";
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { internal } from "./_generated/api";
 import { action, internalMutation, internalQuery, mutation, query } from "./_generated/server";
+import { audit } from "./auditLog";
+import { bump } from "./counters";
+import { assertAnotherUsableAdminExists } from "./orgs";
 import { polar } from "./subscriptions";
 import { username } from "./utils/validators";
 
@@ -59,6 +62,14 @@ export const generateUploadUrl = mutation({
   },
 });
 
+const ALLOWED_AVATAR_TYPES = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/gif",
+]);
+const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
+
 export const updateUserImage = mutation({
   args: {
     imageId: v.id("_storage"),
@@ -66,9 +77,45 @@ export const updateUserImage = mutation({
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
     if (!userId) {
-      return;
+      throw new ConvexError("Not authenticated");
     }
-    ctx.db.patch(userId, { imageId: args.imageId });
+
+    const storageMeta = await ctx.db.system.get(args.imageId);
+    if (!storageMeta) {
+      throw new ConvexError("Avatar storage object not found");
+    }
+    if (storageMeta.size > MAX_AVATAR_BYTES) {
+      throw new ConvexError("Avatar file exceeds maximum allowed size");
+    }
+
+    // Prevent referencing another user's uploaded file or another user's avatar
+    const fileRecord = await ctx.db
+      .query("files")
+      .filter((q) => q.eq(q.field("storageId"), args.imageId))
+      .first();
+    if (fileRecord && fileRecord.userId !== userId) {
+      throw new ConvexError("Forbidden: Cannot use another user's file");
+    }
+    const effectiveContentType =
+      storageMeta.contentType ?? fileRecord?.contentType;
+    if (effectiveContentType && !ALLOWED_AVATAR_TYPES.has(effectiveContentType)) {
+      throw new ConvexError("Invalid avatar file type");
+    }
+
+    const otherUserWithAvatar = await ctx.db
+      .query("users")
+      .filter((q) =>
+        q.and(
+          q.eq(q.field("imageId"), args.imageId),
+          q.neq(q.field("_id"), userId),
+        ),
+      )
+      .first();
+    if (otherUserWithAvatar) {
+      throw new ConvexError("Forbidden: Storage object belongs to another user");
+    }
+
+    await ctx.db.patch(userId, { imageId: args.imageId });
   },
 });
 
@@ -88,21 +135,72 @@ export const deleteUserAccount = internalMutation({
     userId: v.id("users"),
   },
   handler: async (ctx, args) => {
-    await asyncMap(
-      ["google" /* add other providers as needed */],
-      async (provider) => {
-        const authAccount = await ctx.db
-          .query("authAccounts")
-          .withIndex("userIdAndProvider", (q) =>
-            q.eq("userId", args.userId).eq("provider", provider),
-          )
-          .unique();
-        if (!authAccount) {
-          return;
-        }
-        await ctx.db.delete(authAccount._id);
-      },
-    );
+    const user = await ctx.db.get(args.userId);
+    if (!user) {
+      return;
+    }
+
+    const now = Date.now();
+
+    // A-06 / A-05: Prevent account deletion from leaving any workspace without a usable administrator
+    const memberships = await ctx.db
+      .query("members")
+      .withIndex("by_user", (q) => q.eq("userId", args.userId))
+      .collect();
+
+    for (const m of memberships) {
+      if (
+        m.status !== "suspended" &&
+        (m.role === "admin" || m.role === "owner")
+      ) {
+        await assertAnotherUsableAdminExists(
+          ctx,
+          m.workspaceId,
+          m._id,
+          "Cannot delete account while serving as the last usable administrator of a workspace",
+        );
+      }
+    }
+
+    // 1. Revoke all active sessions and refresh tokens for this user
+    const sessions = await ctx.db
+      .query("authSessions")
+      .withIndex("userId", (q) => q.eq("userId", args.userId))
+      .collect();
+    for (const s of sessions) {
+      const refreshTokens = await ctx.db
+        .query("authRefreshTokens")
+        .withIndex("sessionId", (q) => q.eq("sessionId", s._id))
+        .collect();
+      for (const rt of refreshTokens) {
+        await ctx.db.delete(rt._id);
+      }
+      await ctx.db.delete(s._id);
+    }
+
+    // 3. Remove all provider accounts (not only Google)
+    const authAccounts = await ctx.db
+      .query("authAccounts")
+      .withIndex("userIdAndProvider", (q) => q.eq("userId", args.userId))
+      .collect();
+    for (const acc of authAccounts) {
+      await ctx.db.delete(acc._id);
+    }
+
+    // 4. Clean up workspace memberships and record audit events (no raw tokens/secrets)
+    for (const m of memberships) {
+      await ctx.db.delete(m._id);
+      await bump(ctx, m.workspaceId, "members", -1);
+      await audit(ctx, m.workspaceId, args.userId, "user.account_deleted", {
+        targetUserId: args.userId,
+        memberId: m._id,
+        sessionsRevoked: sessions.length,
+        accountsRemoved: authAccounts.length,
+        timestamp: now,
+      });
+    }
+
+    // 5. Delete the user record
     await ctx.db.delete(args.userId);
   },
 });

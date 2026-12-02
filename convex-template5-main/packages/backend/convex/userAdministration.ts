@@ -1,6 +1,10 @@
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { ConvexError, v } from "convex/values";
-import { requireRole, resolveAuthorizedWorkspace } from "./orgs";
+import {
+  assertAnotherUsableAdminExists,
+  requireRole,
+  resolveAuthorizedWorkspace,
+} from "./orgs";
 import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query } from "./_generated/server";
 
@@ -698,6 +702,22 @@ export const updateUserRole = mutation({
       throw new ConvexError("Target user is not a member of this workspace");
     }
 
+    if (!["admin", "member"].includes(args.role)) {
+      throw new ConvexError("Invalid role");
+    }
+
+    if (
+      (member.role === "admin" || member.role === "owner") &&
+      args.role !== "admin"
+    ) {
+      await assertAnotherUsableAdminExists(
+        ctx,
+        ws._id,
+        member._id,
+        "Cannot demote the last usable administrator in this workspace",
+      );
+    }
+
     await ctx.db.patch(member._id, { role: args.role });
 
     return { success: true };
@@ -736,35 +756,18 @@ export const toggleUserStatus = mutation({
 
     const newStatus = args.status === "inactive" || args.status === "suspended" ? "suspended" : "active";
 
-    // Protect last active administrator: Cannot suspend the last admin in workspace
+    // Protect last active administrator: Cannot suspend the last usable admin in workspace
     const effectiveRole = member.role === "owner" ? "admin" : member.role;
     if (effectiveRole === "admin" && newStatus === "suspended") {
-      const otherActiveAdmins = await ctx.db
-        .query("members")
-        .withIndex("by_workspace", (q) => q.eq("workspaceId", ws._id))
-        .filter((q) =>
-          q.and(
-            q.neq(q.field("_id"), member._id),
-            q.or(
-              q.eq(q.field("role"), "admin"),
-              q.eq(q.field("role"), "owner"),
-            ),
-            q.neq(q.field("status"), "suspended"),
-          ),
-        )
-        .first();
-
-      if (!otherActiveAdmins) {
-        throw new Error("Cannot suspend the last active administrator in this workspace");
-      }
+      await assertAnotherUsableAdminExists(
+        ctx,
+        ws._id,
+        member._id,
+        "Cannot suspend the last active administrator in this workspace",
+      );
     }
 
     await ctx.db.patch(member._id, { status: newStatus });
-
-    // Keep top-level user doc backwards-compatible
-    await ctx.db.patch(args.targetUserId, {
-      status: args.status,
-    } as Record<string, unknown>);
 
     return { success: true };
   },

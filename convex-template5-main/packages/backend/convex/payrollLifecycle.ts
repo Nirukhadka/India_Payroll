@@ -451,9 +451,9 @@ export const recordPaymentSettlement = mutation({
       .filter((q) => q.eq(q.field("evidenceReference"), cleanEvidence))
       .first();
 
-    if (duplicateRefLog && duplicateRefLog.payrollItemId !== item._id) {
+    if (duplicateRefLog) {
       throw new ConvexError(
-        `Duplicate payment reference detected: Reference "${cleanEvidence}" was already applied to another transaction.`,
+        `Duplicate payment reference detected: Reference "${cleanEvidence}" was already applied to a transaction.`,
       );
     }
 
@@ -462,14 +462,14 @@ export const recordPaymentSettlement = mutation({
     const totalDue = Math.max(0, item.netSalary);
     const existingRemaining = item.remainingBalance ?? totalDue;
 
-    if (args.paymentAmount < 0) {
-      throw new ConvexError("Payment amount cannot be negative.");
+    if (args.paymentAmount <= 0) {
+      throw new ConvexError("Payment amount must be greater than zero.");
     }
 
     if (args.targetStatus === "PAID") {
-      if (args.paymentAmount > existingRemaining) {
+      if (Math.round(args.paymentAmount * 100) !== Math.round(existingRemaining * 100)) {
         throw new ConvexError(
-          `Payment amount ₹${args.paymentAmount} exceeds the remaining balance ₹${existingRemaining}.`,
+          `Final PAID payment amount ₹${args.paymentAmount} must equal the exact remaining balance ₹${existingRemaining}.`,
         );
       }
     } else if (args.targetStatus === "PARTIALLY_PAID") {

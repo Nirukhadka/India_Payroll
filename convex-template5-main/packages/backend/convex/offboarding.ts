@@ -3,7 +3,11 @@ import { ConvexError, v } from "convex/values";
 import type { Id } from "./_generated/dataModel";
 import { mutation, query } from "./_generated/server";
 import { audit } from "./auditLog";
-import { requireMember, requireRole } from "./orgs";
+import {
+  assertAnotherUsableAdminExists,
+  requireMember,
+  requireRole,
+} from "./orgs";
 
 // Default clearance checklist departments per enterprise HRMS standard
 export const DEFAULT_CLEARANCE_CHECKLIST = [
@@ -563,6 +567,39 @@ export const finalizeExitClosure = mutation({
       throw new ConvexError("Exit can only be finalized once clearance is in 'post_clearance' stage.");
     }
 
+    const emp = await ctx.db.get(clearance.employeeId);
+    const member = emp?.userId
+      ? await ctx.db
+          .query("members")
+          .withIndex("by_user_workspace", (q) =>
+            q.eq("userId", emp.userId!).eq("workspaceId", args.workspaceId),
+          )
+          .unique()
+      : null;
+
+    // Idempotent repeat call check: if already finalized and access already revoked, return cleanly
+    if (
+      clearance.exitFinalizedAt &&
+      emp?.status === "inactive" &&
+      (!member || member.status === "suspended")
+    ) {
+      return { success: true, alreadyFinalized: true };
+    }
+
+    // A-06 / A-04: Prevent offboarding from leaving the workspace without a usable administrator
+    if (
+      member &&
+      member.status !== "suspended" &&
+      (member.role === "admin" || member.role === "owner")
+    ) {
+      await assertAnotherUsableAdminExists(
+        ctx,
+        args.workspaceId,
+        member._id,
+        "Cannot offboard the last usable administrator of the workspace",
+      );
+    }
+
     const now = Date.now();
     const actorName = await getActorName(ctx, userId);
 
@@ -590,6 +627,26 @@ export const finalizeExitClosure = mutation({
       clearanceCompleted: true,
       updatedAt: now,
     });
+
+    // A-04: Revoke tenant access for the offboarded employee in this workspace only
+    if (member && member.status !== "suspended") {
+      const previousRole = member.role;
+      const previousStatus = member.status ?? "active";
+      await ctx.db.patch(member._id, {
+        status: "suspended",
+        role: "member",
+      });
+      await audit(ctx, args.workspaceId, userId, "offboarding.access_revoked", {
+        clearanceId: args.clearanceId,
+        employeeId: clearance.employeeId,
+        targetUserId: emp?.userId,
+        previousRole,
+        previousStatus,
+        newRole: "member",
+        newStatus: "suspended",
+        timestamp: now,
+      });
+    }
 
     await audit(ctx, args.workspaceId, userId, "offboarding.exit_finalized", {
       clearanceId: args.clearanceId,

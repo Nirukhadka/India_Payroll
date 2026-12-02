@@ -8,6 +8,7 @@ import {
   query,
 } from "./_generated/server";
 import { audit } from "./auditLog";
+import { assertAnotherUsableAdminExists } from "./orgs";
 import { requireMember, requireRole } from "./orgs";
 import { isSalaryNewer } from "./salaries";
 import { computeEmployeePayrollItem, getDaysInMonth } from "./statutory";
@@ -755,6 +756,7 @@ export const updateFnfSettlement = mutation({
       );
     }
     if (
+      existing.clearanceStatus === "APPROVED" ||
       existing.clearanceStatus === "PAID" ||
       existing.clearanceStatus === "CANCELLED"
     ) {
@@ -1087,6 +1089,41 @@ export const recordFnfPayout = mutation({
         leavingReason: settlement.reasonForLeaving,
         updatedAt: now,
       });
+
+      if (emp.userId) {
+        const member = await ctx.db
+          .query("members")
+          .withIndex("by_user_workspace", (q) =>
+            q.eq("userId", emp.userId!).eq("workspaceId", args.workspaceId),
+          )
+          .unique();
+        if (member && member.status !== "suspended") {
+          if (member.role === "admin" || member.role === "owner") {
+            await assertAnotherUsableAdminExists(
+              ctx,
+              args.workspaceId,
+              member._id,
+              "Cannot offboard the last usable administrator of the workspace",
+            );
+          }
+          const previousRole = member.role;
+          const previousStatus = member.status ?? "active";
+          await ctx.db.patch(member._id, {
+            status: "suspended",
+            role: "member",
+          });
+          await audit(ctx, args.workspaceId, userId, "fnf.access_revoked", {
+            settlementId: args.settlementId,
+            employeeId: settlement.employeeId,
+            targetUserId: emp.userId,
+            previousRole,
+            previousStatus,
+            newRole: "member",
+            newStatus: "suspended",
+            timestamp: now,
+          });
+        }
+      }
     }
 
     await audit(ctx, args.workspaceId, userId, "fnf.paid", {

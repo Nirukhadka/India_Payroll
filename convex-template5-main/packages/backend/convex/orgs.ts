@@ -36,6 +36,15 @@ export async function requireRole(
   if (m.status === "suspended") {
     throw new ConvexError("Forbidden: Member is suspended in this workspace");
   }
+  const user = await ctx.db.get(userId);
+  if (
+    !user ||
+    user.deletedAt ||
+    user.status === "deleted" ||
+    user.status === "disabled"
+  ) {
+    throw new ConvexError("Forbidden: Account is deleted or disabled");
+  }
   const effectiveRole = m.role === "owner" ? "admin" : m.role;
   if (!roles.includes(effectiveRole as Role) && !roles.includes(m.role as any)) {
     throw new ConvexError("Forbidden");
@@ -470,15 +479,22 @@ export const acceptInvite = mutation({
   args: { inviteId: v.id("invites") },
   handler: async (ctx, { inviteId }) => {
     const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error("Not authenticated");
+    if (!userId) throw new ConvexError("Not authenticated");
     const inv = await ctx.db.get(inviteId);
     const u = await ctx.db.get(userId);
-    if (!inv) throw new ConvexError("Invite not found");
-    if (
-      inv.email &&
-      u?.email &&
-      inv.email.toLowerCase() !== u.email.toLowerCase()
-    ) {
+    if (!inv || inv.accepted) throw new ConvexError("Invite not found");
+    if ((inv as any).expiresAt && (inv as any).expiresAt < Date.now()) {
+      throw new ConvexError("Invite has expired");
+    }
+    if (!u?.email || !u?.emailVerificationTime) {
+      throw new ConvexError(
+        "Verified email identity is required to accept an invitation",
+      );
+    }
+    if (!inv.email) {
+      throw new ConvexError("Invitation recipient email is missing");
+    }
+    if (inv.email.trim().toLowerCase() !== u.email.trim().toLowerCase()) {
       throw new ConvexError("Invite not for you");
     }
     return acceptInviteImpl(ctx, userId, inviteId);
@@ -493,6 +509,44 @@ export const acceptInviteForUser = internalMutation({
   },
 });
 
+export async function assertAnotherUsableAdminExists(
+  ctx: { db: any },
+  workspaceId: Id<"workspaces">,
+  excludingMemberId: Id<"members">,
+  actionErrorMessage: string,
+) {
+  const candidates = await ctx.db
+    .query("members")
+    .withIndex("by_workspace", (q: any) => q.eq("workspaceId", workspaceId))
+    .filter((q: any) =>
+      q.and(
+        q.or(
+          q.eq(q.field("role"), "admin"),
+          q.eq(q.field("role"), "owner"),
+        ),
+        q.neq(q.field("_id"), excludingMemberId),
+        q.neq(q.field("status"), "suspended"),
+      ),
+    )
+    .collect();
+
+  for (const candidate of candidates) {
+    const user = await ctx.db.get(candidate.userId);
+    if (!user) continue;
+    if (
+      user.deletedAt ||
+      user.status === "deleted" ||
+      user.status === "disabled" ||
+      user.status === "inactive"
+    ) {
+      continue;
+    }
+    return;
+  }
+
+  throw new ConvexError(actionErrorMessage);
+}
+
 export const removeMember = mutation({
   args: { workspaceId: v.id("workspaces"), memberId: v.id("members") },
   handler: async (ctx, { workspaceId, memberId }) => {
@@ -503,22 +557,12 @@ export const removeMember = mutation({
     const m = await ctx.db.get(memberId);
     if (!m || m.workspaceId !== workspaceId) throw new ConvexError("Not found");
     if (m.role === "admin" || m.role === "owner") {
-      const otherAdmin = await ctx.db
-        .query("members")
-        .withIndex("by_workspace", (q) => q.eq("workspaceId", workspaceId))
-        .filter((q) =>
-          q.and(
-            q.or(
-              q.eq(q.field("role"), "admin"),
-              q.eq(q.field("role"), "owner"),
-            ),
-            q.neq(q.field("_id"), memberId),
-          ),
-        )
-        .first();
-      if (!otherAdmin) {
-        throw new ConvexError("Cannot remove the last administrator of the workspace");
-      }
+      await assertAnotherUsableAdminExists(
+        ctx,
+        workspaceId,
+        memberId,
+        "Cannot remove the last administrator of the workspace",
+      );
     }
     await ctx.db.delete(memberId);
     await bump(ctx, workspaceId, "members", -1);
@@ -544,22 +588,12 @@ export const changeRole = mutation({
     const m = await ctx.db.get(memberId);
     if (!m || m.workspaceId !== workspaceId) throw new ConvexError("Not found");
     if ((m.role === "admin" || m.role === "owner") && role !== "admin") {
-      const otherAdmin = await ctx.db
-        .query("members")
-        .withIndex("by_workspace", (q) => q.eq("workspaceId", workspaceId))
-        .filter((q) =>
-          q.and(
-            q.or(
-              q.eq(q.field("role"), "admin"),
-              q.eq(q.field("role"), "owner"),
-            ),
-            q.neq(q.field("_id"), memberId),
-          ),
-        )
-        .first();
-      if (!otherAdmin) {
-        throw new ConvexError("Cannot demote the last administrator of the workspace");
-      }
+      await assertAnotherUsableAdminExists(
+        ctx,
+        workspaceId,
+        memberId,
+        "Cannot demote the last administrator of the workspace",
+      );
     }
     await ctx.db.patch(memberId, { role });
     await audit(ctx, workspaceId, userId, "member.role", {
