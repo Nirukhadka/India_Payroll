@@ -12,7 +12,7 @@ export function SignOut() {
     await performLogout({
       signOut,
       timeoutMs: 3500,
-      redirectTo: "/login",
+      redirectTo: "/",
     });
   };
 

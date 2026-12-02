@@ -24,7 +24,10 @@ describe("IndiaPay Logout & Session Cleanup", () => {
       otherSession: "session_val",
     };
 
-    // Polyfill window, localStorage, and sessionStorage for Bun/Node test environment
+    // Polyfill document, window, localStorage, and sessionStorage for Bun/Node test environment
+    (globalThis as unknown as { document: unknown }).document = {
+      cookie: "",
+    };
     (globalThis as unknown as { window: unknown }).window = {
       localStorage: {
         getItem: (k: string) => mockStorage[k] ?? null,
@@ -89,7 +92,7 @@ describe("IndiaPay Logout & Session Cleanup", () => {
     const result = await performLogout({
       signOut: mockSignOut,
       timeoutMs: 1000,
-      redirectTo: "/login",
+      redirectTo: "/",
       navigate: (url) => {
         navigatedTo = url;
       },
@@ -99,7 +102,7 @@ describe("IndiaPay Logout & Session Cleanup", () => {
     expect(result.success).toBe(true);
     expect(result.timedOut).toBe(false);
     expect(result.error).toBeNull();
-    expect(navigatedTo).toBe("/login");
+    expect(navigatedTo).toBe("/");
     expect(window.localStorage.getItem("ws")).toBeNull();
     expect(isLogoutInProgress()).toBe(false);
   });
@@ -114,7 +117,7 @@ describe("IndiaPay Logout & Session Cleanup", () => {
     const result = await performLogout({
       signOut: hangingSignOut,
       timeoutMs: 50, // Short timeout for testing
-      redirectTo: "/login",
+      redirectTo: "/",
       onTimeout: () => {
         timeoutCallbackFired = true;
       },
@@ -126,7 +129,7 @@ describe("IndiaPay Logout & Session Cleanup", () => {
     expect(result.success).toBe(false);
     expect(result.timedOut).toBe(true);
     expect(timeoutCallbackFired).toBe(true);
-    expect(navigatedTo).toBe("/login");
+    expect(navigatedTo).toBe("/");
     // Client state is still reliably cleared
     expect(window.localStorage.getItem("ws")).toBeNull();
     expect(window.localStorage.getItem("__convexAuthJWT")).toBeNull();
@@ -145,7 +148,7 @@ describe("IndiaPay Logout & Session Cleanup", () => {
     const result = await performLogout({
       signOut: failingSignOut,
       timeoutMs: 1000,
-      redirectTo: "/login",
+      redirectTo: "/",
       onError: (err) => {
         errorCallbackFired = true;
         caughtErr = err;
@@ -159,7 +162,7 @@ describe("IndiaPay Logout & Session Cleanup", () => {
     expect(result.timedOut).toBe(false);
     expect(errorCallbackFired).toBe(true);
     expect((caughtErr as Error).message).toBe("Network connection lost");
-    expect(navigatedTo).toBe("/login");
+    expect(navigatedTo).toBe("/");
     expect(window.localStorage.getItem("ws")).toBeNull();
   });
 

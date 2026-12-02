@@ -180,7 +180,7 @@ export function AdminTopbar({
       await performLogout({
         signOut,
         timeoutMs: 3500,
-        redirectTo: "/login",
+        redirectTo: "/",
       });
     } catch {
       cleanClientSessionStorage();

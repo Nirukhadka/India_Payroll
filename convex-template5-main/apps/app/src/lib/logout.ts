@@ -94,7 +94,7 @@ export async function performLogout(
   const {
     signOut,
     timeoutMs = 3500,
-    redirectTo = "/login",
+    redirectTo = "/",
     onError,
     onTimeout,
     navigate = (url: string) => {

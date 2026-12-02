@@ -537,27 +537,13 @@ export default function CompanyInfoPage() {
                             const { storageId } = await result.json();
 
                             // 3. Save storage reference in company settings
-                            const derivedLogoUrl = `${process.env.NEXT_PUBLIC_CONVEX_URL || ""}/api/storage/${storageId}`;
-                            await updateSettings({
-                              companyName,
-                              companyAddress,
-                              country,
-                              states,
-                              industry,
-                              timezone,
-                              currency,
-                              pfNo: pfNo.trim() || undefined,
-                              tanNo: tanNo.trim() || undefined,
-                              panNo: panNo.trim() || undefined,
-                              esiNo: esiNo.trim() || undefined,
-                              linNo: linNo.trim() || undefined,
-                              gstNo: gstNo.trim() || undefined,
-                              registrationCertificateNo:
-                                regCertNo.trim() || undefined,
-                              twitterHandle: twitter.trim() || undefined,
-                              companyLogoUrl: derivedLogoUrl,
+                            const res = await saveCompanyLogo({
+                              logoStorageId: storageId,
+                              logoEnabled: true,
                             });
-                            setLogoUrl(derivedLogoUrl);
+                            if (res?.logoUrl) {
+                              setLogoUrl(res.logoUrl);
+                            }
                             setLogoEnabled(true);
                             setFeedback({
                               type: "success",
@@ -634,27 +620,13 @@ export default function CompanyInfoPage() {
                           const { storageId } = await result.json();
 
                           // 3. Save storage reference in company settings
-                          const derivedLogoUrl = `${process.env.NEXT_PUBLIC_CONVEX_URL || ""}/api/storage/${storageId}`;
-                          await updateSettings({
-                            companyName,
-                            companyAddress,
-                            country,
-                            states,
-                            industry,
-                            timezone,
-                            currency,
-                            pfNo: pfNo.trim() || undefined,
-                            tanNo: tanNo.trim() || undefined,
-                            panNo: panNo.trim() || undefined,
-                            esiNo: esiNo.trim() || undefined,
-                            linNo: linNo.trim() || undefined,
-                            gstNo: gstNo.trim() || undefined,
-                            registrationCertificateNo:
-                              regCertNo.trim() || undefined,
-                            twitterHandle: twitter.trim() || undefined,
-                            companyLogoUrl: derivedLogoUrl,
+                          const res = await saveCompanyLogo({
+                            logoStorageId: storageId,
+                            logoEnabled: true,
                           });
-                          setLogoUrl(derivedLogoUrl);
+                          if (res?.logoUrl) {
+                            setLogoUrl(res.logoUrl);
+                          }
                           setLogoEnabled(true);
                           setFeedback({
                             type: "success",

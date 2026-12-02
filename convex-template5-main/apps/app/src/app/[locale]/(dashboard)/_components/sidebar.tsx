@@ -62,7 +62,7 @@ export function Sidebar() {
       await performLogout({
         signOut,
         timeoutMs: 3500,
-        redirectTo: "/login",
+        redirectTo: "/",
         onError: () => {
           setLogoutError("Sign out error, redirecting...");
         },
@@ -97,7 +97,7 @@ export function Sidebar() {
   const NAV = useMemo(() => {
     if (isHR) {
       return [
-        { href: "/", label: "Dashboard", icon: LayoutDashboard },
+        { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
         {
           href: "/employees",
           label: "Employees",
@@ -151,7 +151,7 @@ export function Sidebar() {
       ];
     }
     return [
-      { href: "/", label: "Home", icon: Home },
+      { href: "/employee", label: "Home", icon: Home },
       { href: "/engage", label: "Engage", icon: Sparkles },
       {
         href: "/worklife/kudos",

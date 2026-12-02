@@ -27,7 +27,7 @@ const APPS: LauncherAppItem[] = [
   {
     id: "homepage",
     name: "Homepage",
-    href: "/",
+    href: "/admin",
     borderColor: "rgb(252, 230, 255)",
     iconColor: "rgb(170, 0, 234)",
     svg: <Home className="h-4 w-4" />,
