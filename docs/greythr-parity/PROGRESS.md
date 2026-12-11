@@ -2,7 +2,7 @@
 DONE (built + spot-checked on localhost): Payroll Information, Inputs, Verify (12) + payroll-header wiring; Payroll Admin (9) + Setup (4).
 DONE: Payroll Payout (4) + Published Info (10) — whole Payroll app done (46).
 DONE: Employee app (17); Leave+Workflow+User Admin+Backroom (13).
-DONE: System Settings (43); Reports (195 reports, Query Builder, Analytics Hub). ALL HR SCREENS BUILT (2026-12-12). Remaining: backends for UI-only screens; data-filled visual checks once payroll data exists; uncommitted.
+DONE: System Settings (43); Reports (195 reports, Query Builder, Analytics Hub). ALL HR SCREENS BUILT (2026-12-12). Remaining: backends for UI-only screens; data-filled visual checks once payroll data exists; pushed on branch feat/greythr-parity, PR #2 (backend NOT deployed, by user choice).
 Note: next.config.mjs HSTS header is now production-only (it forced Chrome to https://localhost and broke local testing).
  same as BRIEF.md + per-area route tables (see conversation).
 
