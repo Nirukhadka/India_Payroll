@@ -3414,3 +3414,122 @@ export const getPfForm5 = query({
     };
   },
 });
+
+
+export const getPfForm6A = query({
+  args: {
+    workspaceId: v.id("workspaces"),
+    fromMonth: v.string(),
+    employeeMode: v.union(v.literal("all"), v.literal("selected")),
+    selectedEmployeeIds: v.optional(v.array(v.id("employees"))),
+    pfAdminPct: v.optional(v.number()),
+    edliPct: v.optional(v.number()),
+    edliAdminPct: v.optional(v.number()),
+    calcEdliOnFull: v.optional(v.boolean()),
+  },
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new Error("Unauthenticated");
+    const membership = await ctx.db
+      .query("members")
+      .withIndex("by_user_workspace", (q) =>
+        q.eq("userId", userId).eq("workspaceId", args.workspaceId)
+      )
+      .first();
+    if (!membership || !["admin", "owner", "hr"].includes(membership.role)) {
+      throw new Error("Forbidden");
+    }
+
+    const workspace = await ctx.db.get(args.workspaceId);
+    const companyName = workspace?.name ?? "IndiaPay Workspace";
+    const companyAddress = (workspace as any)?.address ?? "";
+
+    let employees = await ctx.db
+      .query("employees")
+      .withIndex("by_workspace", (q) => q.eq("workspaceId", args.workspaceId))
+      .collect();
+    if (args.employeeMode === "selected") {
+      const sel = new Set((args.selectedEmployeeIds ?? []).map(String));
+      employees = employees.filter((e) => sel.has(String(e._id)));
+    }
+    const empMap = new Map(employees.map((e: any) => [String(e._id), e]));
+
+    const runs = await ctx.db
+      .query("payrollRuns")
+      .withIndex("by_workspace", (q) => q.eq("workspaceId", args.workspaceId))
+      .collect();
+    const run = runs.find((r: any) => r.periodMonth === args.fromMonth || r.month === args.fromMonth);
+    const pItems = run
+      ? await ctx.db.query("payrollItems").withIndex("by_run", (q) => q.eq("payrollRunId", run._id)).collect()
+      : [];
+
+    const rows: any[] = [];
+    let totalWages = 0;
+    let totalEdliWages = 0;
+    let totalWorkerEpf = 0;
+    let totalEmprEpf = 0;
+    let totalEmprEps = 0;
+
+    for (const pi of pItems as any[]) {
+      const emp = empMap.get(String(pi.employeeId));
+      if (!emp) continue;
+      const workerEpf = Number(pi.pf ?? pi.pfEmployee ?? 0);
+      if (workerEpf <= 0) continue;
+
+      const basic = Number(pi.basic ?? 0);
+      const pfWage = Math.min(basic, 15000);
+      const eps = Math.round(pfWage * 0.0833);
+      const emprEpf = Math.max(0, workerEpf - eps);
+      const fullName = `${emp.firstName ?? ""} ${emp.lastName ?? ""}`.trim() || String(emp.name ?? "");
+
+      totalWages += pfWage;
+      totalEdliWages += args.calcEdliOnFull ? basic : pfWage;
+      totalWorkerEpf += workerEpf;
+      totalEmprEpf += emprEpf;
+      totalEmprEps += eps;
+
+      rows.push({
+        _id: emp._id,
+        accountNo: emp.pfNumber ?? emp.pfNo ?? emp.uan ?? "",
+        name: fullName,
+        wages: pfWage,
+        workerEpf,
+        emprEpf,
+        emprEps: eps,
+        emprTotal: emprEpf + eps,
+        refundOfAdvance: 0,
+        vpfRate: Number(pi.vpf ?? 0) > 0 ? "VPF" : "",
+        remarks: emp.exitRemarks ?? "",
+      });
+    }
+
+    const ac1 = totalWorkerEpf + totalEmprEpf;
+    const ac10 = totalEmprEps;
+    const ac21 = Math.round(totalEdliWages * ((args.edliPct ?? 0.5) / 100));
+    const ac2 = Math.round(totalWages * ((args.pfAdminPct ?? 1.1) / 100));
+    const edliAdm = Math.round(totalEdliWages * ((args.edliAdminPct ?? 0.005) / 100));
+
+    return {
+      companyName,
+      companyAddress,
+      fromMonth: args.fromMonth,
+      rows,
+      totals: {
+        wages: totalWages,
+        workerEpf: totalWorkerEpf,
+        emprEpf: totalEmprEpf,
+        emprEps: totalEmprEps,
+        emprTotal: totalEmprEpf + totalEmprEps,
+        refundOfAdvance: 0,
+        aggregateCosts: totalWorkerEpf + totalEmprEpf + totalEmprEps,
+      },
+      remittance: {
+        ac1,
+        ac10,
+        ac21,
+        ac2,
+        edliAdm,
+      },
+    };
+  },
+});

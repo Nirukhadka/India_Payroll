@@ -18,7 +18,7 @@ import {
   Loader2,
 } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { PayrollHeader } from "./payroll-header";
 
 interface MonthItem {
@@ -40,8 +40,45 @@ export default function PayrollOverviewPage() {
   );
 
   const [helpOpen, setHelpOpen] = useState(true);
+  const [fyStartYear, setFyStartYear] = useState(2026);
   const [activeMonth, setActiveMonth] = useState("Nov");
   const [activeYear, setActiveYear] = useState("2026");
+  const [selectedDepartment, setSelectedDepartment] = useState("All");
+  const [activityOpen, setActivityOpen] = useState(false);
+  const [cutoffModalOpen, setCutoffModalOpen] = useState(false);
+  const [cutoffStart, setCutoffStart] = useState("");
+  const [cutoffEnd, setCutoffEnd] = useState("");
+  const [cutoffError, setCutoffError] = useState<string | null>(null);
+  const [savingCutoff, setSavingCutoff] = useState(false);
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("indiapay_payroll_period");
+      if (saved) {
+        const parsed = JSON.parse(saved) as {
+          month?: string;
+          year?: string;
+          fyStartYear?: number;
+        };
+        if (parsed.month) setActiveMonth(parsed.month);
+        if (parsed.year) setActiveYear(parsed.year);
+        if (parsed.fyStartYear) setFyStartYear(parsed.fyStartYear);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  const persistPeriod = (month: string, year: string, fy: number) => {
+    try {
+      localStorage.setItem(
+        "indiapay_payroll_period",
+        JSON.stringify({ month, year, fyStartYear: fy }),
+      );
+    } catch {
+      // ignore storage errors
+    }
+  };
 
   // Map month label to 2-digit month
   const MONTH_TO_NUM: Record<string, string> = {
@@ -87,6 +124,19 @@ export default function PayrollOverviewPage() {
   );
 
   const updateControl = useMutation(api.payrollLifecycle.updatePayrollControl);
+  const savedCutoff = useQuery(
+    api.payrollLifecycle.getPayrollCutoff,
+    effectiveWorkspaceId
+      ? { workspaceId: effectiveWorkspaceId, periodMonth }
+      : "skip",
+  );
+  const updateCutoff = useMutation(api.payrollLifecycle.updatePayrollCutoff);
+  const activityLogs = useQuery(
+    api.payrollLifecycle.getPayrollActivityLogs,
+    effectiveWorkspaceId && activityOpen
+      ? { workspaceId: effectiveWorkspaceId }
+      : "skip",
+  );
 
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
@@ -123,24 +173,45 @@ export default function PayrollOverviewPage() {
     setTimeout(() => setToastMessage(null), 3000);
   };
 
-  // 12-month timeline exactly matching greytHR Nov 2026 active cycle
-  const months: MonthItem[] = [
-    { label: "Apr", year: "2026", locked: true },
-    { label: "May", year: "2026", locked: true },
-    { label: "Jun", year: "2026", locked: true },
-    { label: "Jul", year: "2026", locked: true },
-    { label: "Aug", year: "2026", locked: true },
-    { label: "Sep", year: "2026", locked: true },
-    { label: "Oct", year: "2026", locked: true },
-    { label: "Nov", year: "2026", locked: false, current: true },
-    { label: "Dec", year: "2026", locked: false, isNew: true },
-    { label: "Jan", year: "2027", locked: false },
-    { label: "Feb", year: "2027", locked: false },
-    { label: "Mar", year: "2027", locked: false },
+  // 12-month timeline generated dynamically for the selected Financial Year (Apr..Mar)
+  const FY_MONTHS = [
+    "Apr",
+    "May",
+    "Jun",
+    "Jul",
+    "Aug",
+    "Sep",
+    "Oct",
+    "Nov",
+    "Dec",
+    "Jan",
+    "Feb",
+    "Mar",
   ];
+  const months: MonthItem[] = FY_MONTHS.map((label, idx) => {
+    const yr = idx < 9 ? String(fyStartYear) : String(fyStartYear + 1);
+    return {
+      label,
+      year: yr,
+      locked: fyStartYear < 2026 || (fyStartYear === 2026 && idx < 7),
+      current: fyStartYear === 2026 && label === "Nov",
+      isNew: fyStartYear === 2026 && label === "Dec",
+    };
+  });
+
+  const filteredEmployees = (employees ?? []).filter((emp: any) => {
+    if (selectedDepartment === "All") return true;
+    const dept = (emp.department ?? "").toLowerCase();
+    if (selectedDepartment === "HR") {
+      return dept === "hr" || dept === "human resources";
+    }
+    return dept === selectedDepartment.toLowerCase();
+  });
 
   const totalEmployeesCount =
-    overview?.totalEmployees ?? employees?.length ?? 0;
+    selectedDepartment === "All"
+      ? (overview?.totalEmployees ?? employees?.length ?? 0)
+      : filteredEmployees.length;
   const netPayAmount = overview?.netPay ?? 0;
   const grossPayAmount = overview?.grossPay ?? 0;
   const deductionsAmount = overview?.deductions ?? 0;
@@ -171,7 +242,26 @@ export default function PayrollOverviewPage() {
   return (
     <div className="flex min-h-screen w-full flex-col bg-[#F7F7F7] text-[#394657] font-sans antialiased text-[14px]">
       {/* ── Level 1 & 2 Header with Full 8-Category Flyouts ── */}
-      <PayrollHeader currentTab="overview" />
+      <PayrollHeader
+        currentTab="overview"
+        selectedMonth={`${activeMonth}'${activeYear.slice(-2)}`}
+        monthOptions={months.map((m) => ({
+          label: `${m.label}'${m.year.slice(-2)}`,
+          value: `${m.label}'${m.year.slice(-2)}`,
+        }))}
+        onMonthChange={(val) => {
+          const [mLabel, yrShort] = val.split("'");
+          if (mLabel && yrShort) {
+            const fullYr = `20${yrShort}`;
+            setActiveMonth(mLabel);
+            setActiveYear(fullYr);
+            persistPeriod(mLabel, fullYr, fyStartYear);
+          }
+        }}
+        selectedDepartment={selectedDepartment}
+        onDepartmentChange={setSelectedDepartment}
+        onRecentActivityClick={() => setActivityOpen(true)}
+      />
 
       {/* ── Main Viewport Content matching greytHR cougar-container ── */}
       <main className="flex-1 w-full p-4 sm:p-5 space-y-4 max-w-[1920px] mx-auto pb-20">
@@ -179,7 +269,158 @@ export default function PayrollOverviewPage() {
         {toastMessage && (
           <div className="fixed top-14 right-6 z-50 rounded bg-[#1E293B] px-4 py-2 text-xs font-semibold text-white shadow-xl animate-in fade-in slide-in-from-top-2">
             {toastMessage}
+            {/* Activity Log Drawer */}
+      {activityOpen && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/40">
+          <div className="w-full max-w-md bg-white h-full shadow-xl flex flex-col">
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+              <div className="flex items-center gap-2">
+                <Clock className="h-4 w-4 text-[#3557CA]" />
+                <h3 className="text-sm font-semibold text-slate-800">
+                  Activity Log
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActivityOpen(false)}
+                className="text-xs font-medium text-slate-500 hover:text-slate-800"
+              >
+                Close
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-5 space-y-3">
+              {activityLogs === undefined ? (
+                <div className="flex justify-center py-8">
+                  <Loader2 className="h-5 w-5 animate-spin text-[#3557CA]" />
+                </div>
+              ) : activityLogs.length === 0 ? (
+                <div className="text-xs text-slate-400 text-center py-8">
+                  No recent payroll activity recorded.
+                </div>
+              ) : (
+                activityLogs.map((log: any) => (
+                  <div
+                    key={log._id}
+                    className="rounded-md border border-slate-100 bg-slate-50 p-3 text-xs space-y-1"
+                  >
+                    <div className="font-semibold text-slate-800">
+                      {log.action}
+                    </div>
+                    <div className="text-[11px] text-slate-500">
+                      {new Date(log.createdAt).toLocaleString()} ·{" "}
+                      {log.actorName}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
           </div>
+        </div>
+      )}
+
+      {/* Edit Cutoff Modal */}
+      {cutoffModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-lg bg-white shadow-xl border border-slate-200">
+            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
+              <h3 className="text-sm font-semibold text-slate-800">
+                Edit Cutoff Period — {activeMonth} {activeYear}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setCutoffModalOpen(false)}
+                className="text-xs text-slate-500 hover:text-slate-800"
+              >
+                Cancel
+              </button>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!effectiveWorkspaceId) return;
+                setCutoffError(null);
+                if (!cutoffStart.trim() || !cutoffEnd.trim()) {
+                  setCutoffError(
+                    "Cutoff Start Date and End Date are required.",
+                  );
+                  return;
+                }
+                if (cutoffEnd < cutoffStart) {
+                  setCutoffError(
+                    "Cutoff End Date must be on or after Cutoff Start Date.",
+                  );
+                  return;
+                }
+                setSavingCutoff(true);
+                try {
+                  await updateCutoff({
+                    workspaceId: effectiveWorkspaceId,
+                    periodMonth,
+                    cutoffStartDate: cutoffStart.trim(),
+                    cutoffEndDate: cutoffEnd.trim(),
+                  });
+                  setCutoffModalOpen(false);
+                  showToast("Payroll cutoff updated.");
+                } catch (err: any) {
+                  setCutoffError(
+                    err?.message ?? "Failed to update payroll cutoff.",
+                  );
+                } finally {
+                  setSavingCutoff(false);
+                }
+              }}
+              className="p-5 space-y-4"
+            >
+              {cutoffError && (
+                <div className="rounded-md bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700">
+                  {cutoffError}
+                </div>
+              )}
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff Start Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffStart}
+                  onChange={(e) => setCutoffStart(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff End Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffEnd}
+                  onChange={(e) => setCutoffEnd(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setCutoffModalOpen(false)}
+                  className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingCutoff}
+                  className="rounded-lg bg-[#3557CA] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#2a46a8] disabled:opacity-50"
+                >
+                  {savingCutoff ? "Saving..." : "Save Cutoff"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
         )}
 
         {/* 1. Help Banner Container */}
@@ -217,13 +458,172 @@ export default function PayrollOverviewPage() {
               </a>
               .
             </p>
+            {/* Activity Log Drawer */}
+      {activityOpen && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/40">
+          <div className="w-full max-w-md bg-white h-full shadow-xl flex flex-col">
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+              <div className="flex items-center gap-2">
+                <Clock className="h-4 w-4 text-[#3557CA]" />
+                <h3 className="text-sm font-semibold text-slate-800">
+                  Activity Log
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActivityOpen(false)}
+                className="text-xs font-medium text-slate-500 hover:text-slate-800"
+              >
+                Close
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-5 space-y-3">
+              {activityLogs === undefined ? (
+                <div className="flex justify-center py-8">
+                  <Loader2 className="h-5 w-5 animate-spin text-[#3557CA]" />
+                </div>
+              ) : activityLogs.length === 0 ? (
+                <div className="text-xs text-slate-400 text-center py-8">
+                  No recent payroll activity recorded.
+                </div>
+              ) : (
+                activityLogs.map((log: any) => (
+                  <div
+                    key={log._id}
+                    className="rounded-md border border-slate-100 bg-slate-50 p-3 text-xs space-y-1"
+                  >
+                    <div className="font-semibold text-slate-800">
+                      {log.action}
+                    </div>
+                    <div className="text-[11px] text-slate-500">
+                      {new Date(log.createdAt).toLocaleString()} ·{" "}
+                      {log.actorName}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
           </div>
+        </div>
+      )}
+
+      {/* Edit Cutoff Modal */}
+      {cutoffModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-lg bg-white shadow-xl border border-slate-200">
+            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
+              <h3 className="text-sm font-semibold text-slate-800">
+                Edit Cutoff Period — {activeMonth} {activeYear}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setCutoffModalOpen(false)}
+                className="text-xs text-slate-500 hover:text-slate-800"
+              >
+                Cancel
+              </button>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!effectiveWorkspaceId) return;
+                setCutoffError(null);
+                if (!cutoffStart.trim() || !cutoffEnd.trim()) {
+                  setCutoffError(
+                    "Cutoff Start Date and End Date are required.",
+                  );
+                  return;
+                }
+                if (cutoffEnd < cutoffStart) {
+                  setCutoffError(
+                    "Cutoff End Date must be on or after Cutoff Start Date.",
+                  );
+                  return;
+                }
+                setSavingCutoff(true);
+                try {
+                  await updateCutoff({
+                    workspaceId: effectiveWorkspaceId,
+                    periodMonth,
+                    cutoffStartDate: cutoffStart.trim(),
+                    cutoffEndDate: cutoffEnd.trim(),
+                  });
+                  setCutoffModalOpen(false);
+                  showToast("Payroll cutoff updated.");
+                } catch (err: any) {
+                  setCutoffError(
+                    err?.message ?? "Failed to update payroll cutoff.",
+                  );
+                } finally {
+                  setSavingCutoff(false);
+                }
+              }}
+              className="p-5 space-y-4"
+            >
+              {cutoffError && (
+                <div className="rounded-md bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700">
+                  {cutoffError}
+                </div>
+              )}
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff Start Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffStart}
+                  onChange={(e) => setCutoffStart(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff End Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffEnd}
+                  onChange={(e) => setCutoffEnd(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setCutoffModalOpen(false)}
+                  className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingCutoff}
+                  className="rounded-lg bg-[#3557CA] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#2a46a8] disabled:opacity-50"
+                >
+                  {savingCutoff ? "Saving..." : "Save Cutoff"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
         )}
 
         {/* 2. 12-Month Payroll Slider / Timeline */}
         <div className="flex items-center justify-between bg-white rounded border border-[#E4E9F0] py-1.5 px-3 shadow-2xs overflow-x-auto">
           <button
             type="button"
+            onClick={() => {
+              const nextFy = fyStartYear - 1;
+              const idx = FY_MONTHS.indexOf(activeMonth);
+              const nextYr = idx >= 0 && idx < 9 ? String(nextFy) : String(nextFy + 1);
+              setFyStartYear(nextFy);
+              setActiveYear(nextYr);
+              persistPeriod(activeMonth, nextYr, nextFy);
+            }}
             className="p-1 text-slate-400 hover:text-slate-600 transition"
             title="Previous Year"
           >
@@ -238,6 +638,7 @@ export default function PayrollOverviewPage() {
                   onClick={() => {
                     setActiveMonth(m.label);
                     setActiveYear(m.year);
+                    persistPeriod(m.label, m.year, fyStartYear);
                     showToast(`Selected ${m.label} ${m.year} payroll`);
                   }}
                   role="button"
@@ -264,7 +665,158 @@ export default function PayrollOverviewPage() {
                         New
                       </span>
                     )}
+                    {/* Activity Log Drawer */}
+      {activityOpen && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/40">
+          <div className="w-full max-w-md bg-white h-full shadow-xl flex flex-col">
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+              <div className="flex items-center gap-2">
+                <Clock className="h-4 w-4 text-[#3557CA]" />
+                <h3 className="text-sm font-semibold text-slate-800">
+                  Activity Log
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActivityOpen(false)}
+                className="text-xs font-medium text-slate-500 hover:text-slate-800"
+              >
+                Close
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-5 space-y-3">
+              {activityLogs === undefined ? (
+                <div className="flex justify-center py-8">
+                  <Loader2 className="h-5 w-5 animate-spin text-[#3557CA]" />
+                </div>
+              ) : activityLogs.length === 0 ? (
+                <div className="text-xs text-slate-400 text-center py-8">
+                  No recent payroll activity recorded.
+                </div>
+              ) : (
+                activityLogs.map((log: any) => (
+                  <div
+                    key={log._id}
+                    className="rounded-md border border-slate-100 bg-slate-50 p-3 text-xs space-y-1"
+                  >
+                    <div className="font-semibold text-slate-800">
+                      {log.action}
+                    </div>
+                    <div className="text-[11px] text-slate-500">
+                      {new Date(log.createdAt).toLocaleString()} ·{" "}
+                      {log.actorName}
+                    </div>
                   </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Cutoff Modal */}
+      {cutoffModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-lg bg-white shadow-xl border border-slate-200">
+            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
+              <h3 className="text-sm font-semibold text-slate-800">
+                Edit Cutoff Period — {activeMonth} {activeYear}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setCutoffModalOpen(false)}
+                className="text-xs text-slate-500 hover:text-slate-800"
+              >
+                Cancel
+              </button>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!effectiveWorkspaceId) return;
+                setCutoffError(null);
+                if (!cutoffStart.trim() || !cutoffEnd.trim()) {
+                  setCutoffError(
+                    "Cutoff Start Date and End Date are required.",
+                  );
+                  return;
+                }
+                if (cutoffEnd < cutoffStart) {
+                  setCutoffError(
+                    "Cutoff End Date must be on or after Cutoff Start Date.",
+                  );
+                  return;
+                }
+                setSavingCutoff(true);
+                try {
+                  await updateCutoff({
+                    workspaceId: effectiveWorkspaceId,
+                    periodMonth,
+                    cutoffStartDate: cutoffStart.trim(),
+                    cutoffEndDate: cutoffEnd.trim(),
+                  });
+                  setCutoffModalOpen(false);
+                  showToast("Payroll cutoff updated.");
+                } catch (err: any) {
+                  setCutoffError(
+                    err?.message ?? "Failed to update payroll cutoff.",
+                  );
+                } finally {
+                  setSavingCutoff(false);
+                }
+              }}
+              className="p-5 space-y-4"
+            >
+              {cutoffError && (
+                <div className="rounded-md bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700">
+                  {cutoffError}
+                </div>
+              )}
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff Start Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffStart}
+                  onChange={(e) => setCutoffStart(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff End Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffEnd}
+                  onChange={(e) => setCutoffEnd(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setCutoffModalOpen(false)}
+                  className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingCutoff}
+                  className="rounded-lg bg-[#3557CA] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#2a46a8] disabled:opacity-50"
+                >
+                  {savingCutoff ? "Saving..." : "Save Cutoff"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
                   <span
                     className={`text-[11px] ${
                       isSelected ? "text-blue-100" : "text-slate-400"
@@ -272,18 +824,479 @@ export default function PayrollOverviewPage() {
                   >
                     {m.year}
                   </span>
+                  {/* Activity Log Drawer */}
+      {activityOpen && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/40">
+          <div className="w-full max-w-md bg-white h-full shadow-xl flex flex-col">
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+              <div className="flex items-center gap-2">
+                <Clock className="h-4 w-4 text-[#3557CA]" />
+                <h3 className="text-sm font-semibold text-slate-800">
+                  Activity Log
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActivityOpen(false)}
+                className="text-xs font-medium text-slate-500 hover:text-slate-800"
+              >
+                Close
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-5 space-y-3">
+              {activityLogs === undefined ? (
+                <div className="flex justify-center py-8">
+                  <Loader2 className="h-5 w-5 animate-spin text-[#3557CA]" />
                 </div>
+              ) : activityLogs.length === 0 ? (
+                <div className="text-xs text-slate-400 text-center py-8">
+                  No recent payroll activity recorded.
+                </div>
+              ) : (
+                activityLogs.map((log: any) => (
+                  <div
+                    key={log._id}
+                    className="rounded-md border border-slate-100 bg-slate-50 p-3 text-xs space-y-1"
+                  >
+                    <div className="font-semibold text-slate-800">
+                      {log.action}
+                    </div>
+                    <div className="text-[11px] text-slate-500">
+                      {new Date(log.createdAt).toLocaleString()} ·{" "}
+                      {log.actorName}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Cutoff Modal */}
+      {cutoffModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-lg bg-white shadow-xl border border-slate-200">
+            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
+              <h3 className="text-sm font-semibold text-slate-800">
+                Edit Cutoff Period — {activeMonth} {activeYear}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setCutoffModalOpen(false)}
+                className="text-xs text-slate-500 hover:text-slate-800"
+              >
+                Cancel
+              </button>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!effectiveWorkspaceId) return;
+                setCutoffError(null);
+                if (!cutoffStart.trim() || !cutoffEnd.trim()) {
+                  setCutoffError(
+                    "Cutoff Start Date and End Date are required.",
+                  );
+                  return;
+                }
+                if (cutoffEnd < cutoffStart) {
+                  setCutoffError(
+                    "Cutoff End Date must be on or after Cutoff Start Date.",
+                  );
+                  return;
+                }
+                setSavingCutoff(true);
+                try {
+                  await updateCutoff({
+                    workspaceId: effectiveWorkspaceId,
+                    periodMonth,
+                    cutoffStartDate: cutoffStart.trim(),
+                    cutoffEndDate: cutoffEnd.trim(),
+                  });
+                  setCutoffModalOpen(false);
+                  showToast("Payroll cutoff updated.");
+                } catch (err: any) {
+                  setCutoffError(
+                    err?.message ?? "Failed to update payroll cutoff.",
+                  );
+                } finally {
+                  setSavingCutoff(false);
+                }
+              }}
+              className="p-5 space-y-4"
+            >
+              {cutoffError && (
+                <div className="rounded-md bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700">
+                  {cutoffError}
+                </div>
+              )}
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff Start Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffStart}
+                  onChange={(e) => setCutoffStart(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff End Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffEnd}
+                  onChange={(e) => setCutoffEnd(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setCutoffModalOpen(false)}
+                  className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingCutoff}
+                  className="rounded-lg bg-[#3557CA] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#2a46a8] disabled:opacity-50"
+                >
+                  {savingCutoff ? "Saving..." : "Save Cutoff"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
               );
             })}
+            {/* Activity Log Drawer */}
+      {activityOpen && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/40">
+          <div className="w-full max-w-md bg-white h-full shadow-xl flex flex-col">
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+              <div className="flex items-center gap-2">
+                <Clock className="h-4 w-4 text-[#3557CA]" />
+                <h3 className="text-sm font-semibold text-slate-800">
+                  Activity Log
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActivityOpen(false)}
+                className="text-xs font-medium text-slate-500 hover:text-slate-800"
+              >
+                Close
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-5 space-y-3">
+              {activityLogs === undefined ? (
+                <div className="flex justify-center py-8">
+                  <Loader2 className="h-5 w-5 animate-spin text-[#3557CA]" />
+                </div>
+              ) : activityLogs.length === 0 ? (
+                <div className="text-xs text-slate-400 text-center py-8">
+                  No recent payroll activity recorded.
+                </div>
+              ) : (
+                activityLogs.map((log: any) => (
+                  <div
+                    key={log._id}
+                    className="rounded-md border border-slate-100 bg-slate-50 p-3 text-xs space-y-1"
+                  >
+                    <div className="font-semibold text-slate-800">
+                      {log.action}
+                    </div>
+                    <div className="text-[11px] text-slate-500">
+                      {new Date(log.createdAt).toLocaleString()} ·{" "}
+                      {log.actorName}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
           </div>
+        </div>
+      )}
+
+      {/* Edit Cutoff Modal */}
+      {cutoffModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-lg bg-white shadow-xl border border-slate-200">
+            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
+              <h3 className="text-sm font-semibold text-slate-800">
+                Edit Cutoff Period — {activeMonth} {activeYear}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setCutoffModalOpen(false)}
+                className="text-xs text-slate-500 hover:text-slate-800"
+              >
+                Cancel
+              </button>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!effectiveWorkspaceId) return;
+                setCutoffError(null);
+                if (!cutoffStart.trim() || !cutoffEnd.trim()) {
+                  setCutoffError(
+                    "Cutoff Start Date and End Date are required.",
+                  );
+                  return;
+                }
+                if (cutoffEnd < cutoffStart) {
+                  setCutoffError(
+                    "Cutoff End Date must be on or after Cutoff Start Date.",
+                  );
+                  return;
+                }
+                setSavingCutoff(true);
+                try {
+                  await updateCutoff({
+                    workspaceId: effectiveWorkspaceId,
+                    periodMonth,
+                    cutoffStartDate: cutoffStart.trim(),
+                    cutoffEndDate: cutoffEnd.trim(),
+                  });
+                  setCutoffModalOpen(false);
+                  showToast("Payroll cutoff updated.");
+                } catch (err: any) {
+                  setCutoffError(
+                    err?.message ?? "Failed to update payroll cutoff.",
+                  );
+                } finally {
+                  setSavingCutoff(false);
+                }
+              }}
+              className="p-5 space-y-4"
+            >
+              {cutoffError && (
+                <div className="rounded-md bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700">
+                  {cutoffError}
+                </div>
+              )}
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff Start Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffStart}
+                  onChange={(e) => setCutoffStart(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff End Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffEnd}
+                  onChange={(e) => setCutoffEnd(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setCutoffModalOpen(false)}
+                  className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingCutoff}
+                  className="rounded-lg bg-[#3557CA] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#2a46a8] disabled:opacity-50"
+                >
+                  {savingCutoff ? "Saving..." : "Save Cutoff"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
           <button
             type="button"
+            onClick={() => {
+              const nextFy = fyStartYear + 1;
+              const idx = FY_MONTHS.indexOf(activeMonth);
+              const nextYr = idx >= 0 && idx < 9 ? String(nextFy) : String(nextFy + 1);
+              setFyStartYear(nextFy);
+              setActiveYear(nextYr);
+              persistPeriod(activeMonth, nextYr, nextFy);
+            }}
             className="p-1 text-slate-400 hover:text-slate-600 transition"
             title="Next Year"
           >
             <ChevronRight className="h-4 w-4" />
           </button>
+          {/* Activity Log Drawer */}
+      {activityOpen && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/40">
+          <div className="w-full max-w-md bg-white h-full shadow-xl flex flex-col">
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+              <div className="flex items-center gap-2">
+                <Clock className="h-4 w-4 text-[#3557CA]" />
+                <h3 className="text-sm font-semibold text-slate-800">
+                  Activity Log
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActivityOpen(false)}
+                className="text-xs font-medium text-slate-500 hover:text-slate-800"
+              >
+                Close
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-5 space-y-3">
+              {activityLogs === undefined ? (
+                <div className="flex justify-center py-8">
+                  <Loader2 className="h-5 w-5 animate-spin text-[#3557CA]" />
+                </div>
+              ) : activityLogs.length === 0 ? (
+                <div className="text-xs text-slate-400 text-center py-8">
+                  No recent payroll activity recorded.
+                </div>
+              ) : (
+                activityLogs.map((log: any) => (
+                  <div
+                    key={log._id}
+                    className="rounded-md border border-slate-100 bg-slate-50 p-3 text-xs space-y-1"
+                  >
+                    <div className="font-semibold text-slate-800">
+                      {log.action}
+                    </div>
+                    <div className="text-[11px] text-slate-500">
+                      {new Date(log.createdAt).toLocaleString()} ·{" "}
+                      {log.actorName}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
         </div>
+      )}
+
+      {/* Edit Cutoff Modal */}
+      {cutoffModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-lg bg-white shadow-xl border border-slate-200">
+            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
+              <h3 className="text-sm font-semibold text-slate-800">
+                Edit Cutoff Period — {activeMonth} {activeYear}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setCutoffModalOpen(false)}
+                className="text-xs text-slate-500 hover:text-slate-800"
+              >
+                Cancel
+              </button>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!effectiveWorkspaceId) return;
+                setCutoffError(null);
+                if (!cutoffStart.trim() || !cutoffEnd.trim()) {
+                  setCutoffError(
+                    "Cutoff Start Date and End Date are required.",
+                  );
+                  return;
+                }
+                if (cutoffEnd < cutoffStart) {
+                  setCutoffError(
+                    "Cutoff End Date must be on or after Cutoff Start Date.",
+                  );
+                  return;
+                }
+                setSavingCutoff(true);
+                try {
+                  await updateCutoff({
+                    workspaceId: effectiveWorkspaceId,
+                    periodMonth,
+                    cutoffStartDate: cutoffStart.trim(),
+                    cutoffEndDate: cutoffEnd.trim(),
+                  });
+                  setCutoffModalOpen(false);
+                  showToast("Payroll cutoff updated.");
+                } catch (err: any) {
+                  setCutoffError(
+                    err?.message ?? "Failed to update payroll cutoff.",
+                  );
+                } finally {
+                  setSavingCutoff(false);
+                }
+              }}
+              className="p-5 space-y-4"
+            >
+              {cutoffError && (
+                <div className="rounded-md bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700">
+                  {cutoffError}
+                </div>
+              )}
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff Start Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffStart}
+                  onChange={(e) => setCutoffStart(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff End Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffEnd}
+                  onChange={(e) => setCutoffEnd(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setCutoffModalOpen(false)}
+                  className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingCutoff}
+                  className="rounded-lg bg-[#3557CA] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#2a46a8] disabled:opacity-50"
+                >
+                  {savingCutoff ? "Saving..." : "Save Cutoff"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
 
         {/* 3. PF Ceiling Limit Notification Strip */}
         <div className="flex items-center gap-2 rounded border border-[#F5C573] bg-[#FFF7EB] px-4 py-2.5 text-[13px] text-[#394657]">
@@ -299,7 +1312,158 @@ export default function PayrollOverviewPage() {
             </Link>
             .
           </span>
+          {/* Activity Log Drawer */}
+      {activityOpen && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/40">
+          <div className="w-full max-w-md bg-white h-full shadow-xl flex flex-col">
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+              <div className="flex items-center gap-2">
+                <Clock className="h-4 w-4 text-[#3557CA]" />
+                <h3 className="text-sm font-semibold text-slate-800">
+                  Activity Log
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActivityOpen(false)}
+                className="text-xs font-medium text-slate-500 hover:text-slate-800"
+              >
+                Close
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-5 space-y-3">
+              {activityLogs === undefined ? (
+                <div className="flex justify-center py-8">
+                  <Loader2 className="h-5 w-5 animate-spin text-[#3557CA]" />
+                </div>
+              ) : activityLogs.length === 0 ? (
+                <div className="text-xs text-slate-400 text-center py-8">
+                  No recent payroll activity recorded.
+                </div>
+              ) : (
+                activityLogs.map((log: any) => (
+                  <div
+                    key={log._id}
+                    className="rounded-md border border-slate-100 bg-slate-50 p-3 text-xs space-y-1"
+                  >
+                    <div className="font-semibold text-slate-800">
+                      {log.action}
+                    </div>
+                    <div className="text-[11px] text-slate-500">
+                      {new Date(log.createdAt).toLocaleString()} ·{" "}
+                      {log.actorName}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
         </div>
+      )}
+
+      {/* Edit Cutoff Modal */}
+      {cutoffModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-lg bg-white shadow-xl border border-slate-200">
+            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
+              <h3 className="text-sm font-semibold text-slate-800">
+                Edit Cutoff Period — {activeMonth} {activeYear}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setCutoffModalOpen(false)}
+                className="text-xs text-slate-500 hover:text-slate-800"
+              >
+                Cancel
+              </button>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!effectiveWorkspaceId) return;
+                setCutoffError(null);
+                if (!cutoffStart.trim() || !cutoffEnd.trim()) {
+                  setCutoffError(
+                    "Cutoff Start Date and End Date are required.",
+                  );
+                  return;
+                }
+                if (cutoffEnd < cutoffStart) {
+                  setCutoffError(
+                    "Cutoff End Date must be on or after Cutoff Start Date.",
+                  );
+                  return;
+                }
+                setSavingCutoff(true);
+                try {
+                  await updateCutoff({
+                    workspaceId: effectiveWorkspaceId,
+                    periodMonth,
+                    cutoffStartDate: cutoffStart.trim(),
+                    cutoffEndDate: cutoffEnd.trim(),
+                  });
+                  setCutoffModalOpen(false);
+                  showToast("Payroll cutoff updated.");
+                } catch (err: any) {
+                  setCutoffError(
+                    err?.message ?? "Failed to update payroll cutoff.",
+                  );
+                } finally {
+                  setSavingCutoff(false);
+                }
+              }}
+              className="p-5 space-y-4"
+            >
+              {cutoffError && (
+                <div className="rounded-md bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700">
+                  {cutoffError}
+                </div>
+              )}
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff Start Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffStart}
+                  onChange={(e) => setCutoffStart(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff End Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffEnd}
+                  onChange={(e) => setCutoffEnd(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setCutoffModalOpen(false)}
+                  className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingCutoff}
+                  className="rounded-lg bg-[#3557CA] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#2a46a8] disabled:opacity-50"
+                >
+                  {savingCutoff ? "Saving..." : "Save Cutoff"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
 
         {/* 4. Month Title & Process Payroll Strip */}
         <div className="flex items-center justify-between rounded-t border-t border-x border-[#E4E9F0] bg-[#EEF2F6]/60 px-5 py-3.5">
@@ -320,22 +1484,483 @@ export default function PayrollOverviewPage() {
               >
                 <Trash2 className="h-3.5 w-3.5" />
               </button>
+              {/* Activity Log Drawer */}
+      {activityOpen && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/40">
+          <div className="w-full max-w-md bg-white h-full shadow-xl flex flex-col">
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+              <div className="flex items-center gap-2">
+                <Clock className="h-4 w-4 text-[#3557CA]" />
+                <h3 className="text-sm font-semibold text-slate-800">
+                  Activity Log
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActivityOpen(false)}
+                className="text-xs font-medium text-slate-500 hover:text-slate-800"
+              >
+                Close
+              </button>
             </div>
+            <div className="flex-1 overflow-y-auto p-5 space-y-3">
+              {activityLogs === undefined ? (
+                <div className="flex justify-center py-8">
+                  <Loader2 className="h-5 w-5 animate-spin text-[#3557CA]" />
+                </div>
+              ) : activityLogs.length === 0 ? (
+                <div className="text-xs text-slate-400 text-center py-8">
+                  No recent payroll activity recorded.
+                </div>
+              ) : (
+                activityLogs.map((log: any) => (
+                  <div
+                    key={log._id}
+                    className="rounded-md border border-slate-100 bg-slate-50 p-3 text-xs space-y-1"
+                  >
+                    <div className="font-semibold text-slate-800">
+                      {log.action}
+                    </div>
+                    <div className="text-[11px] text-slate-500">
+                      {new Date(log.createdAt).toLocaleString()} ·{" "}
+                      {log.actorName}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Cutoff Modal */}
+      {cutoffModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-lg bg-white shadow-xl border border-slate-200">
+            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
+              <h3 className="text-sm font-semibold text-slate-800">
+                Edit Cutoff Period — {activeMonth} {activeYear}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setCutoffModalOpen(false)}
+                className="text-xs text-slate-500 hover:text-slate-800"
+              >
+                Cancel
+              </button>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!effectiveWorkspaceId) return;
+                setCutoffError(null);
+                if (!cutoffStart.trim() || !cutoffEnd.trim()) {
+                  setCutoffError(
+                    "Cutoff Start Date and End Date are required.",
+                  );
+                  return;
+                }
+                if (cutoffEnd < cutoffStart) {
+                  setCutoffError(
+                    "Cutoff End Date must be on or after Cutoff Start Date.",
+                  );
+                  return;
+                }
+                setSavingCutoff(true);
+                try {
+                  await updateCutoff({
+                    workspaceId: effectiveWorkspaceId,
+                    periodMonth,
+                    cutoffStartDate: cutoffStart.trim(),
+                    cutoffEndDate: cutoffEnd.trim(),
+                  });
+                  setCutoffModalOpen(false);
+                  showToast("Payroll cutoff updated.");
+                } catch (err: any) {
+                  setCutoffError(
+                    err?.message ?? "Failed to update payroll cutoff.",
+                  );
+                } finally {
+                  setSavingCutoff(false);
+                }
+              }}
+              className="p-5 space-y-4"
+            >
+              {cutoffError && (
+                <div className="rounded-md bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700">
+                  {cutoffError}
+                </div>
+              )}
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff Start Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffStart}
+                  onChange={(e) => setCutoffStart(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff End Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffEnd}
+                  onChange={(e) => setCutoffEnd(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setCutoffModalOpen(false)}
+                  className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingCutoff}
+                  className="rounded-lg bg-[#3557CA] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#2a46a8] disabled:opacity-50"
+                >
+                  {savingCutoff ? "Saving..." : "Save Cutoff"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
             <div className="flex items-center gap-1.5 text-xs text-[#5A6A7C] italic mt-0.5">
               <span>
-                Cutoff from 01 {activeMonth} {activeYear} to {workDaysCount}{" "}
-                {activeMonth} {activeYear}
+                {savedCutoff
+                  ? `Cutoff from ${savedCutoff.cutoffStartDate} to ${savedCutoff.cutoffEndDate}`
+                  : `Cutoff from 01 ${activeMonth} ${activeYear} to ${workDaysCount} ${activeMonth} ${activeYear}`}
               </span>
               <button
                 type="button"
-                onClick={() => showToast("Edit cutoff period opened")}
+                onClick={() => {
+                  const defaultStart = `${periodMonth}-01`;
+                  const defaultEnd = `${periodMonth}-${String(workDaysCount).padStart(2, "0")}`;
+                  setCutoffStart(savedCutoff?.cutoffStartDate ?? defaultStart);
+                  setCutoffEnd(savedCutoff?.cutoffEndDate ?? defaultEnd);
+                  setCutoffError(null);
+                  setCutoffModalOpen(true);
+                }}
                 title="Edit Cutoff"
                 className="text-[#0d6efd] hover:text-blue-800 not-italic"
               >
                 <Pencil className="h-3 w-3" />
               </button>
+              {/* Activity Log Drawer */}
+      {activityOpen && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/40">
+          <div className="w-full max-w-md bg-white h-full shadow-xl flex flex-col">
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+              <div className="flex items-center gap-2">
+                <Clock className="h-4 w-4 text-[#3557CA]" />
+                <h3 className="text-sm font-semibold text-slate-800">
+                  Activity Log
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActivityOpen(false)}
+                className="text-xs font-medium text-slate-500 hover:text-slate-800"
+              >
+                Close
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-5 space-y-3">
+              {activityLogs === undefined ? (
+                <div className="flex justify-center py-8">
+                  <Loader2 className="h-5 w-5 animate-spin text-[#3557CA]" />
+                </div>
+              ) : activityLogs.length === 0 ? (
+                <div className="text-xs text-slate-400 text-center py-8">
+                  No recent payroll activity recorded.
+                </div>
+              ) : (
+                activityLogs.map((log: any) => (
+                  <div
+                    key={log._id}
+                    className="rounded-md border border-slate-100 bg-slate-50 p-3 text-xs space-y-1"
+                  >
+                    <div className="font-semibold text-slate-800">
+                      {log.action}
+                    </div>
+                    <div className="text-[11px] text-slate-500">
+                      {new Date(log.createdAt).toLocaleString()} ·{" "}
+                      {log.actorName}
+                    </div>
+                  </div>
+                ))
+              )}
             </div>
           </div>
+        </div>
+      )}
+
+      {/* Edit Cutoff Modal */}
+      {cutoffModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-lg bg-white shadow-xl border border-slate-200">
+            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
+              <h3 className="text-sm font-semibold text-slate-800">
+                Edit Cutoff Period — {activeMonth} {activeYear}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setCutoffModalOpen(false)}
+                className="text-xs text-slate-500 hover:text-slate-800"
+              >
+                Cancel
+              </button>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!effectiveWorkspaceId) return;
+                setCutoffError(null);
+                if (!cutoffStart.trim() || !cutoffEnd.trim()) {
+                  setCutoffError(
+                    "Cutoff Start Date and End Date are required.",
+                  );
+                  return;
+                }
+                if (cutoffEnd < cutoffStart) {
+                  setCutoffError(
+                    "Cutoff End Date must be on or after Cutoff Start Date.",
+                  );
+                  return;
+                }
+                setSavingCutoff(true);
+                try {
+                  await updateCutoff({
+                    workspaceId: effectiveWorkspaceId,
+                    periodMonth,
+                    cutoffStartDate: cutoffStart.trim(),
+                    cutoffEndDate: cutoffEnd.trim(),
+                  });
+                  setCutoffModalOpen(false);
+                  showToast("Payroll cutoff updated.");
+                } catch (err: any) {
+                  setCutoffError(
+                    err?.message ?? "Failed to update payroll cutoff.",
+                  );
+                } finally {
+                  setSavingCutoff(false);
+                }
+              }}
+              className="p-5 space-y-4"
+            >
+              {cutoffError && (
+                <div className="rounded-md bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700">
+                  {cutoffError}
+                </div>
+              )}
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff Start Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffStart}
+                  onChange={(e) => setCutoffStart(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff End Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffEnd}
+                  onChange={(e) => setCutoffEnd(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setCutoffModalOpen(false)}
+                  className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingCutoff}
+                  className="rounded-lg bg-[#3557CA] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#2a46a8] disabled:opacity-50"
+                >
+                  {savingCutoff ? "Saving..." : "Save Cutoff"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+            {/* Activity Log Drawer */}
+      {activityOpen && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/40">
+          <div className="w-full max-w-md bg-white h-full shadow-xl flex flex-col">
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+              <div className="flex items-center gap-2">
+                <Clock className="h-4 w-4 text-[#3557CA]" />
+                <h3 className="text-sm font-semibold text-slate-800">
+                  Activity Log
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActivityOpen(false)}
+                className="text-xs font-medium text-slate-500 hover:text-slate-800"
+              >
+                Close
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-5 space-y-3">
+              {activityLogs === undefined ? (
+                <div className="flex justify-center py-8">
+                  <Loader2 className="h-5 w-5 animate-spin text-[#3557CA]" />
+                </div>
+              ) : activityLogs.length === 0 ? (
+                <div className="text-xs text-slate-400 text-center py-8">
+                  No recent payroll activity recorded.
+                </div>
+              ) : (
+                activityLogs.map((log: any) => (
+                  <div
+                    key={log._id}
+                    className="rounded-md border border-slate-100 bg-slate-50 p-3 text-xs space-y-1"
+                  >
+                    <div className="font-semibold text-slate-800">
+                      {log.action}
+                    </div>
+                    <div className="text-[11px] text-slate-500">
+                      {new Date(log.createdAt).toLocaleString()} ·{" "}
+                      {log.actorName}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Cutoff Modal */}
+      {cutoffModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-lg bg-white shadow-xl border border-slate-200">
+            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
+              <h3 className="text-sm font-semibold text-slate-800">
+                Edit Cutoff Period — {activeMonth} {activeYear}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setCutoffModalOpen(false)}
+                className="text-xs text-slate-500 hover:text-slate-800"
+              >
+                Cancel
+              </button>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!effectiveWorkspaceId) return;
+                setCutoffError(null);
+                if (!cutoffStart.trim() || !cutoffEnd.trim()) {
+                  setCutoffError(
+                    "Cutoff Start Date and End Date are required.",
+                  );
+                  return;
+                }
+                if (cutoffEnd < cutoffStart) {
+                  setCutoffError(
+                    "Cutoff End Date must be on or after Cutoff Start Date.",
+                  );
+                  return;
+                }
+                setSavingCutoff(true);
+                try {
+                  await updateCutoff({
+                    workspaceId: effectiveWorkspaceId,
+                    periodMonth,
+                    cutoffStartDate: cutoffStart.trim(),
+                    cutoffEndDate: cutoffEnd.trim(),
+                  });
+                  setCutoffModalOpen(false);
+                  showToast("Payroll cutoff updated.");
+                } catch (err: any) {
+                  setCutoffError(
+                    err?.message ?? "Failed to update payroll cutoff.",
+                  );
+                } finally {
+                  setSavingCutoff(false);
+                }
+              }}
+              className="p-5 space-y-4"
+            >
+              {cutoffError && (
+                <div className="rounded-md bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700">
+                  {cutoffError}
+                </div>
+              )}
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff Start Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffStart}
+                  onChange={(e) => setCutoffStart(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff End Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffEnd}
+                  onChange={(e) => setCutoffEnd(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setCutoffModalOpen(false)}
+                  className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingCutoff}
+                  className="rounded-lg bg-[#3557CA] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#2a46a8] disabled:opacity-50"
+                >
+                  {savingCutoff ? "Saving..." : "Save Cutoff"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
 
           <div className="flex items-center gap-3">
             <span
@@ -354,8 +1979,310 @@ export default function PayrollOverviewPage() {
             >
               Process Payroll
             </Link>
+            {/* Activity Log Drawer */}
+      {activityOpen && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/40">
+          <div className="w-full max-w-md bg-white h-full shadow-xl flex flex-col">
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+              <div className="flex items-center gap-2">
+                <Clock className="h-4 w-4 text-[#3557CA]" />
+                <h3 className="text-sm font-semibold text-slate-800">
+                  Activity Log
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActivityOpen(false)}
+                className="text-xs font-medium text-slate-500 hover:text-slate-800"
+              >
+                Close
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-5 space-y-3">
+              {activityLogs === undefined ? (
+                <div className="flex justify-center py-8">
+                  <Loader2 className="h-5 w-5 animate-spin text-[#3557CA]" />
+                </div>
+              ) : activityLogs.length === 0 ? (
+                <div className="text-xs text-slate-400 text-center py-8">
+                  No recent payroll activity recorded.
+                </div>
+              ) : (
+                activityLogs.map((log: any) => (
+                  <div
+                    key={log._id}
+                    className="rounded-md border border-slate-100 bg-slate-50 p-3 text-xs space-y-1"
+                  >
+                    <div className="font-semibold text-slate-800">
+                      {log.action}
+                    </div>
+                    <div className="text-[11px] text-slate-500">
+                      {new Date(log.createdAt).toLocaleString()} ·{" "}
+                      {log.actorName}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
           </div>
         </div>
+      )}
+
+      {/* Edit Cutoff Modal */}
+      {cutoffModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-lg bg-white shadow-xl border border-slate-200">
+            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
+              <h3 className="text-sm font-semibold text-slate-800">
+                Edit Cutoff Period — {activeMonth} {activeYear}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setCutoffModalOpen(false)}
+                className="text-xs text-slate-500 hover:text-slate-800"
+              >
+                Cancel
+              </button>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!effectiveWorkspaceId) return;
+                setCutoffError(null);
+                if (!cutoffStart.trim() || !cutoffEnd.trim()) {
+                  setCutoffError(
+                    "Cutoff Start Date and End Date are required.",
+                  );
+                  return;
+                }
+                if (cutoffEnd < cutoffStart) {
+                  setCutoffError(
+                    "Cutoff End Date must be on or after Cutoff Start Date.",
+                  );
+                  return;
+                }
+                setSavingCutoff(true);
+                try {
+                  await updateCutoff({
+                    workspaceId: effectiveWorkspaceId,
+                    periodMonth,
+                    cutoffStartDate: cutoffStart.trim(),
+                    cutoffEndDate: cutoffEnd.trim(),
+                  });
+                  setCutoffModalOpen(false);
+                  showToast("Payroll cutoff updated.");
+                } catch (err: any) {
+                  setCutoffError(
+                    err?.message ?? "Failed to update payroll cutoff.",
+                  );
+                } finally {
+                  setSavingCutoff(false);
+                }
+              }}
+              className="p-5 space-y-4"
+            >
+              {cutoffError && (
+                <div className="rounded-md bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700">
+                  {cutoffError}
+                </div>
+              )}
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff Start Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffStart}
+                  onChange={(e) => setCutoffStart(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff End Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffEnd}
+                  onChange={(e) => setCutoffEnd(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setCutoffModalOpen(false)}
+                  className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingCutoff}
+                  className="rounded-lg bg-[#3557CA] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#2a46a8] disabled:opacity-50"
+                >
+                  {savingCutoff ? "Saving..." : "Save Cutoff"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+          {/* Activity Log Drawer */}
+      {activityOpen && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/40">
+          <div className="w-full max-w-md bg-white h-full shadow-xl flex flex-col">
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+              <div className="flex items-center gap-2">
+                <Clock className="h-4 w-4 text-[#3557CA]" />
+                <h3 className="text-sm font-semibold text-slate-800">
+                  Activity Log
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActivityOpen(false)}
+                className="text-xs font-medium text-slate-500 hover:text-slate-800"
+              >
+                Close
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-5 space-y-3">
+              {activityLogs === undefined ? (
+                <div className="flex justify-center py-8">
+                  <Loader2 className="h-5 w-5 animate-spin text-[#3557CA]" />
+                </div>
+              ) : activityLogs.length === 0 ? (
+                <div className="text-xs text-slate-400 text-center py-8">
+                  No recent payroll activity recorded.
+                </div>
+              ) : (
+                activityLogs.map((log: any) => (
+                  <div
+                    key={log._id}
+                    className="rounded-md border border-slate-100 bg-slate-50 p-3 text-xs space-y-1"
+                  >
+                    <div className="font-semibold text-slate-800">
+                      {log.action}
+                    </div>
+                    <div className="text-[11px] text-slate-500">
+                      {new Date(log.createdAt).toLocaleString()} ·{" "}
+                      {log.actorName}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Cutoff Modal */}
+      {cutoffModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-lg bg-white shadow-xl border border-slate-200">
+            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
+              <h3 className="text-sm font-semibold text-slate-800">
+                Edit Cutoff Period — {activeMonth} {activeYear}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setCutoffModalOpen(false)}
+                className="text-xs text-slate-500 hover:text-slate-800"
+              >
+                Cancel
+              </button>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!effectiveWorkspaceId) return;
+                setCutoffError(null);
+                if (!cutoffStart.trim() || !cutoffEnd.trim()) {
+                  setCutoffError(
+                    "Cutoff Start Date and End Date are required.",
+                  );
+                  return;
+                }
+                if (cutoffEnd < cutoffStart) {
+                  setCutoffError(
+                    "Cutoff End Date must be on or after Cutoff Start Date.",
+                  );
+                  return;
+                }
+                setSavingCutoff(true);
+                try {
+                  await updateCutoff({
+                    workspaceId: effectiveWorkspaceId,
+                    periodMonth,
+                    cutoffStartDate: cutoffStart.trim(),
+                    cutoffEndDate: cutoffEnd.trim(),
+                  });
+                  setCutoffModalOpen(false);
+                  showToast("Payroll cutoff updated.");
+                } catch (err: any) {
+                  setCutoffError(
+                    err?.message ?? "Failed to update payroll cutoff.",
+                  );
+                } finally {
+                  setSavingCutoff(false);
+                }
+              }}
+              className="p-5 space-y-4"
+            >
+              {cutoffError && (
+                <div className="rounded-md bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700">
+                  {cutoffError}
+                </div>
+              )}
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff Start Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffStart}
+                  onChange={(e) => setCutoffStart(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff End Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffEnd}
+                  onChange={(e) => setCutoffEnd(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setCutoffModalOpen(false)}
+                  className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingCutoff}
+                  className="rounded-lg bg-[#3557CA] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#2a46a8] disabled:opacity-50"
+                >
+                  {savingCutoff ? "Saving..." : "Save Cutoff"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
 
         {/* 5. Upper Content Card: 3 Columns (Payout Details, Employee Details, Actions) */}
         <div className="grid grid-cols-1 md:grid-cols-12 gap-0 rounded-b border border-[#E4E9F0] bg-white p-5 shadow-xs">
@@ -376,11 +2303,313 @@ export default function PayrollOverviewPage() {
                     "₹0.00"
                   )}
                 </span>
+                {/* Activity Log Drawer */}
+      {activityOpen && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/40">
+          <div className="w-full max-w-md bg-white h-full shadow-xl flex flex-col">
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+              <div className="flex items-center gap-2">
+                <Clock className="h-4 w-4 text-[#3557CA]" />
+                <h3 className="text-sm font-semibold text-slate-800">
+                  Activity Log
+                </h3>
               </div>
+              <button
+                type="button"
+                onClick={() => setActivityOpen(false)}
+                className="text-xs font-medium text-slate-500 hover:text-slate-800"
+              >
+                Close
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-5 space-y-3">
+              {activityLogs === undefined ? (
+                <div className="flex justify-center py-8">
+                  <Loader2 className="h-5 w-5 animate-spin text-[#3557CA]" />
+                </div>
+              ) : activityLogs.length === 0 ? (
+                <div className="text-xs text-slate-400 text-center py-8">
+                  No recent payroll activity recorded.
+                </div>
+              ) : (
+                activityLogs.map((log: any) => (
+                  <div
+                    key={log._id}
+                    className="rounded-md border border-slate-100 bg-slate-50 p-3 text-xs space-y-1"
+                  >
+                    <div className="font-semibold text-slate-800">
+                      {log.action}
+                    </div>
+                    <div className="text-[11px] text-slate-500">
+                      {new Date(log.createdAt).toLocaleString()} ·{" "}
+                      {log.actorName}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Cutoff Modal */}
+      {cutoffModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-lg bg-white shadow-xl border border-slate-200">
+            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
+              <h3 className="text-sm font-semibold text-slate-800">
+                Edit Cutoff Period — {activeMonth} {activeYear}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setCutoffModalOpen(false)}
+                className="text-xs text-slate-500 hover:text-slate-800"
+              >
+                Cancel
+              </button>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!effectiveWorkspaceId) return;
+                setCutoffError(null);
+                if (!cutoffStart.trim() || !cutoffEnd.trim()) {
+                  setCutoffError(
+                    "Cutoff Start Date and End Date are required.",
+                  );
+                  return;
+                }
+                if (cutoffEnd < cutoffStart) {
+                  setCutoffError(
+                    "Cutoff End Date must be on or after Cutoff Start Date.",
+                  );
+                  return;
+                }
+                setSavingCutoff(true);
+                try {
+                  await updateCutoff({
+                    workspaceId: effectiveWorkspaceId,
+                    periodMonth,
+                    cutoffStartDate: cutoffStart.trim(),
+                    cutoffEndDate: cutoffEnd.trim(),
+                  });
+                  setCutoffModalOpen(false);
+                  showToast("Payroll cutoff updated.");
+                } catch (err: any) {
+                  setCutoffError(
+                    err?.message ?? "Failed to update payroll cutoff.",
+                  );
+                } finally {
+                  setSavingCutoff(false);
+                }
+              }}
+              className="p-5 space-y-4"
+            >
+              {cutoffError && (
+                <div className="rounded-md bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700">
+                  {cutoffError}
+                </div>
+              )}
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff Start Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffStart}
+                  onChange={(e) => setCutoffStart(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff End Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffEnd}
+                  onChange={(e) => setCutoffEnd(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setCutoffModalOpen(false)}
+                  className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingCutoff}
+                  className="rounded-lg bg-[#3557CA] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#2a46a8] disabled:opacity-50"
+                >
+                  {savingCutoff ? "Saving..." : "Save Cutoff"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
               <p className="text-xs text-[#5A6A7C] pl-4">
                 {hasPayrollRun ? "Net Pay" : "Net Pay (Payroll Not Processed)"}
               </p>
+              {/* Activity Log Drawer */}
+      {activityOpen && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/40">
+          <div className="w-full max-w-md bg-white h-full shadow-xl flex flex-col">
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+              <div className="flex items-center gap-2">
+                <Clock className="h-4 w-4 text-[#3557CA]" />
+                <h3 className="text-sm font-semibold text-slate-800">
+                  Activity Log
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActivityOpen(false)}
+                className="text-xs font-medium text-slate-500 hover:text-slate-800"
+              >
+                Close
+              </button>
             </div>
+            <div className="flex-1 overflow-y-auto p-5 space-y-3">
+              {activityLogs === undefined ? (
+                <div className="flex justify-center py-8">
+                  <Loader2 className="h-5 w-5 animate-spin text-[#3557CA]" />
+                </div>
+              ) : activityLogs.length === 0 ? (
+                <div className="text-xs text-slate-400 text-center py-8">
+                  No recent payroll activity recorded.
+                </div>
+              ) : (
+                activityLogs.map((log: any) => (
+                  <div
+                    key={log._id}
+                    className="rounded-md border border-slate-100 bg-slate-50 p-3 text-xs space-y-1"
+                  >
+                    <div className="font-semibold text-slate-800">
+                      {log.action}
+                    </div>
+                    <div className="text-[11px] text-slate-500">
+                      {new Date(log.createdAt).toLocaleString()} ·{" "}
+                      {log.actorName}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Cutoff Modal */}
+      {cutoffModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-lg bg-white shadow-xl border border-slate-200">
+            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
+              <h3 className="text-sm font-semibold text-slate-800">
+                Edit Cutoff Period — {activeMonth} {activeYear}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setCutoffModalOpen(false)}
+                className="text-xs text-slate-500 hover:text-slate-800"
+              >
+                Cancel
+              </button>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!effectiveWorkspaceId) return;
+                setCutoffError(null);
+                if (!cutoffStart.trim() || !cutoffEnd.trim()) {
+                  setCutoffError(
+                    "Cutoff Start Date and End Date are required.",
+                  );
+                  return;
+                }
+                if (cutoffEnd < cutoffStart) {
+                  setCutoffError(
+                    "Cutoff End Date must be on or after Cutoff Start Date.",
+                  );
+                  return;
+                }
+                setSavingCutoff(true);
+                try {
+                  await updateCutoff({
+                    workspaceId: effectiveWorkspaceId,
+                    periodMonth,
+                    cutoffStartDate: cutoffStart.trim(),
+                    cutoffEndDate: cutoffEnd.trim(),
+                  });
+                  setCutoffModalOpen(false);
+                  showToast("Payroll cutoff updated.");
+                } catch (err: any) {
+                  setCutoffError(
+                    err?.message ?? "Failed to update payroll cutoff.",
+                  );
+                } finally {
+                  setSavingCutoff(false);
+                }
+              }}
+              className="p-5 space-y-4"
+            >
+              {cutoffError && (
+                <div className="rounded-md bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700">
+                  {cutoffError}
+                </div>
+              )}
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff Start Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffStart}
+                  onChange={(e) => setCutoffStart(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff End Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffEnd}
+                  onChange={(e) => setCutoffEnd(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setCutoffModalOpen(false)}
+                  className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingCutoff}
+                  className="rounded-lg bg-[#3557CA] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#2a46a8] disabled:opacity-50"
+                >
+                  {savingCutoff ? "Saving..." : "Save Cutoff"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
 
             {/* Custom Circular Doughnut Chart matching greytHR overview */}
             <div className="my-4 flex items-center justify-center">
@@ -420,8 +2649,310 @@ export default function PayrollOverviewPage() {
                     d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
                   />
                 </svg>
+                {/* Activity Log Drawer */}
+      {activityOpen && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/40">
+          <div className="w-full max-w-md bg-white h-full shadow-xl flex flex-col">
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+              <div className="flex items-center gap-2">
+                <Clock className="h-4 w-4 text-[#3557CA]" />
+                <h3 className="text-sm font-semibold text-slate-800">
+                  Activity Log
+                </h3>
               </div>
+              <button
+                type="button"
+                onClick={() => setActivityOpen(false)}
+                className="text-xs font-medium text-slate-500 hover:text-slate-800"
+              >
+                Close
+              </button>
             </div>
+            <div className="flex-1 overflow-y-auto p-5 space-y-3">
+              {activityLogs === undefined ? (
+                <div className="flex justify-center py-8">
+                  <Loader2 className="h-5 w-5 animate-spin text-[#3557CA]" />
+                </div>
+              ) : activityLogs.length === 0 ? (
+                <div className="text-xs text-slate-400 text-center py-8">
+                  No recent payroll activity recorded.
+                </div>
+              ) : (
+                activityLogs.map((log: any) => (
+                  <div
+                    key={log._id}
+                    className="rounded-md border border-slate-100 bg-slate-50 p-3 text-xs space-y-1"
+                  >
+                    <div className="font-semibold text-slate-800">
+                      {log.action}
+                    </div>
+                    <div className="text-[11px] text-slate-500">
+                      {new Date(log.createdAt).toLocaleString()} ·{" "}
+                      {log.actorName}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Cutoff Modal */}
+      {cutoffModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-lg bg-white shadow-xl border border-slate-200">
+            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
+              <h3 className="text-sm font-semibold text-slate-800">
+                Edit Cutoff Period — {activeMonth} {activeYear}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setCutoffModalOpen(false)}
+                className="text-xs text-slate-500 hover:text-slate-800"
+              >
+                Cancel
+              </button>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!effectiveWorkspaceId) return;
+                setCutoffError(null);
+                if (!cutoffStart.trim() || !cutoffEnd.trim()) {
+                  setCutoffError(
+                    "Cutoff Start Date and End Date are required.",
+                  );
+                  return;
+                }
+                if (cutoffEnd < cutoffStart) {
+                  setCutoffError(
+                    "Cutoff End Date must be on or after Cutoff Start Date.",
+                  );
+                  return;
+                }
+                setSavingCutoff(true);
+                try {
+                  await updateCutoff({
+                    workspaceId: effectiveWorkspaceId,
+                    periodMonth,
+                    cutoffStartDate: cutoffStart.trim(),
+                    cutoffEndDate: cutoffEnd.trim(),
+                  });
+                  setCutoffModalOpen(false);
+                  showToast("Payroll cutoff updated.");
+                } catch (err: any) {
+                  setCutoffError(
+                    err?.message ?? "Failed to update payroll cutoff.",
+                  );
+                } finally {
+                  setSavingCutoff(false);
+                }
+              }}
+              className="p-5 space-y-4"
+            >
+              {cutoffError && (
+                <div className="rounded-md bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700">
+                  {cutoffError}
+                </div>
+              )}
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff Start Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffStart}
+                  onChange={(e) => setCutoffStart(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff End Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffEnd}
+                  onChange={(e) => setCutoffEnd(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setCutoffModalOpen(false)}
+                  className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingCutoff}
+                  className="rounded-lg bg-[#3557CA] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#2a46a8] disabled:opacity-50"
+                >
+                  {savingCutoff ? "Saving..." : "Save Cutoff"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+              {/* Activity Log Drawer */}
+      {activityOpen && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/40">
+          <div className="w-full max-w-md bg-white h-full shadow-xl flex flex-col">
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+              <div className="flex items-center gap-2">
+                <Clock className="h-4 w-4 text-[#3557CA]" />
+                <h3 className="text-sm font-semibold text-slate-800">
+                  Activity Log
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActivityOpen(false)}
+                className="text-xs font-medium text-slate-500 hover:text-slate-800"
+              >
+                Close
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-5 space-y-3">
+              {activityLogs === undefined ? (
+                <div className="flex justify-center py-8">
+                  <Loader2 className="h-5 w-5 animate-spin text-[#3557CA]" />
+                </div>
+              ) : activityLogs.length === 0 ? (
+                <div className="text-xs text-slate-400 text-center py-8">
+                  No recent payroll activity recorded.
+                </div>
+              ) : (
+                activityLogs.map((log: any) => (
+                  <div
+                    key={log._id}
+                    className="rounded-md border border-slate-100 bg-slate-50 p-3 text-xs space-y-1"
+                  >
+                    <div className="font-semibold text-slate-800">
+                      {log.action}
+                    </div>
+                    <div className="text-[11px] text-slate-500">
+                      {new Date(log.createdAt).toLocaleString()} ·{" "}
+                      {log.actorName}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Cutoff Modal */}
+      {cutoffModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-lg bg-white shadow-xl border border-slate-200">
+            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
+              <h3 className="text-sm font-semibold text-slate-800">
+                Edit Cutoff Period — {activeMonth} {activeYear}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setCutoffModalOpen(false)}
+                className="text-xs text-slate-500 hover:text-slate-800"
+              >
+                Cancel
+              </button>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!effectiveWorkspaceId) return;
+                setCutoffError(null);
+                if (!cutoffStart.trim() || !cutoffEnd.trim()) {
+                  setCutoffError(
+                    "Cutoff Start Date and End Date are required.",
+                  );
+                  return;
+                }
+                if (cutoffEnd < cutoffStart) {
+                  setCutoffError(
+                    "Cutoff End Date must be on or after Cutoff Start Date.",
+                  );
+                  return;
+                }
+                setSavingCutoff(true);
+                try {
+                  await updateCutoff({
+                    workspaceId: effectiveWorkspaceId,
+                    periodMonth,
+                    cutoffStartDate: cutoffStart.trim(),
+                    cutoffEndDate: cutoffEnd.trim(),
+                  });
+                  setCutoffModalOpen(false);
+                  showToast("Payroll cutoff updated.");
+                } catch (err: any) {
+                  setCutoffError(
+                    err?.message ?? "Failed to update payroll cutoff.",
+                  );
+                } finally {
+                  setSavingCutoff(false);
+                }
+              }}
+              className="p-5 space-y-4"
+            >
+              {cutoffError && (
+                <div className="rounded-md bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700">
+                  {cutoffError}
+                </div>
+              )}
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff Start Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffStart}
+                  onChange={(e) => setCutoffStart(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff End Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffEnd}
+                  onChange={(e) => setCutoffEnd(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setCutoffModalOpen(false)}
+                  className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingCutoff}
+                  className="rounded-lg bg-[#3557CA] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#2a46a8] disabled:opacity-50"
+                >
+                  {savingCutoff ? "Saving..." : "Save Cutoff"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
 
             {/* Metrics Breakdown Table */}
             <table className="w-full text-xs text-[#394657] mt-2">
@@ -439,10 +2970,312 @@ export default function PayrollOverviewPage() {
                           "₹0.00"
                         )}
                       </span>
+                      {/* Activity Log Drawer */}
+      {activityOpen && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/40">
+          <div className="w-full max-w-md bg-white h-full shadow-xl flex flex-col">
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+              <div className="flex items-center gap-2">
+                <Clock className="h-4 w-4 text-[#3557CA]" />
+                <h3 className="text-sm font-semibold text-slate-800">
+                  Activity Log
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActivityOpen(false)}
+                className="text-xs font-medium text-slate-500 hover:text-slate-800"
+              >
+                Close
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-5 space-y-3">
+              {activityLogs === undefined ? (
+                <div className="flex justify-center py-8">
+                  <Loader2 className="h-5 w-5 animate-spin text-[#3557CA]" />
+                </div>
+              ) : activityLogs.length === 0 ? (
+                <div className="text-xs text-slate-400 text-center py-8">
+                  No recent payroll activity recorded.
+                </div>
+              ) : (
+                activityLogs.map((log: any) => (
+                  <div
+                    key={log._id}
+                    className="rounded-md border border-slate-100 bg-slate-50 p-3 text-xs space-y-1"
+                  >
+                    <div className="font-semibold text-slate-800">
+                      {log.action}
                     </div>
+                    <div className="text-[11px] text-slate-500">
+                      {new Date(log.createdAt).toLocaleString()} ·{" "}
+                      {log.actorName}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Cutoff Modal */}
+      {cutoffModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-lg bg-white shadow-xl border border-slate-200">
+            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
+              <h3 className="text-sm font-semibold text-slate-800">
+                Edit Cutoff Period — {activeMonth} {activeYear}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setCutoffModalOpen(false)}
+                className="text-xs text-slate-500 hover:text-slate-800"
+              >
+                Cancel
+              </button>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!effectiveWorkspaceId) return;
+                setCutoffError(null);
+                if (!cutoffStart.trim() || !cutoffEnd.trim()) {
+                  setCutoffError(
+                    "Cutoff Start Date and End Date are required.",
+                  );
+                  return;
+                }
+                if (cutoffEnd < cutoffStart) {
+                  setCutoffError(
+                    "Cutoff End Date must be on or after Cutoff Start Date.",
+                  );
+                  return;
+                }
+                setSavingCutoff(true);
+                try {
+                  await updateCutoff({
+                    workspaceId: effectiveWorkspaceId,
+                    periodMonth,
+                    cutoffStartDate: cutoffStart.trim(),
+                    cutoffEndDate: cutoffEnd.trim(),
+                  });
+                  setCutoffModalOpen(false);
+                  showToast("Payroll cutoff updated.");
+                } catch (err: any) {
+                  setCutoffError(
+                    err?.message ?? "Failed to update payroll cutoff.",
+                  );
+                } finally {
+                  setSavingCutoff(false);
+                }
+              }}
+              className="p-5 space-y-4"
+            >
+              {cutoffError && (
+                <div className="rounded-md bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700">
+                  {cutoffError}
+                </div>
+              )}
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff Start Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffStart}
+                  onChange={(e) => setCutoffStart(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff End Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffEnd}
+                  onChange={(e) => setCutoffEnd(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setCutoffModalOpen(false)}
+                  className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingCutoff}
+                  className="rounded-lg bg-[#3557CA] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#2a46a8] disabled:opacity-50"
+                >
+                  {savingCutoff ? "Saving..." : "Save Cutoff"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
                     <div className="text-[11px] text-[#5A6A7C] pl-3.5">
                       Gross Pay
+                      {/* Activity Log Drawer */}
+      {activityOpen && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/40">
+          <div className="w-full max-w-md bg-white h-full shadow-xl flex flex-col">
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+              <div className="flex items-center gap-2">
+                <Clock className="h-4 w-4 text-[#3557CA]" />
+                <h3 className="text-sm font-semibold text-slate-800">
+                  Activity Log
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActivityOpen(false)}
+                className="text-xs font-medium text-slate-500 hover:text-slate-800"
+              >
+                Close
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-5 space-y-3">
+              {activityLogs === undefined ? (
+                <div className="flex justify-center py-8">
+                  <Loader2 className="h-5 w-5 animate-spin text-[#3557CA]" />
+                </div>
+              ) : activityLogs.length === 0 ? (
+                <div className="text-xs text-slate-400 text-center py-8">
+                  No recent payroll activity recorded.
+                </div>
+              ) : (
+                activityLogs.map((log: any) => (
+                  <div
+                    key={log._id}
+                    className="rounded-md border border-slate-100 bg-slate-50 p-3 text-xs space-y-1"
+                  >
+                    <div className="font-semibold text-slate-800">
+                      {log.action}
                     </div>
+                    <div className="text-[11px] text-slate-500">
+                      {new Date(log.createdAt).toLocaleString()} ·{" "}
+                      {log.actorName}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Cutoff Modal */}
+      {cutoffModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-lg bg-white shadow-xl border border-slate-200">
+            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
+              <h3 className="text-sm font-semibold text-slate-800">
+                Edit Cutoff Period — {activeMonth} {activeYear}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setCutoffModalOpen(false)}
+                className="text-xs text-slate-500 hover:text-slate-800"
+              >
+                Cancel
+              </button>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!effectiveWorkspaceId) return;
+                setCutoffError(null);
+                if (!cutoffStart.trim() || !cutoffEnd.trim()) {
+                  setCutoffError(
+                    "Cutoff Start Date and End Date are required.",
+                  );
+                  return;
+                }
+                if (cutoffEnd < cutoffStart) {
+                  setCutoffError(
+                    "Cutoff End Date must be on or after Cutoff Start Date.",
+                  );
+                  return;
+                }
+                setSavingCutoff(true);
+                try {
+                  await updateCutoff({
+                    workspaceId: effectiveWorkspaceId,
+                    periodMonth,
+                    cutoffStartDate: cutoffStart.trim(),
+                    cutoffEndDate: cutoffEnd.trim(),
+                  });
+                  setCutoffModalOpen(false);
+                  showToast("Payroll cutoff updated.");
+                } catch (err: any) {
+                  setCutoffError(
+                    err?.message ?? "Failed to update payroll cutoff.",
+                  );
+                } finally {
+                  setSavingCutoff(false);
+                }
+              }}
+              className="p-5 space-y-4"
+            >
+              {cutoffError && (
+                <div className="rounded-md bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700">
+                  {cutoffError}
+                </div>
+              )}
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff Start Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffStart}
+                  onChange={(e) => setCutoffStart(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff End Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffEnd}
+                  onChange={(e) => setCutoffEnd(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setCutoffModalOpen(false)}
+                  className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingCutoff}
+                  className="rounded-lg bg-[#3557CA] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#2a46a8] disabled:opacity-50"
+                >
+                  {savingCutoff ? "Saving..." : "Save Cutoff"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
                   </td>
                   <td className="py-1">
                     <div className="flex items-center gap-1.5">
@@ -456,10 +3289,312 @@ export default function PayrollOverviewPage() {
                           "₹0.00"
                         )}
                       </span>
+                      {/* Activity Log Drawer */}
+      {activityOpen && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/40">
+          <div className="w-full max-w-md bg-white h-full shadow-xl flex flex-col">
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+              <div className="flex items-center gap-2">
+                <Clock className="h-4 w-4 text-[#3557CA]" />
+                <h3 className="text-sm font-semibold text-slate-800">
+                  Activity Log
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActivityOpen(false)}
+                className="text-xs font-medium text-slate-500 hover:text-slate-800"
+              >
+                Close
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-5 space-y-3">
+              {activityLogs === undefined ? (
+                <div className="flex justify-center py-8">
+                  <Loader2 className="h-5 w-5 animate-spin text-[#3557CA]" />
+                </div>
+              ) : activityLogs.length === 0 ? (
+                <div className="text-xs text-slate-400 text-center py-8">
+                  No recent payroll activity recorded.
+                </div>
+              ) : (
+                activityLogs.map((log: any) => (
+                  <div
+                    key={log._id}
+                    className="rounded-md border border-slate-100 bg-slate-50 p-3 text-xs space-y-1"
+                  >
+                    <div className="font-semibold text-slate-800">
+                      {log.action}
                     </div>
+                    <div className="text-[11px] text-slate-500">
+                      {new Date(log.createdAt).toLocaleString()} ·{" "}
+                      {log.actorName}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Cutoff Modal */}
+      {cutoffModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-lg bg-white shadow-xl border border-slate-200">
+            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
+              <h3 className="text-sm font-semibold text-slate-800">
+                Edit Cutoff Period — {activeMonth} {activeYear}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setCutoffModalOpen(false)}
+                className="text-xs text-slate-500 hover:text-slate-800"
+              >
+                Cancel
+              </button>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!effectiveWorkspaceId) return;
+                setCutoffError(null);
+                if (!cutoffStart.trim() || !cutoffEnd.trim()) {
+                  setCutoffError(
+                    "Cutoff Start Date and End Date are required.",
+                  );
+                  return;
+                }
+                if (cutoffEnd < cutoffStart) {
+                  setCutoffError(
+                    "Cutoff End Date must be on or after Cutoff Start Date.",
+                  );
+                  return;
+                }
+                setSavingCutoff(true);
+                try {
+                  await updateCutoff({
+                    workspaceId: effectiveWorkspaceId,
+                    periodMonth,
+                    cutoffStartDate: cutoffStart.trim(),
+                    cutoffEndDate: cutoffEnd.trim(),
+                  });
+                  setCutoffModalOpen(false);
+                  showToast("Payroll cutoff updated.");
+                } catch (err: any) {
+                  setCutoffError(
+                    err?.message ?? "Failed to update payroll cutoff.",
+                  );
+                } finally {
+                  setSavingCutoff(false);
+                }
+              }}
+              className="p-5 space-y-4"
+            >
+              {cutoffError && (
+                <div className="rounded-md bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700">
+                  {cutoffError}
+                </div>
+              )}
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff Start Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffStart}
+                  onChange={(e) => setCutoffStart(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff End Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffEnd}
+                  onChange={(e) => setCutoffEnd(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setCutoffModalOpen(false)}
+                  className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingCutoff}
+                  className="rounded-lg bg-[#3557CA] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#2a46a8] disabled:opacity-50"
+                >
+                  {savingCutoff ? "Saving..." : "Save Cutoff"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
                     <div className="text-[11px] text-[#5A6A7C] pl-3.5">
                       Deductions
+                      {/* Activity Log Drawer */}
+      {activityOpen && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/40">
+          <div className="w-full max-w-md bg-white h-full shadow-xl flex flex-col">
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+              <div className="flex items-center gap-2">
+                <Clock className="h-4 w-4 text-[#3557CA]" />
+                <h3 className="text-sm font-semibold text-slate-800">
+                  Activity Log
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActivityOpen(false)}
+                className="text-xs font-medium text-slate-500 hover:text-slate-800"
+              >
+                Close
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-5 space-y-3">
+              {activityLogs === undefined ? (
+                <div className="flex justify-center py-8">
+                  <Loader2 className="h-5 w-5 animate-spin text-[#3557CA]" />
+                </div>
+              ) : activityLogs.length === 0 ? (
+                <div className="text-xs text-slate-400 text-center py-8">
+                  No recent payroll activity recorded.
+                </div>
+              ) : (
+                activityLogs.map((log: any) => (
+                  <div
+                    key={log._id}
+                    className="rounded-md border border-slate-100 bg-slate-50 p-3 text-xs space-y-1"
+                  >
+                    <div className="font-semibold text-slate-800">
+                      {log.action}
                     </div>
+                    <div className="text-[11px] text-slate-500">
+                      {new Date(log.createdAt).toLocaleString()} ·{" "}
+                      {log.actorName}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Cutoff Modal */}
+      {cutoffModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-lg bg-white shadow-xl border border-slate-200">
+            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
+              <h3 className="text-sm font-semibold text-slate-800">
+                Edit Cutoff Period — {activeMonth} {activeYear}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setCutoffModalOpen(false)}
+                className="text-xs text-slate-500 hover:text-slate-800"
+              >
+                Cancel
+              </button>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!effectiveWorkspaceId) return;
+                setCutoffError(null);
+                if (!cutoffStart.trim() || !cutoffEnd.trim()) {
+                  setCutoffError(
+                    "Cutoff Start Date and End Date are required.",
+                  );
+                  return;
+                }
+                if (cutoffEnd < cutoffStart) {
+                  setCutoffError(
+                    "Cutoff End Date must be on or after Cutoff Start Date.",
+                  );
+                  return;
+                }
+                setSavingCutoff(true);
+                try {
+                  await updateCutoff({
+                    workspaceId: effectiveWorkspaceId,
+                    periodMonth,
+                    cutoffStartDate: cutoffStart.trim(),
+                    cutoffEndDate: cutoffEnd.trim(),
+                  });
+                  setCutoffModalOpen(false);
+                  showToast("Payroll cutoff updated.");
+                } catch (err: any) {
+                  setCutoffError(
+                    err?.message ?? "Failed to update payroll cutoff.",
+                  );
+                } finally {
+                  setSavingCutoff(false);
+                }
+              }}
+              className="p-5 space-y-4"
+            >
+              {cutoffError && (
+                <div className="rounded-md bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700">
+                  {cutoffError}
+                </div>
+              )}
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff Start Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffStart}
+                  onChange={(e) => setCutoffStart(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff End Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffEnd}
+                  onChange={(e) => setCutoffEnd(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setCutoffModalOpen(false)}
+                  className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingCutoff}
+                  className="rounded-lg bg-[#3557CA] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#2a46a8] disabled:opacity-50"
+                >
+                  {savingCutoff ? "Saving..." : "Save Cutoff"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
                   </td>
                 </tr>
                 <tr>
@@ -469,15 +3604,468 @@ export default function PayrollOverviewPage() {
                       <span className="font-semibold text-slate-800">
                         {workDaysCount}
                       </span>
+                      {/* Activity Log Drawer */}
+      {activityOpen && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/40">
+          <div className="w-full max-w-md bg-white h-full shadow-xl flex flex-col">
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+              <div className="flex items-center gap-2">
+                <Clock className="h-4 w-4 text-[#3557CA]" />
+                <h3 className="text-sm font-semibold text-slate-800">
+                  Activity Log
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActivityOpen(false)}
+                className="text-xs font-medium text-slate-500 hover:text-slate-800"
+              >
+                Close
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-5 space-y-3">
+              {activityLogs === undefined ? (
+                <div className="flex justify-center py-8">
+                  <Loader2 className="h-5 w-5 animate-spin text-[#3557CA]" />
+                </div>
+              ) : activityLogs.length === 0 ? (
+                <div className="text-xs text-slate-400 text-center py-8">
+                  No recent payroll activity recorded.
+                </div>
+              ) : (
+                activityLogs.map((log: any) => (
+                  <div
+                    key={log._id}
+                    className="rounded-md border border-slate-100 bg-slate-50 p-3 text-xs space-y-1"
+                  >
+                    <div className="font-semibold text-slate-800">
+                      {log.action}
                     </div>
+                    <div className="text-[11px] text-slate-500">
+                      {new Date(log.createdAt).toLocaleString()} ·{" "}
+                      {log.actorName}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Cutoff Modal */}
+      {cutoffModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-lg bg-white shadow-xl border border-slate-200">
+            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
+              <h3 className="text-sm font-semibold text-slate-800">
+                Edit Cutoff Period — {activeMonth} {activeYear}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setCutoffModalOpen(false)}
+                className="text-xs text-slate-500 hover:text-slate-800"
+              >
+                Cancel
+              </button>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!effectiveWorkspaceId) return;
+                setCutoffError(null);
+                if (!cutoffStart.trim() || !cutoffEnd.trim()) {
+                  setCutoffError(
+                    "Cutoff Start Date and End Date are required.",
+                  );
+                  return;
+                }
+                if (cutoffEnd < cutoffStart) {
+                  setCutoffError(
+                    "Cutoff End Date must be on or after Cutoff Start Date.",
+                  );
+                  return;
+                }
+                setSavingCutoff(true);
+                try {
+                  await updateCutoff({
+                    workspaceId: effectiveWorkspaceId,
+                    periodMonth,
+                    cutoffStartDate: cutoffStart.trim(),
+                    cutoffEndDate: cutoffEnd.trim(),
+                  });
+                  setCutoffModalOpen(false);
+                  showToast("Payroll cutoff updated.");
+                } catch (err: any) {
+                  setCutoffError(
+                    err?.message ?? "Failed to update payroll cutoff.",
+                  );
+                } finally {
+                  setSavingCutoff(false);
+                }
+              }}
+              className="p-5 space-y-4"
+            >
+              {cutoffError && (
+                <div className="rounded-md bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700">
+                  {cutoffError}
+                </div>
+              )}
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff Start Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffStart}
+                  onChange={(e) => setCutoffStart(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff End Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffEnd}
+                  onChange={(e) => setCutoffEnd(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setCutoffModalOpen(false)}
+                  className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingCutoff}
+                  className="rounded-lg bg-[#3557CA] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#2a46a8] disabled:opacity-50"
+                >
+                  {savingCutoff ? "Saving..." : "Save Cutoff"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
                     <div className="text-[11px] text-[#5A6A7C] pl-3.5">
                       Work Days
+                      {/* Activity Log Drawer */}
+      {activityOpen && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/40">
+          <div className="w-full max-w-md bg-white h-full shadow-xl flex flex-col">
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+              <div className="flex items-center gap-2">
+                <Clock className="h-4 w-4 text-[#3557CA]" />
+                <h3 className="text-sm font-semibold text-slate-800">
+                  Activity Log
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActivityOpen(false)}
+                className="text-xs font-medium text-slate-500 hover:text-slate-800"
+              >
+                Close
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-5 space-y-3">
+              {activityLogs === undefined ? (
+                <div className="flex justify-center py-8">
+                  <Loader2 className="h-5 w-5 animate-spin text-[#3557CA]" />
+                </div>
+              ) : activityLogs.length === 0 ? (
+                <div className="text-xs text-slate-400 text-center py-8">
+                  No recent payroll activity recorded.
+                </div>
+              ) : (
+                activityLogs.map((log: any) => (
+                  <div
+                    key={log._id}
+                    className="rounded-md border border-slate-100 bg-slate-50 p-3 text-xs space-y-1"
+                  >
+                    <div className="font-semibold text-slate-800">
+                      {log.action}
                     </div>
+                    <div className="text-[11px] text-slate-500">
+                      {new Date(log.createdAt).toLocaleString()} ·{" "}
+                      {log.actorName}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Cutoff Modal */}
+      {cutoffModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-lg bg-white shadow-xl border border-slate-200">
+            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
+              <h3 className="text-sm font-semibold text-slate-800">
+                Edit Cutoff Period — {activeMonth} {activeYear}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setCutoffModalOpen(false)}
+                className="text-xs text-slate-500 hover:text-slate-800"
+              >
+                Cancel
+              </button>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!effectiveWorkspaceId) return;
+                setCutoffError(null);
+                if (!cutoffStart.trim() || !cutoffEnd.trim()) {
+                  setCutoffError(
+                    "Cutoff Start Date and End Date are required.",
+                  );
+                  return;
+                }
+                if (cutoffEnd < cutoffStart) {
+                  setCutoffError(
+                    "Cutoff End Date must be on or after Cutoff Start Date.",
+                  );
+                  return;
+                }
+                setSavingCutoff(true);
+                try {
+                  await updateCutoff({
+                    workspaceId: effectiveWorkspaceId,
+                    periodMonth,
+                    cutoffStartDate: cutoffStart.trim(),
+                    cutoffEndDate: cutoffEnd.trim(),
+                  });
+                  setCutoffModalOpen(false);
+                  showToast("Payroll cutoff updated.");
+                } catch (err: any) {
+                  setCutoffError(
+                    err?.message ?? "Failed to update payroll cutoff.",
+                  );
+                } finally {
+                  setSavingCutoff(false);
+                }
+              }}
+              className="p-5 space-y-4"
+            >
+              {cutoffError && (
+                <div className="rounded-md bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700">
+                  {cutoffError}
+                </div>
+              )}
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff Start Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffStart}
+                  onChange={(e) => setCutoffStart(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff End Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffEnd}
+                  onChange={(e) => setCutoffEnd(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setCutoffModalOpen(false)}
+                  className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingCutoff}
+                  className="rounded-lg bg-[#3557CA] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#2a46a8] disabled:opacity-50"
+                >
+                  {savingCutoff ? "Saving..." : "Save Cutoff"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
                   </td>
                 </tr>
               </tbody>
             </table>
+            {/* Activity Log Drawer */}
+      {activityOpen && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/40">
+          <div className="w-full max-w-md bg-white h-full shadow-xl flex flex-col">
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+              <div className="flex items-center gap-2">
+                <Clock className="h-4 w-4 text-[#3557CA]" />
+                <h3 className="text-sm font-semibold text-slate-800">
+                  Activity Log
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActivityOpen(false)}
+                className="text-xs font-medium text-slate-500 hover:text-slate-800"
+              >
+                Close
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-5 space-y-3">
+              {activityLogs === undefined ? (
+                <div className="flex justify-center py-8">
+                  <Loader2 className="h-5 w-5 animate-spin text-[#3557CA]" />
+                </div>
+              ) : activityLogs.length === 0 ? (
+                <div className="text-xs text-slate-400 text-center py-8">
+                  No recent payroll activity recorded.
+                </div>
+              ) : (
+                activityLogs.map((log: any) => (
+                  <div
+                    key={log._id}
+                    className="rounded-md border border-slate-100 bg-slate-50 p-3 text-xs space-y-1"
+                  >
+                    <div className="font-semibold text-slate-800">
+                      {log.action}
+                    </div>
+                    <div className="text-[11px] text-slate-500">
+                      {new Date(log.createdAt).toLocaleString()} ·{" "}
+                      {log.actorName}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
           </div>
+        </div>
+      )}
+
+      {/* Edit Cutoff Modal */}
+      {cutoffModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-lg bg-white shadow-xl border border-slate-200">
+            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
+              <h3 className="text-sm font-semibold text-slate-800">
+                Edit Cutoff Period — {activeMonth} {activeYear}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setCutoffModalOpen(false)}
+                className="text-xs text-slate-500 hover:text-slate-800"
+              >
+                Cancel
+              </button>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!effectiveWorkspaceId) return;
+                setCutoffError(null);
+                if (!cutoffStart.trim() || !cutoffEnd.trim()) {
+                  setCutoffError(
+                    "Cutoff Start Date and End Date are required.",
+                  );
+                  return;
+                }
+                if (cutoffEnd < cutoffStart) {
+                  setCutoffError(
+                    "Cutoff End Date must be on or after Cutoff Start Date.",
+                  );
+                  return;
+                }
+                setSavingCutoff(true);
+                try {
+                  await updateCutoff({
+                    workspaceId: effectiveWorkspaceId,
+                    periodMonth,
+                    cutoffStartDate: cutoffStart.trim(),
+                    cutoffEndDate: cutoffEnd.trim(),
+                  });
+                  setCutoffModalOpen(false);
+                  showToast("Payroll cutoff updated.");
+                } catch (err: any) {
+                  setCutoffError(
+                    err?.message ?? "Failed to update payroll cutoff.",
+                  );
+                } finally {
+                  setSavingCutoff(false);
+                }
+              }}
+              className="p-5 space-y-4"
+            >
+              {cutoffError && (
+                <div className="rounded-md bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700">
+                  {cutoffError}
+                </div>
+              )}
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff Start Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffStart}
+                  onChange={(e) => setCutoffStart(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff End Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffEnd}
+                  onChange={(e) => setCutoffEnd(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setCutoffModalOpen(false)}
+                  className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingCutoff}
+                  className="rounded-lg bg-[#3557CA] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#2a46a8] disabled:opacity-50"
+                >
+                  {savingCutoff ? "Saving..." : "Save Cutoff"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
 
           {/* Column 2: Employee Details */}
           <div className="md:col-span-4 border-r border-[#F0F2F5] px-6">
@@ -491,13 +4079,466 @@ export default function PayrollOverviewPage() {
                 ) : (
                   totalEmployeesCount
                 )}
+                {/* Activity Log Drawer */}
+      {activityOpen && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/40">
+          <div className="w-full max-w-md bg-white h-full shadow-xl flex flex-col">
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+              <div className="flex items-center gap-2">
+                <Clock className="h-4 w-4 text-[#3557CA]" />
+                <h3 className="text-sm font-semibold text-slate-800">
+                  Activity Log
+                </h3>
               </div>
+              <button
+                type="button"
+                onClick={() => setActivityOpen(false)}
+                className="text-xs font-medium text-slate-500 hover:text-slate-800"
+              >
+                Close
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-5 space-y-3">
+              {activityLogs === undefined ? (
+                <div className="flex justify-center py-8">
+                  <Loader2 className="h-5 w-5 animate-spin text-[#3557CA]" />
+                </div>
+              ) : activityLogs.length === 0 ? (
+                <div className="text-xs text-slate-400 text-center py-8">
+                  No recent payroll activity recorded.
+                </div>
+              ) : (
+                activityLogs.map((log: any) => (
+                  <div
+                    key={log._id}
+                    className="rounded-md border border-slate-100 bg-slate-50 p-3 text-xs space-y-1"
+                  >
+                    <div className="font-semibold text-slate-800">
+                      {log.action}
+                    </div>
+                    <div className="text-[11px] text-slate-500">
+                      {new Date(log.createdAt).toLocaleString()} ·{" "}
+                      {log.actorName}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Cutoff Modal */}
+      {cutoffModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-lg bg-white shadow-xl border border-slate-200">
+            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
+              <h3 className="text-sm font-semibold text-slate-800">
+                Edit Cutoff Period — {activeMonth} {activeYear}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setCutoffModalOpen(false)}
+                className="text-xs text-slate-500 hover:text-slate-800"
+              >
+                Cancel
+              </button>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!effectiveWorkspaceId) return;
+                setCutoffError(null);
+                if (!cutoffStart.trim() || !cutoffEnd.trim()) {
+                  setCutoffError(
+                    "Cutoff Start Date and End Date are required.",
+                  );
+                  return;
+                }
+                if (cutoffEnd < cutoffStart) {
+                  setCutoffError(
+                    "Cutoff End Date must be on or after Cutoff Start Date.",
+                  );
+                  return;
+                }
+                setSavingCutoff(true);
+                try {
+                  await updateCutoff({
+                    workspaceId: effectiveWorkspaceId,
+                    periodMonth,
+                    cutoffStartDate: cutoffStart.trim(),
+                    cutoffEndDate: cutoffEnd.trim(),
+                  });
+                  setCutoffModalOpen(false);
+                  showToast("Payroll cutoff updated.");
+                } catch (err: any) {
+                  setCutoffError(
+                    err?.message ?? "Failed to update payroll cutoff.",
+                  );
+                } finally {
+                  setSavingCutoff(false);
+                }
+              }}
+              className="p-5 space-y-4"
+            >
+              {cutoffError && (
+                <div className="rounded-md bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700">
+                  {cutoffError}
+                </div>
+              )}
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff Start Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffStart}
+                  onChange={(e) => setCutoffStart(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff End Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffEnd}
+                  onChange={(e) => setCutoffEnd(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setCutoffModalOpen(false)}
+                  className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingCutoff}
+                  className="rounded-lg bg-[#3557CA] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#2a46a8] disabled:opacity-50"
+                >
+                  {savingCutoff ? "Saving..." : "Save Cutoff"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
               <div className="text-xs text-[#5A6A7C]">Total Employees</div>
               <div className="text-xs text-[#48A84D] font-medium mt-0.5">
                 {deltaVsPrev >= 0 ? `+${deltaVsPrev}` : deltaVsPrev} vs previous
                 month
+                {/* Activity Log Drawer */}
+      {activityOpen && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/40">
+          <div className="w-full max-w-md bg-white h-full shadow-xl flex flex-col">
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+              <div className="flex items-center gap-2">
+                <Clock className="h-4 w-4 text-[#3557CA]" />
+                <h3 className="text-sm font-semibold text-slate-800">
+                  Activity Log
+                </h3>
               </div>
+              <button
+                type="button"
+                onClick={() => setActivityOpen(false)}
+                className="text-xs font-medium text-slate-500 hover:text-slate-800"
+              >
+                Close
+              </button>
             </div>
+            <div className="flex-1 overflow-y-auto p-5 space-y-3">
+              {activityLogs === undefined ? (
+                <div className="flex justify-center py-8">
+                  <Loader2 className="h-5 w-5 animate-spin text-[#3557CA]" />
+                </div>
+              ) : activityLogs.length === 0 ? (
+                <div className="text-xs text-slate-400 text-center py-8">
+                  No recent payroll activity recorded.
+                </div>
+              ) : (
+                activityLogs.map((log: any) => (
+                  <div
+                    key={log._id}
+                    className="rounded-md border border-slate-100 bg-slate-50 p-3 text-xs space-y-1"
+                  >
+                    <div className="font-semibold text-slate-800">
+                      {log.action}
+                    </div>
+                    <div className="text-[11px] text-slate-500">
+                      {new Date(log.createdAt).toLocaleString()} ·{" "}
+                      {log.actorName}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Cutoff Modal */}
+      {cutoffModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-lg bg-white shadow-xl border border-slate-200">
+            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
+              <h3 className="text-sm font-semibold text-slate-800">
+                Edit Cutoff Period — {activeMonth} {activeYear}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setCutoffModalOpen(false)}
+                className="text-xs text-slate-500 hover:text-slate-800"
+              >
+                Cancel
+              </button>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!effectiveWorkspaceId) return;
+                setCutoffError(null);
+                if (!cutoffStart.trim() || !cutoffEnd.trim()) {
+                  setCutoffError(
+                    "Cutoff Start Date and End Date are required.",
+                  );
+                  return;
+                }
+                if (cutoffEnd < cutoffStart) {
+                  setCutoffError(
+                    "Cutoff End Date must be on or after Cutoff Start Date.",
+                  );
+                  return;
+                }
+                setSavingCutoff(true);
+                try {
+                  await updateCutoff({
+                    workspaceId: effectiveWorkspaceId,
+                    periodMonth,
+                    cutoffStartDate: cutoffStart.trim(),
+                    cutoffEndDate: cutoffEnd.trim(),
+                  });
+                  setCutoffModalOpen(false);
+                  showToast("Payroll cutoff updated.");
+                } catch (err: any) {
+                  setCutoffError(
+                    err?.message ?? "Failed to update payroll cutoff.",
+                  );
+                } finally {
+                  setSavingCutoff(false);
+                }
+              }}
+              className="p-5 space-y-4"
+            >
+              {cutoffError && (
+                <div className="rounded-md bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700">
+                  {cutoffError}
+                </div>
+              )}
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff Start Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffStart}
+                  onChange={(e) => setCutoffStart(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff End Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffEnd}
+                  onChange={(e) => setCutoffEnd(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setCutoffModalOpen(false)}
+                  className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingCutoff}
+                  className="rounded-lg bg-[#3557CA] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#2a46a8] disabled:opacity-50"
+                >
+                  {savingCutoff ? "Saving..." : "Save Cutoff"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+              {/* Activity Log Drawer */}
+      {activityOpen && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/40">
+          <div className="w-full max-w-md bg-white h-full shadow-xl flex flex-col">
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+              <div className="flex items-center gap-2">
+                <Clock className="h-4 w-4 text-[#3557CA]" />
+                <h3 className="text-sm font-semibold text-slate-800">
+                  Activity Log
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActivityOpen(false)}
+                className="text-xs font-medium text-slate-500 hover:text-slate-800"
+              >
+                Close
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-5 space-y-3">
+              {activityLogs === undefined ? (
+                <div className="flex justify-center py-8">
+                  <Loader2 className="h-5 w-5 animate-spin text-[#3557CA]" />
+                </div>
+              ) : activityLogs.length === 0 ? (
+                <div className="text-xs text-slate-400 text-center py-8">
+                  No recent payroll activity recorded.
+                </div>
+              ) : (
+                activityLogs.map((log: any) => (
+                  <div
+                    key={log._id}
+                    className="rounded-md border border-slate-100 bg-slate-50 p-3 text-xs space-y-1"
+                  >
+                    <div className="font-semibold text-slate-800">
+                      {log.action}
+                    </div>
+                    <div className="text-[11px] text-slate-500">
+                      {new Date(log.createdAt).toLocaleString()} ·{" "}
+                      {log.actorName}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Cutoff Modal */}
+      {cutoffModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-lg bg-white shadow-xl border border-slate-200">
+            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
+              <h3 className="text-sm font-semibold text-slate-800">
+                Edit Cutoff Period — {activeMonth} {activeYear}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setCutoffModalOpen(false)}
+                className="text-xs text-slate-500 hover:text-slate-800"
+              >
+                Cancel
+              </button>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!effectiveWorkspaceId) return;
+                setCutoffError(null);
+                if (!cutoffStart.trim() || !cutoffEnd.trim()) {
+                  setCutoffError(
+                    "Cutoff Start Date and End Date are required.",
+                  );
+                  return;
+                }
+                if (cutoffEnd < cutoffStart) {
+                  setCutoffError(
+                    "Cutoff End Date must be on or after Cutoff Start Date.",
+                  );
+                  return;
+                }
+                setSavingCutoff(true);
+                try {
+                  await updateCutoff({
+                    workspaceId: effectiveWorkspaceId,
+                    periodMonth,
+                    cutoffStartDate: cutoffStart.trim(),
+                    cutoffEndDate: cutoffEnd.trim(),
+                  });
+                  setCutoffModalOpen(false);
+                  showToast("Payroll cutoff updated.");
+                } catch (err: any) {
+                  setCutoffError(
+                    err?.message ?? "Failed to update payroll cutoff.",
+                  );
+                } finally {
+                  setSavingCutoff(false);
+                }
+              }}
+              className="p-5 space-y-4"
+            >
+              {cutoffError && (
+                <div className="rounded-md bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700">
+                  {cutoffError}
+                </div>
+              )}
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff Start Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffStart}
+                  onChange={(e) => setCutoffStart(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff End Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffEnd}
+                  onChange={(e) => setCutoffEnd(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setCutoffModalOpen(false)}
+                  className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingCutoff}
+                  className="rounded-lg bg-[#3557CA] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#2a46a8] disabled:opacity-50"
+                >
+                  {savingCutoff ? "Saving..." : "Save Cutoff"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
 
             {/* Lifecycle Stats Table */}
             <table className="w-full text-xs text-[#394657]">
@@ -509,10 +4550,312 @@ export default function PayrollOverviewPage() {
                       <span className="font-semibold">
                         {String(additionsCount).padStart(2, "0")}
                       </span>
+                      {/* Activity Log Drawer */}
+      {activityOpen && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/40">
+          <div className="w-full max-w-md bg-white h-full shadow-xl flex flex-col">
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+              <div className="flex items-center gap-2">
+                <Clock className="h-4 w-4 text-[#3557CA]" />
+                <h3 className="text-sm font-semibold text-slate-800">
+                  Activity Log
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActivityOpen(false)}
+                className="text-xs font-medium text-slate-500 hover:text-slate-800"
+              >
+                Close
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-5 space-y-3">
+              {activityLogs === undefined ? (
+                <div className="flex justify-center py-8">
+                  <Loader2 className="h-5 w-5 animate-spin text-[#3557CA]" />
+                </div>
+              ) : activityLogs.length === 0 ? (
+                <div className="text-xs text-slate-400 text-center py-8">
+                  No recent payroll activity recorded.
+                </div>
+              ) : (
+                activityLogs.map((log: any) => (
+                  <div
+                    key={log._id}
+                    className="rounded-md border border-slate-100 bg-slate-50 p-3 text-xs space-y-1"
+                  >
+                    <div className="font-semibold text-slate-800">
+                      {log.action}
                     </div>
+                    <div className="text-[11px] text-slate-500">
+                      {new Date(log.createdAt).toLocaleString()} ·{" "}
+                      {log.actorName}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Cutoff Modal */}
+      {cutoffModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-lg bg-white shadow-xl border border-slate-200">
+            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
+              <h3 className="text-sm font-semibold text-slate-800">
+                Edit Cutoff Period — {activeMonth} {activeYear}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setCutoffModalOpen(false)}
+                className="text-xs text-slate-500 hover:text-slate-800"
+              >
+                Cancel
+              </button>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!effectiveWorkspaceId) return;
+                setCutoffError(null);
+                if (!cutoffStart.trim() || !cutoffEnd.trim()) {
+                  setCutoffError(
+                    "Cutoff Start Date and End Date are required.",
+                  );
+                  return;
+                }
+                if (cutoffEnd < cutoffStart) {
+                  setCutoffError(
+                    "Cutoff End Date must be on or after Cutoff Start Date.",
+                  );
+                  return;
+                }
+                setSavingCutoff(true);
+                try {
+                  await updateCutoff({
+                    workspaceId: effectiveWorkspaceId,
+                    periodMonth,
+                    cutoffStartDate: cutoffStart.trim(),
+                    cutoffEndDate: cutoffEnd.trim(),
+                  });
+                  setCutoffModalOpen(false);
+                  showToast("Payroll cutoff updated.");
+                } catch (err: any) {
+                  setCutoffError(
+                    err?.message ?? "Failed to update payroll cutoff.",
+                  );
+                } finally {
+                  setSavingCutoff(false);
+                }
+              }}
+              className="p-5 space-y-4"
+            >
+              {cutoffError && (
+                <div className="rounded-md bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700">
+                  {cutoffError}
+                </div>
+              )}
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff Start Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffStart}
+                  onChange={(e) => setCutoffStart(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff End Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffEnd}
+                  onChange={(e) => setCutoffEnd(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setCutoffModalOpen(false)}
+                  className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingCutoff}
+                  className="rounded-lg bg-[#3557CA] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#2a46a8] disabled:opacity-50"
+                >
+                  {savingCutoff ? "Saving..." : "Save Cutoff"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
                     <div className="text-[11px] text-[#5A6A7C] pl-3.5">
                       Addition
+                      {/* Activity Log Drawer */}
+      {activityOpen && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/40">
+          <div className="w-full max-w-md bg-white h-full shadow-xl flex flex-col">
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+              <div className="flex items-center gap-2">
+                <Clock className="h-4 w-4 text-[#3557CA]" />
+                <h3 className="text-sm font-semibold text-slate-800">
+                  Activity Log
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActivityOpen(false)}
+                className="text-xs font-medium text-slate-500 hover:text-slate-800"
+              >
+                Close
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-5 space-y-3">
+              {activityLogs === undefined ? (
+                <div className="flex justify-center py-8">
+                  <Loader2 className="h-5 w-5 animate-spin text-[#3557CA]" />
+                </div>
+              ) : activityLogs.length === 0 ? (
+                <div className="text-xs text-slate-400 text-center py-8">
+                  No recent payroll activity recorded.
+                </div>
+              ) : (
+                activityLogs.map((log: any) => (
+                  <div
+                    key={log._id}
+                    className="rounded-md border border-slate-100 bg-slate-50 p-3 text-xs space-y-1"
+                  >
+                    <div className="font-semibold text-slate-800">
+                      {log.action}
                     </div>
+                    <div className="text-[11px] text-slate-500">
+                      {new Date(log.createdAt).toLocaleString()} ·{" "}
+                      {log.actorName}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Cutoff Modal */}
+      {cutoffModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-lg bg-white shadow-xl border border-slate-200">
+            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
+              <h3 className="text-sm font-semibold text-slate-800">
+                Edit Cutoff Period — {activeMonth} {activeYear}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setCutoffModalOpen(false)}
+                className="text-xs text-slate-500 hover:text-slate-800"
+              >
+                Cancel
+              </button>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!effectiveWorkspaceId) return;
+                setCutoffError(null);
+                if (!cutoffStart.trim() || !cutoffEnd.trim()) {
+                  setCutoffError(
+                    "Cutoff Start Date and End Date are required.",
+                  );
+                  return;
+                }
+                if (cutoffEnd < cutoffStart) {
+                  setCutoffError(
+                    "Cutoff End Date must be on or after Cutoff Start Date.",
+                  );
+                  return;
+                }
+                setSavingCutoff(true);
+                try {
+                  await updateCutoff({
+                    workspaceId: effectiveWorkspaceId,
+                    periodMonth,
+                    cutoffStartDate: cutoffStart.trim(),
+                    cutoffEndDate: cutoffEnd.trim(),
+                  });
+                  setCutoffModalOpen(false);
+                  showToast("Payroll cutoff updated.");
+                } catch (err: any) {
+                  setCutoffError(
+                    err?.message ?? "Failed to update payroll cutoff.",
+                  );
+                } finally {
+                  setSavingCutoff(false);
+                }
+              }}
+              className="p-5 space-y-4"
+            >
+              {cutoffError && (
+                <div className="rounded-md bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700">
+                  {cutoffError}
+                </div>
+              )}
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff Start Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffStart}
+                  onChange={(e) => setCutoffStart(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff End Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffEnd}
+                  onChange={(e) => setCutoffEnd(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setCutoffModalOpen(false)}
+                  className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingCutoff}
+                  className="rounded-lg bg-[#3557CA] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#2a46a8] disabled:opacity-50"
+                >
+                  {savingCutoff ? "Saving..." : "Save Cutoff"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
                   </td>
                   <td className="py-1">
                     <div className="flex items-center gap-1.5">
@@ -520,10 +4863,312 @@ export default function PayrollOverviewPage() {
                       <span className="font-semibold">
                         {String(settlementsCount).padStart(2, "0")}
                       </span>
+                      {/* Activity Log Drawer */}
+      {activityOpen && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/40">
+          <div className="w-full max-w-md bg-white h-full shadow-xl flex flex-col">
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+              <div className="flex items-center gap-2">
+                <Clock className="h-4 w-4 text-[#3557CA]" />
+                <h3 className="text-sm font-semibold text-slate-800">
+                  Activity Log
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActivityOpen(false)}
+                className="text-xs font-medium text-slate-500 hover:text-slate-800"
+              >
+                Close
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-5 space-y-3">
+              {activityLogs === undefined ? (
+                <div className="flex justify-center py-8">
+                  <Loader2 className="h-5 w-5 animate-spin text-[#3557CA]" />
+                </div>
+              ) : activityLogs.length === 0 ? (
+                <div className="text-xs text-slate-400 text-center py-8">
+                  No recent payroll activity recorded.
+                </div>
+              ) : (
+                activityLogs.map((log: any) => (
+                  <div
+                    key={log._id}
+                    className="rounded-md border border-slate-100 bg-slate-50 p-3 text-xs space-y-1"
+                  >
+                    <div className="font-semibold text-slate-800">
+                      {log.action}
                     </div>
+                    <div className="text-[11px] text-slate-500">
+                      {new Date(log.createdAt).toLocaleString()} ·{" "}
+                      {log.actorName}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Cutoff Modal */}
+      {cutoffModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-lg bg-white shadow-xl border border-slate-200">
+            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
+              <h3 className="text-sm font-semibold text-slate-800">
+                Edit Cutoff Period — {activeMonth} {activeYear}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setCutoffModalOpen(false)}
+                className="text-xs text-slate-500 hover:text-slate-800"
+              >
+                Cancel
+              </button>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!effectiveWorkspaceId) return;
+                setCutoffError(null);
+                if (!cutoffStart.trim() || !cutoffEnd.trim()) {
+                  setCutoffError(
+                    "Cutoff Start Date and End Date are required.",
+                  );
+                  return;
+                }
+                if (cutoffEnd < cutoffStart) {
+                  setCutoffError(
+                    "Cutoff End Date must be on or after Cutoff Start Date.",
+                  );
+                  return;
+                }
+                setSavingCutoff(true);
+                try {
+                  await updateCutoff({
+                    workspaceId: effectiveWorkspaceId,
+                    periodMonth,
+                    cutoffStartDate: cutoffStart.trim(),
+                    cutoffEndDate: cutoffEnd.trim(),
+                  });
+                  setCutoffModalOpen(false);
+                  showToast("Payroll cutoff updated.");
+                } catch (err: any) {
+                  setCutoffError(
+                    err?.message ?? "Failed to update payroll cutoff.",
+                  );
+                } finally {
+                  setSavingCutoff(false);
+                }
+              }}
+              className="p-5 space-y-4"
+            >
+              {cutoffError && (
+                <div className="rounded-md bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700">
+                  {cutoffError}
+                </div>
+              )}
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff Start Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffStart}
+                  onChange={(e) => setCutoffStart(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff End Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffEnd}
+                  onChange={(e) => setCutoffEnd(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setCutoffModalOpen(false)}
+                  className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingCutoff}
+                  className="rounded-lg bg-[#3557CA] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#2a46a8] disabled:opacity-50"
+                >
+                  {savingCutoff ? "Saving..." : "Save Cutoff"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
                     <div className="text-[11px] text-[#5A6A7C] pl-3.5">
                       Settlements
+                      {/* Activity Log Drawer */}
+      {activityOpen && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/40">
+          <div className="w-full max-w-md bg-white h-full shadow-xl flex flex-col">
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+              <div className="flex items-center gap-2">
+                <Clock className="h-4 w-4 text-[#3557CA]" />
+                <h3 className="text-sm font-semibold text-slate-800">
+                  Activity Log
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActivityOpen(false)}
+                className="text-xs font-medium text-slate-500 hover:text-slate-800"
+              >
+                Close
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-5 space-y-3">
+              {activityLogs === undefined ? (
+                <div className="flex justify-center py-8">
+                  <Loader2 className="h-5 w-5 animate-spin text-[#3557CA]" />
+                </div>
+              ) : activityLogs.length === 0 ? (
+                <div className="text-xs text-slate-400 text-center py-8">
+                  No recent payroll activity recorded.
+                </div>
+              ) : (
+                activityLogs.map((log: any) => (
+                  <div
+                    key={log._id}
+                    className="rounded-md border border-slate-100 bg-slate-50 p-3 text-xs space-y-1"
+                  >
+                    <div className="font-semibold text-slate-800">
+                      {log.action}
                     </div>
+                    <div className="text-[11px] text-slate-500">
+                      {new Date(log.createdAt).toLocaleString()} ·{" "}
+                      {log.actorName}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Cutoff Modal */}
+      {cutoffModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-lg bg-white shadow-xl border border-slate-200">
+            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
+              <h3 className="text-sm font-semibold text-slate-800">
+                Edit Cutoff Period — {activeMonth} {activeYear}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setCutoffModalOpen(false)}
+                className="text-xs text-slate-500 hover:text-slate-800"
+              >
+                Cancel
+              </button>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!effectiveWorkspaceId) return;
+                setCutoffError(null);
+                if (!cutoffStart.trim() || !cutoffEnd.trim()) {
+                  setCutoffError(
+                    "Cutoff Start Date and End Date are required.",
+                  );
+                  return;
+                }
+                if (cutoffEnd < cutoffStart) {
+                  setCutoffError(
+                    "Cutoff End Date must be on or after Cutoff Start Date.",
+                  );
+                  return;
+                }
+                setSavingCutoff(true);
+                try {
+                  await updateCutoff({
+                    workspaceId: effectiveWorkspaceId,
+                    periodMonth,
+                    cutoffStartDate: cutoffStart.trim(),
+                    cutoffEndDate: cutoffEnd.trim(),
+                  });
+                  setCutoffModalOpen(false);
+                  showToast("Payroll cutoff updated.");
+                } catch (err: any) {
+                  setCutoffError(
+                    err?.message ?? "Failed to update payroll cutoff.",
+                  );
+                } finally {
+                  setSavingCutoff(false);
+                }
+              }}
+              className="p-5 space-y-4"
+            >
+              {cutoffError && (
+                <div className="rounded-md bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700">
+                  {cutoffError}
+                </div>
+              )}
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff Start Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffStart}
+                  onChange={(e) => setCutoffStart(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff End Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffEnd}
+                  onChange={(e) => setCutoffEnd(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setCutoffModalOpen(false)}
+                  className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingCutoff}
+                  className="rounded-lg bg-[#3557CA] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#2a46a8] disabled:opacity-50"
+                >
+                  {savingCutoff ? "Saving..." : "Save Cutoff"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
                   </td>
                 </tr>
                 <tr>
@@ -533,10 +5178,312 @@ export default function PayrollOverviewPage() {
                       <span className="font-semibold">
                         {String(exclusionsCount).padStart(2, "0")}
                       </span>
+                      {/* Activity Log Drawer */}
+      {activityOpen && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/40">
+          <div className="w-full max-w-md bg-white h-full shadow-xl flex flex-col">
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+              <div className="flex items-center gap-2">
+                <Clock className="h-4 w-4 text-[#3557CA]" />
+                <h3 className="text-sm font-semibold text-slate-800">
+                  Activity Log
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActivityOpen(false)}
+                className="text-xs font-medium text-slate-500 hover:text-slate-800"
+              >
+                Close
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-5 space-y-3">
+              {activityLogs === undefined ? (
+                <div className="flex justify-center py-8">
+                  <Loader2 className="h-5 w-5 animate-spin text-[#3557CA]" />
+                </div>
+              ) : activityLogs.length === 0 ? (
+                <div className="text-xs text-slate-400 text-center py-8">
+                  No recent payroll activity recorded.
+                </div>
+              ) : (
+                activityLogs.map((log: any) => (
+                  <div
+                    key={log._id}
+                    className="rounded-md border border-slate-100 bg-slate-50 p-3 text-xs space-y-1"
+                  >
+                    <div className="font-semibold text-slate-800">
+                      {log.action}
                     </div>
+                    <div className="text-[11px] text-slate-500">
+                      {new Date(log.createdAt).toLocaleString()} ·{" "}
+                      {log.actorName}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Cutoff Modal */}
+      {cutoffModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-lg bg-white shadow-xl border border-slate-200">
+            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
+              <h3 className="text-sm font-semibold text-slate-800">
+                Edit Cutoff Period — {activeMonth} {activeYear}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setCutoffModalOpen(false)}
+                className="text-xs text-slate-500 hover:text-slate-800"
+              >
+                Cancel
+              </button>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!effectiveWorkspaceId) return;
+                setCutoffError(null);
+                if (!cutoffStart.trim() || !cutoffEnd.trim()) {
+                  setCutoffError(
+                    "Cutoff Start Date and End Date are required.",
+                  );
+                  return;
+                }
+                if (cutoffEnd < cutoffStart) {
+                  setCutoffError(
+                    "Cutoff End Date must be on or after Cutoff Start Date.",
+                  );
+                  return;
+                }
+                setSavingCutoff(true);
+                try {
+                  await updateCutoff({
+                    workspaceId: effectiveWorkspaceId,
+                    periodMonth,
+                    cutoffStartDate: cutoffStart.trim(),
+                    cutoffEndDate: cutoffEnd.trim(),
+                  });
+                  setCutoffModalOpen(false);
+                  showToast("Payroll cutoff updated.");
+                } catch (err: any) {
+                  setCutoffError(
+                    err?.message ?? "Failed to update payroll cutoff.",
+                  );
+                } finally {
+                  setSavingCutoff(false);
+                }
+              }}
+              className="p-5 space-y-4"
+            >
+              {cutoffError && (
+                <div className="rounded-md bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700">
+                  {cutoffError}
+                </div>
+              )}
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff Start Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffStart}
+                  onChange={(e) => setCutoffStart(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff End Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffEnd}
+                  onChange={(e) => setCutoffEnd(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setCutoffModalOpen(false)}
+                  className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingCutoff}
+                  className="rounded-lg bg-[#3557CA] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#2a46a8] disabled:opacity-50"
+                >
+                  {savingCutoff ? "Saving..." : "Save Cutoff"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
                     <div className="text-[11px] text-[#5A6A7C] pl-3.5">
                       Exclusion
+                      {/* Activity Log Drawer */}
+      {activityOpen && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/40">
+          <div className="w-full max-w-md bg-white h-full shadow-xl flex flex-col">
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+              <div className="flex items-center gap-2">
+                <Clock className="h-4 w-4 text-[#3557CA]" />
+                <h3 className="text-sm font-semibold text-slate-800">
+                  Activity Log
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActivityOpen(false)}
+                className="text-xs font-medium text-slate-500 hover:text-slate-800"
+              >
+                Close
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-5 space-y-3">
+              {activityLogs === undefined ? (
+                <div className="flex justify-center py-8">
+                  <Loader2 className="h-5 w-5 animate-spin text-[#3557CA]" />
+                </div>
+              ) : activityLogs.length === 0 ? (
+                <div className="text-xs text-slate-400 text-center py-8">
+                  No recent payroll activity recorded.
+                </div>
+              ) : (
+                activityLogs.map((log: any) => (
+                  <div
+                    key={log._id}
+                    className="rounded-md border border-slate-100 bg-slate-50 p-3 text-xs space-y-1"
+                  >
+                    <div className="font-semibold text-slate-800">
+                      {log.action}
                     </div>
+                    <div className="text-[11px] text-slate-500">
+                      {new Date(log.createdAt).toLocaleString()} ·{" "}
+                      {log.actorName}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Cutoff Modal */}
+      {cutoffModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-lg bg-white shadow-xl border border-slate-200">
+            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
+              <h3 className="text-sm font-semibold text-slate-800">
+                Edit Cutoff Period — {activeMonth} {activeYear}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setCutoffModalOpen(false)}
+                className="text-xs text-slate-500 hover:text-slate-800"
+              >
+                Cancel
+              </button>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!effectiveWorkspaceId) return;
+                setCutoffError(null);
+                if (!cutoffStart.trim() || !cutoffEnd.trim()) {
+                  setCutoffError(
+                    "Cutoff Start Date and End Date are required.",
+                  );
+                  return;
+                }
+                if (cutoffEnd < cutoffStart) {
+                  setCutoffError(
+                    "Cutoff End Date must be on or after Cutoff Start Date.",
+                  );
+                  return;
+                }
+                setSavingCutoff(true);
+                try {
+                  await updateCutoff({
+                    workspaceId: effectiveWorkspaceId,
+                    periodMonth,
+                    cutoffStartDate: cutoffStart.trim(),
+                    cutoffEndDate: cutoffEnd.trim(),
+                  });
+                  setCutoffModalOpen(false);
+                  showToast("Payroll cutoff updated.");
+                } catch (err: any) {
+                  setCutoffError(
+                    err?.message ?? "Failed to update payroll cutoff.",
+                  );
+                } finally {
+                  setSavingCutoff(false);
+                }
+              }}
+              className="p-5 space-y-4"
+            >
+              {cutoffError && (
+                <div className="rounded-md bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700">
+                  {cutoffError}
+                </div>
+              )}
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff Start Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffStart}
+                  onChange={(e) => setCutoffStart(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff End Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffEnd}
+                  onChange={(e) => setCutoffEnd(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setCutoffModalOpen(false)}
+                  className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingCutoff}
+                  className="rounded-lg bg-[#3557CA] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#2a46a8] disabled:opacity-50"
+                >
+                  {savingCutoff ? "Saving..." : "Save Cutoff"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
                   </td>
                   <td className="py-2">
                     <div className="flex items-center gap-1.5">
@@ -544,15 +5491,468 @@ export default function PayrollOverviewPage() {
                       <span className="font-semibold">
                         {String(separationsCount).padStart(2, "0")}
                       </span>
+                      {/* Activity Log Drawer */}
+      {activityOpen && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/40">
+          <div className="w-full max-w-md bg-white h-full shadow-xl flex flex-col">
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+              <div className="flex items-center gap-2">
+                <Clock className="h-4 w-4 text-[#3557CA]" />
+                <h3 className="text-sm font-semibold text-slate-800">
+                  Activity Log
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActivityOpen(false)}
+                className="text-xs font-medium text-slate-500 hover:text-slate-800"
+              >
+                Close
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-5 space-y-3">
+              {activityLogs === undefined ? (
+                <div className="flex justify-center py-8">
+                  <Loader2 className="h-5 w-5 animate-spin text-[#3557CA]" />
+                </div>
+              ) : activityLogs.length === 0 ? (
+                <div className="text-xs text-slate-400 text-center py-8">
+                  No recent payroll activity recorded.
+                </div>
+              ) : (
+                activityLogs.map((log: any) => (
+                  <div
+                    key={log._id}
+                    className="rounded-md border border-slate-100 bg-slate-50 p-3 text-xs space-y-1"
+                  >
+                    <div className="font-semibold text-slate-800">
+                      {log.action}
                     </div>
+                    <div className="text-[11px] text-slate-500">
+                      {new Date(log.createdAt).toLocaleString()} ·{" "}
+                      {log.actorName}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Cutoff Modal */}
+      {cutoffModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-lg bg-white shadow-xl border border-slate-200">
+            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
+              <h3 className="text-sm font-semibold text-slate-800">
+                Edit Cutoff Period — {activeMonth} {activeYear}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setCutoffModalOpen(false)}
+                className="text-xs text-slate-500 hover:text-slate-800"
+              >
+                Cancel
+              </button>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!effectiveWorkspaceId) return;
+                setCutoffError(null);
+                if (!cutoffStart.trim() || !cutoffEnd.trim()) {
+                  setCutoffError(
+                    "Cutoff Start Date and End Date are required.",
+                  );
+                  return;
+                }
+                if (cutoffEnd < cutoffStart) {
+                  setCutoffError(
+                    "Cutoff End Date must be on or after Cutoff Start Date.",
+                  );
+                  return;
+                }
+                setSavingCutoff(true);
+                try {
+                  await updateCutoff({
+                    workspaceId: effectiveWorkspaceId,
+                    periodMonth,
+                    cutoffStartDate: cutoffStart.trim(),
+                    cutoffEndDate: cutoffEnd.trim(),
+                  });
+                  setCutoffModalOpen(false);
+                  showToast("Payroll cutoff updated.");
+                } catch (err: any) {
+                  setCutoffError(
+                    err?.message ?? "Failed to update payroll cutoff.",
+                  );
+                } finally {
+                  setSavingCutoff(false);
+                }
+              }}
+              className="p-5 space-y-4"
+            >
+              {cutoffError && (
+                <div className="rounded-md bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700">
+                  {cutoffError}
+                </div>
+              )}
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff Start Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffStart}
+                  onChange={(e) => setCutoffStart(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff End Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffEnd}
+                  onChange={(e) => setCutoffEnd(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setCutoffModalOpen(false)}
+                  className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingCutoff}
+                  className="rounded-lg bg-[#3557CA] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#2a46a8] disabled:opacity-50"
+                >
+                  {savingCutoff ? "Saving..." : "Save Cutoff"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
                     <div className="text-[11px] text-[#5A6A7C] pl-3.5">
                       Separation
+                      {/* Activity Log Drawer */}
+      {activityOpen && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/40">
+          <div className="w-full max-w-md bg-white h-full shadow-xl flex flex-col">
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+              <div className="flex items-center gap-2">
+                <Clock className="h-4 w-4 text-[#3557CA]" />
+                <h3 className="text-sm font-semibold text-slate-800">
+                  Activity Log
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActivityOpen(false)}
+                className="text-xs font-medium text-slate-500 hover:text-slate-800"
+              >
+                Close
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-5 space-y-3">
+              {activityLogs === undefined ? (
+                <div className="flex justify-center py-8">
+                  <Loader2 className="h-5 w-5 animate-spin text-[#3557CA]" />
+                </div>
+              ) : activityLogs.length === 0 ? (
+                <div className="text-xs text-slate-400 text-center py-8">
+                  No recent payroll activity recorded.
+                </div>
+              ) : (
+                activityLogs.map((log: any) => (
+                  <div
+                    key={log._id}
+                    className="rounded-md border border-slate-100 bg-slate-50 p-3 text-xs space-y-1"
+                  >
+                    <div className="font-semibold text-slate-800">
+                      {log.action}
                     </div>
+                    <div className="text-[11px] text-slate-500">
+                      {new Date(log.createdAt).toLocaleString()} ·{" "}
+                      {log.actorName}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Cutoff Modal */}
+      {cutoffModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-lg bg-white shadow-xl border border-slate-200">
+            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
+              <h3 className="text-sm font-semibold text-slate-800">
+                Edit Cutoff Period — {activeMonth} {activeYear}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setCutoffModalOpen(false)}
+                className="text-xs text-slate-500 hover:text-slate-800"
+              >
+                Cancel
+              </button>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!effectiveWorkspaceId) return;
+                setCutoffError(null);
+                if (!cutoffStart.trim() || !cutoffEnd.trim()) {
+                  setCutoffError(
+                    "Cutoff Start Date and End Date are required.",
+                  );
+                  return;
+                }
+                if (cutoffEnd < cutoffStart) {
+                  setCutoffError(
+                    "Cutoff End Date must be on or after Cutoff Start Date.",
+                  );
+                  return;
+                }
+                setSavingCutoff(true);
+                try {
+                  await updateCutoff({
+                    workspaceId: effectiveWorkspaceId,
+                    periodMonth,
+                    cutoffStartDate: cutoffStart.trim(),
+                    cutoffEndDate: cutoffEnd.trim(),
+                  });
+                  setCutoffModalOpen(false);
+                  showToast("Payroll cutoff updated.");
+                } catch (err: any) {
+                  setCutoffError(
+                    err?.message ?? "Failed to update payroll cutoff.",
+                  );
+                } finally {
+                  setSavingCutoff(false);
+                }
+              }}
+              className="p-5 space-y-4"
+            >
+              {cutoffError && (
+                <div className="rounded-md bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700">
+                  {cutoffError}
+                </div>
+              )}
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff Start Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffStart}
+                  onChange={(e) => setCutoffStart(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff End Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffEnd}
+                  onChange={(e) => setCutoffEnd(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setCutoffModalOpen(false)}
+                  className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingCutoff}
+                  className="rounded-lg bg-[#3557CA] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#2a46a8] disabled:opacity-50"
+                >
+                  {savingCutoff ? "Saving..." : "Save Cutoff"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
                   </td>
                 </tr>
               </tbody>
             </table>
+            {/* Activity Log Drawer */}
+      {activityOpen && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/40">
+          <div className="w-full max-w-md bg-white h-full shadow-xl flex flex-col">
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+              <div className="flex items-center gap-2">
+                <Clock className="h-4 w-4 text-[#3557CA]" />
+                <h3 className="text-sm font-semibold text-slate-800">
+                  Activity Log
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActivityOpen(false)}
+                className="text-xs font-medium text-slate-500 hover:text-slate-800"
+              >
+                Close
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-5 space-y-3">
+              {activityLogs === undefined ? (
+                <div className="flex justify-center py-8">
+                  <Loader2 className="h-5 w-5 animate-spin text-[#3557CA]" />
+                </div>
+              ) : activityLogs.length === 0 ? (
+                <div className="text-xs text-slate-400 text-center py-8">
+                  No recent payroll activity recorded.
+                </div>
+              ) : (
+                activityLogs.map((log: any) => (
+                  <div
+                    key={log._id}
+                    className="rounded-md border border-slate-100 bg-slate-50 p-3 text-xs space-y-1"
+                  >
+                    <div className="font-semibold text-slate-800">
+                      {log.action}
+                    </div>
+                    <div className="text-[11px] text-slate-500">
+                      {new Date(log.createdAt).toLocaleString()} ·{" "}
+                      {log.actorName}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
           </div>
+        </div>
+      )}
+
+      {/* Edit Cutoff Modal */}
+      {cutoffModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-lg bg-white shadow-xl border border-slate-200">
+            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
+              <h3 className="text-sm font-semibold text-slate-800">
+                Edit Cutoff Period — {activeMonth} {activeYear}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setCutoffModalOpen(false)}
+                className="text-xs text-slate-500 hover:text-slate-800"
+              >
+                Cancel
+              </button>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!effectiveWorkspaceId) return;
+                setCutoffError(null);
+                if (!cutoffStart.trim() || !cutoffEnd.trim()) {
+                  setCutoffError(
+                    "Cutoff Start Date and End Date are required.",
+                  );
+                  return;
+                }
+                if (cutoffEnd < cutoffStart) {
+                  setCutoffError(
+                    "Cutoff End Date must be on or after Cutoff Start Date.",
+                  );
+                  return;
+                }
+                setSavingCutoff(true);
+                try {
+                  await updateCutoff({
+                    workspaceId: effectiveWorkspaceId,
+                    periodMonth,
+                    cutoffStartDate: cutoffStart.trim(),
+                    cutoffEndDate: cutoffEnd.trim(),
+                  });
+                  setCutoffModalOpen(false);
+                  showToast("Payroll cutoff updated.");
+                } catch (err: any) {
+                  setCutoffError(
+                    err?.message ?? "Failed to update payroll cutoff.",
+                  );
+                } finally {
+                  setSavingCutoff(false);
+                }
+              }}
+              className="p-5 space-y-4"
+            >
+              {cutoffError && (
+                <div className="rounded-md bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700">
+                  {cutoffError}
+                </div>
+              )}
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff Start Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffStart}
+                  onChange={(e) => setCutoffStart(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff End Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffEnd}
+                  onChange={(e) => setCutoffEnd(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setCutoffModalOpen(false)}
+                  className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingCutoff}
+                  className="rounded-lg bg-[#3557CA] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#2a46a8] disabled:opacity-50"
+                >
+                  {savingCutoff ? "Saving..." : "Save Cutoff"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
 
           {/* Column 3: Payroll Controls (Exact 5 Interactive Toggles) */}
           <div className="md:col-span-4 pl-6 flex flex-col justify-center">
@@ -595,8 +5995,310 @@ export default function PayrollOverviewPage() {
                   >
                     Lock
                   </button>
-                </div>
+                  {/* Activity Log Drawer */}
+      {activityOpen && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/40">
+          <div className="w-full max-w-md bg-white h-full shadow-xl flex flex-col">
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+              <div className="flex items-center gap-2">
+                <Clock className="h-4 w-4 text-[#3557CA]" />
+                <h3 className="text-sm font-semibold text-slate-800">
+                  Activity Log
+                </h3>
               </div>
+              <button
+                type="button"
+                onClick={() => setActivityOpen(false)}
+                className="text-xs font-medium text-slate-500 hover:text-slate-800"
+              >
+                Close
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-5 space-y-3">
+              {activityLogs === undefined ? (
+                <div className="flex justify-center py-8">
+                  <Loader2 className="h-5 w-5 animate-spin text-[#3557CA]" />
+                </div>
+              ) : activityLogs.length === 0 ? (
+                <div className="text-xs text-slate-400 text-center py-8">
+                  No recent payroll activity recorded.
+                </div>
+              ) : (
+                activityLogs.map((log: any) => (
+                  <div
+                    key={log._id}
+                    className="rounded-md border border-slate-100 bg-slate-50 p-3 text-xs space-y-1"
+                  >
+                    <div className="font-semibold text-slate-800">
+                      {log.action}
+                    </div>
+                    <div className="text-[11px] text-slate-500">
+                      {new Date(log.createdAt).toLocaleString()} ·{" "}
+                      {log.actorName}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Cutoff Modal */}
+      {cutoffModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-lg bg-white shadow-xl border border-slate-200">
+            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
+              <h3 className="text-sm font-semibold text-slate-800">
+                Edit Cutoff Period — {activeMonth} {activeYear}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setCutoffModalOpen(false)}
+                className="text-xs text-slate-500 hover:text-slate-800"
+              >
+                Cancel
+              </button>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!effectiveWorkspaceId) return;
+                setCutoffError(null);
+                if (!cutoffStart.trim() || !cutoffEnd.trim()) {
+                  setCutoffError(
+                    "Cutoff Start Date and End Date are required.",
+                  );
+                  return;
+                }
+                if (cutoffEnd < cutoffStart) {
+                  setCutoffError(
+                    "Cutoff End Date must be on or after Cutoff Start Date.",
+                  );
+                  return;
+                }
+                setSavingCutoff(true);
+                try {
+                  await updateCutoff({
+                    workspaceId: effectiveWorkspaceId,
+                    periodMonth,
+                    cutoffStartDate: cutoffStart.trim(),
+                    cutoffEndDate: cutoffEnd.trim(),
+                  });
+                  setCutoffModalOpen(false);
+                  showToast("Payroll cutoff updated.");
+                } catch (err: any) {
+                  setCutoffError(
+                    err?.message ?? "Failed to update payroll cutoff.",
+                  );
+                } finally {
+                  setSavingCutoff(false);
+                }
+              }}
+              className="p-5 space-y-4"
+            >
+              {cutoffError && (
+                <div className="rounded-md bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700">
+                  {cutoffError}
+                </div>
+              )}
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff Start Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffStart}
+                  onChange={(e) => setCutoffStart(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff End Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffEnd}
+                  onChange={(e) => setCutoffEnd(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setCutoffModalOpen(false)}
+                  className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingCutoff}
+                  className="rounded-lg bg-[#3557CA] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#2a46a8] disabled:opacity-50"
+                >
+                  {savingCutoff ? "Saving..." : "Save Cutoff"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+                {/* Activity Log Drawer */}
+      {activityOpen && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/40">
+          <div className="w-full max-w-md bg-white h-full shadow-xl flex flex-col">
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+              <div className="flex items-center gap-2">
+                <Clock className="h-4 w-4 text-[#3557CA]" />
+                <h3 className="text-sm font-semibold text-slate-800">
+                  Activity Log
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActivityOpen(false)}
+                className="text-xs font-medium text-slate-500 hover:text-slate-800"
+              >
+                Close
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-5 space-y-3">
+              {activityLogs === undefined ? (
+                <div className="flex justify-center py-8">
+                  <Loader2 className="h-5 w-5 animate-spin text-[#3557CA]" />
+                </div>
+              ) : activityLogs.length === 0 ? (
+                <div className="text-xs text-slate-400 text-center py-8">
+                  No recent payroll activity recorded.
+                </div>
+              ) : (
+                activityLogs.map((log: any) => (
+                  <div
+                    key={log._id}
+                    className="rounded-md border border-slate-100 bg-slate-50 p-3 text-xs space-y-1"
+                  >
+                    <div className="font-semibold text-slate-800">
+                      {log.action}
+                    </div>
+                    <div className="text-[11px] text-slate-500">
+                      {new Date(log.createdAt).toLocaleString()} ·{" "}
+                      {log.actorName}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Cutoff Modal */}
+      {cutoffModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-lg bg-white shadow-xl border border-slate-200">
+            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
+              <h3 className="text-sm font-semibold text-slate-800">
+                Edit Cutoff Period — {activeMonth} {activeYear}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setCutoffModalOpen(false)}
+                className="text-xs text-slate-500 hover:text-slate-800"
+              >
+                Cancel
+              </button>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!effectiveWorkspaceId) return;
+                setCutoffError(null);
+                if (!cutoffStart.trim() || !cutoffEnd.trim()) {
+                  setCutoffError(
+                    "Cutoff Start Date and End Date are required.",
+                  );
+                  return;
+                }
+                if (cutoffEnd < cutoffStart) {
+                  setCutoffError(
+                    "Cutoff End Date must be on or after Cutoff Start Date.",
+                  );
+                  return;
+                }
+                setSavingCutoff(true);
+                try {
+                  await updateCutoff({
+                    workspaceId: effectiveWorkspaceId,
+                    periodMonth,
+                    cutoffStartDate: cutoffStart.trim(),
+                    cutoffEndDate: cutoffEnd.trim(),
+                  });
+                  setCutoffModalOpen(false);
+                  showToast("Payroll cutoff updated.");
+                } catch (err: any) {
+                  setCutoffError(
+                    err?.message ?? "Failed to update payroll cutoff.",
+                  );
+                } finally {
+                  setSavingCutoff(false);
+                }
+              }}
+              className="p-5 space-y-4"
+            >
+              {cutoffError && (
+                <div className="rounded-md bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700">
+                  {cutoffError}
+                </div>
+              )}
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff Start Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffStart}
+                  onChange={(e) => setCutoffStart(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff End Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffEnd}
+                  onChange={(e) => setCutoffEnd(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setCutoffModalOpen(false)}
+                  className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingCutoff}
+                  className="rounded-lg bg-[#3557CA] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#2a46a8] disabled:opacity-50"
+                >
+                  {savingCutoff ? "Saving..." : "Save Cutoff"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
 
               {/* Control 2: Employee View Release/Hold */}
               <div className="flex items-center justify-between">
@@ -636,8 +6338,310 @@ export default function PayrollOverviewPage() {
                   >
                     Hold
                   </button>
-                </div>
+                  {/* Activity Log Drawer */}
+      {activityOpen && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/40">
+          <div className="w-full max-w-md bg-white h-full shadow-xl flex flex-col">
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+              <div className="flex items-center gap-2">
+                <Clock className="h-4 w-4 text-[#3557CA]" />
+                <h3 className="text-sm font-semibold text-slate-800">
+                  Activity Log
+                </h3>
               </div>
+              <button
+                type="button"
+                onClick={() => setActivityOpen(false)}
+                className="text-xs font-medium text-slate-500 hover:text-slate-800"
+              >
+                Close
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-5 space-y-3">
+              {activityLogs === undefined ? (
+                <div className="flex justify-center py-8">
+                  <Loader2 className="h-5 w-5 animate-spin text-[#3557CA]" />
+                </div>
+              ) : activityLogs.length === 0 ? (
+                <div className="text-xs text-slate-400 text-center py-8">
+                  No recent payroll activity recorded.
+                </div>
+              ) : (
+                activityLogs.map((log: any) => (
+                  <div
+                    key={log._id}
+                    className="rounded-md border border-slate-100 bg-slate-50 p-3 text-xs space-y-1"
+                  >
+                    <div className="font-semibold text-slate-800">
+                      {log.action}
+                    </div>
+                    <div className="text-[11px] text-slate-500">
+                      {new Date(log.createdAt).toLocaleString()} ·{" "}
+                      {log.actorName}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Cutoff Modal */}
+      {cutoffModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-lg bg-white shadow-xl border border-slate-200">
+            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
+              <h3 className="text-sm font-semibold text-slate-800">
+                Edit Cutoff Period — {activeMonth} {activeYear}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setCutoffModalOpen(false)}
+                className="text-xs text-slate-500 hover:text-slate-800"
+              >
+                Cancel
+              </button>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!effectiveWorkspaceId) return;
+                setCutoffError(null);
+                if (!cutoffStart.trim() || !cutoffEnd.trim()) {
+                  setCutoffError(
+                    "Cutoff Start Date and End Date are required.",
+                  );
+                  return;
+                }
+                if (cutoffEnd < cutoffStart) {
+                  setCutoffError(
+                    "Cutoff End Date must be on or after Cutoff Start Date.",
+                  );
+                  return;
+                }
+                setSavingCutoff(true);
+                try {
+                  await updateCutoff({
+                    workspaceId: effectiveWorkspaceId,
+                    periodMonth,
+                    cutoffStartDate: cutoffStart.trim(),
+                    cutoffEndDate: cutoffEnd.trim(),
+                  });
+                  setCutoffModalOpen(false);
+                  showToast("Payroll cutoff updated.");
+                } catch (err: any) {
+                  setCutoffError(
+                    err?.message ?? "Failed to update payroll cutoff.",
+                  );
+                } finally {
+                  setSavingCutoff(false);
+                }
+              }}
+              className="p-5 space-y-4"
+            >
+              {cutoffError && (
+                <div className="rounded-md bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700">
+                  {cutoffError}
+                </div>
+              )}
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff Start Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffStart}
+                  onChange={(e) => setCutoffStart(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff End Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffEnd}
+                  onChange={(e) => setCutoffEnd(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setCutoffModalOpen(false)}
+                  className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingCutoff}
+                  className="rounded-lg bg-[#3557CA] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#2a46a8] disabled:opacity-50"
+                >
+                  {savingCutoff ? "Saving..." : "Save Cutoff"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+                {/* Activity Log Drawer */}
+      {activityOpen && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/40">
+          <div className="w-full max-w-md bg-white h-full shadow-xl flex flex-col">
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+              <div className="flex items-center gap-2">
+                <Clock className="h-4 w-4 text-[#3557CA]" />
+                <h3 className="text-sm font-semibold text-slate-800">
+                  Activity Log
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActivityOpen(false)}
+                className="text-xs font-medium text-slate-500 hover:text-slate-800"
+              >
+                Close
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-5 space-y-3">
+              {activityLogs === undefined ? (
+                <div className="flex justify-center py-8">
+                  <Loader2 className="h-5 w-5 animate-spin text-[#3557CA]" />
+                </div>
+              ) : activityLogs.length === 0 ? (
+                <div className="text-xs text-slate-400 text-center py-8">
+                  No recent payroll activity recorded.
+                </div>
+              ) : (
+                activityLogs.map((log: any) => (
+                  <div
+                    key={log._id}
+                    className="rounded-md border border-slate-100 bg-slate-50 p-3 text-xs space-y-1"
+                  >
+                    <div className="font-semibold text-slate-800">
+                      {log.action}
+                    </div>
+                    <div className="text-[11px] text-slate-500">
+                      {new Date(log.createdAt).toLocaleString()} ·{" "}
+                      {log.actorName}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Cutoff Modal */}
+      {cutoffModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-lg bg-white shadow-xl border border-slate-200">
+            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
+              <h3 className="text-sm font-semibold text-slate-800">
+                Edit Cutoff Period — {activeMonth} {activeYear}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setCutoffModalOpen(false)}
+                className="text-xs text-slate-500 hover:text-slate-800"
+              >
+                Cancel
+              </button>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!effectiveWorkspaceId) return;
+                setCutoffError(null);
+                if (!cutoffStart.trim() || !cutoffEnd.trim()) {
+                  setCutoffError(
+                    "Cutoff Start Date and End Date are required.",
+                  );
+                  return;
+                }
+                if (cutoffEnd < cutoffStart) {
+                  setCutoffError(
+                    "Cutoff End Date must be on or after Cutoff Start Date.",
+                  );
+                  return;
+                }
+                setSavingCutoff(true);
+                try {
+                  await updateCutoff({
+                    workspaceId: effectiveWorkspaceId,
+                    periodMonth,
+                    cutoffStartDate: cutoffStart.trim(),
+                    cutoffEndDate: cutoffEnd.trim(),
+                  });
+                  setCutoffModalOpen(false);
+                  showToast("Payroll cutoff updated.");
+                } catch (err: any) {
+                  setCutoffError(
+                    err?.message ?? "Failed to update payroll cutoff.",
+                  );
+                } finally {
+                  setSavingCutoff(false);
+                }
+              }}
+              className="p-5 space-y-4"
+            >
+              {cutoffError && (
+                <div className="rounded-md bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700">
+                  {cutoffError}
+                </div>
+              )}
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff Start Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffStart}
+                  onChange={(e) => setCutoffStart(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff End Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffEnd}
+                  onChange={(e) => setCutoffEnd(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setCutoffModalOpen(false)}
+                  className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingCutoff}
+                  className="rounded-lg bg-[#3557CA] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#2a46a8] disabled:opacity-50"
+                >
+                  {savingCutoff ? "Saving..." : "Save Cutoff"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
 
               {/* Control 3: Update Payslips Link */}
               <div className="flex items-center justify-between">
@@ -653,7 +6657,158 @@ export default function PayrollOverviewPage() {
                 >
                   Update
                 </button>
+                {/* Activity Log Drawer */}
+      {activityOpen && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/40">
+          <div className="w-full max-w-md bg-white h-full shadow-xl flex flex-col">
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+              <div className="flex items-center gap-2">
+                <Clock className="h-4 w-4 text-[#3557CA]" />
+                <h3 className="text-sm font-semibold text-slate-800">
+                  Activity Log
+                </h3>
               </div>
+              <button
+                type="button"
+                onClick={() => setActivityOpen(false)}
+                className="text-xs font-medium text-slate-500 hover:text-slate-800"
+              >
+                Close
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-5 space-y-3">
+              {activityLogs === undefined ? (
+                <div className="flex justify-center py-8">
+                  <Loader2 className="h-5 w-5 animate-spin text-[#3557CA]" />
+                </div>
+              ) : activityLogs.length === 0 ? (
+                <div className="text-xs text-slate-400 text-center py-8">
+                  No recent payroll activity recorded.
+                </div>
+              ) : (
+                activityLogs.map((log: any) => (
+                  <div
+                    key={log._id}
+                    className="rounded-md border border-slate-100 bg-slate-50 p-3 text-xs space-y-1"
+                  >
+                    <div className="font-semibold text-slate-800">
+                      {log.action}
+                    </div>
+                    <div className="text-[11px] text-slate-500">
+                      {new Date(log.createdAt).toLocaleString()} ·{" "}
+                      {log.actorName}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Cutoff Modal */}
+      {cutoffModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-lg bg-white shadow-xl border border-slate-200">
+            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
+              <h3 className="text-sm font-semibold text-slate-800">
+                Edit Cutoff Period — {activeMonth} {activeYear}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setCutoffModalOpen(false)}
+                className="text-xs text-slate-500 hover:text-slate-800"
+              >
+                Cancel
+              </button>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!effectiveWorkspaceId) return;
+                setCutoffError(null);
+                if (!cutoffStart.trim() || !cutoffEnd.trim()) {
+                  setCutoffError(
+                    "Cutoff Start Date and End Date are required.",
+                  );
+                  return;
+                }
+                if (cutoffEnd < cutoffStart) {
+                  setCutoffError(
+                    "Cutoff End Date must be on or after Cutoff Start Date.",
+                  );
+                  return;
+                }
+                setSavingCutoff(true);
+                try {
+                  await updateCutoff({
+                    workspaceId: effectiveWorkspaceId,
+                    periodMonth,
+                    cutoffStartDate: cutoffStart.trim(),
+                    cutoffEndDate: cutoffEnd.trim(),
+                  });
+                  setCutoffModalOpen(false);
+                  showToast("Payroll cutoff updated.");
+                } catch (err: any) {
+                  setCutoffError(
+                    err?.message ?? "Failed to update payroll cutoff.",
+                  );
+                } finally {
+                  setSavingCutoff(false);
+                }
+              }}
+              className="p-5 space-y-4"
+            >
+              {cutoffError && (
+                <div className="rounded-md bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700">
+                  {cutoffError}
+                </div>
+              )}
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff Start Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffStart}
+                  onChange={(e) => setCutoffStart(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff End Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffEnd}
+                  onChange={(e) => setCutoffEnd(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setCutoffModalOpen(false)}
+                  className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingCutoff}
+                  className="rounded-lg bg-[#3557CA] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#2a46a8] disabled:opacity-50"
+                >
+                  {savingCutoff ? "Saving..." : "Save Cutoff"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
 
               {/* Control 4: IT Statement Employee View Release/Hold */}
               <div className="flex items-center justify-between">
@@ -695,8 +6850,310 @@ export default function PayrollOverviewPage() {
                   >
                     Hold
                   </button>
-                </div>
+                  {/* Activity Log Drawer */}
+      {activityOpen && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/40">
+          <div className="w-full max-w-md bg-white h-full shadow-xl flex flex-col">
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+              <div className="flex items-center gap-2">
+                <Clock className="h-4 w-4 text-[#3557CA]" />
+                <h3 className="text-sm font-semibold text-slate-800">
+                  Activity Log
+                </h3>
               </div>
+              <button
+                type="button"
+                onClick={() => setActivityOpen(false)}
+                className="text-xs font-medium text-slate-500 hover:text-slate-800"
+              >
+                Close
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-5 space-y-3">
+              {activityLogs === undefined ? (
+                <div className="flex justify-center py-8">
+                  <Loader2 className="h-5 w-5 animate-spin text-[#3557CA]" />
+                </div>
+              ) : activityLogs.length === 0 ? (
+                <div className="text-xs text-slate-400 text-center py-8">
+                  No recent payroll activity recorded.
+                </div>
+              ) : (
+                activityLogs.map((log: any) => (
+                  <div
+                    key={log._id}
+                    className="rounded-md border border-slate-100 bg-slate-50 p-3 text-xs space-y-1"
+                  >
+                    <div className="font-semibold text-slate-800">
+                      {log.action}
+                    </div>
+                    <div className="text-[11px] text-slate-500">
+                      {new Date(log.createdAt).toLocaleString()} ·{" "}
+                      {log.actorName}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Cutoff Modal */}
+      {cutoffModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-lg bg-white shadow-xl border border-slate-200">
+            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
+              <h3 className="text-sm font-semibold text-slate-800">
+                Edit Cutoff Period — {activeMonth} {activeYear}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setCutoffModalOpen(false)}
+                className="text-xs text-slate-500 hover:text-slate-800"
+              >
+                Cancel
+              </button>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!effectiveWorkspaceId) return;
+                setCutoffError(null);
+                if (!cutoffStart.trim() || !cutoffEnd.trim()) {
+                  setCutoffError(
+                    "Cutoff Start Date and End Date are required.",
+                  );
+                  return;
+                }
+                if (cutoffEnd < cutoffStart) {
+                  setCutoffError(
+                    "Cutoff End Date must be on or after Cutoff Start Date.",
+                  );
+                  return;
+                }
+                setSavingCutoff(true);
+                try {
+                  await updateCutoff({
+                    workspaceId: effectiveWorkspaceId,
+                    periodMonth,
+                    cutoffStartDate: cutoffStart.trim(),
+                    cutoffEndDate: cutoffEnd.trim(),
+                  });
+                  setCutoffModalOpen(false);
+                  showToast("Payroll cutoff updated.");
+                } catch (err: any) {
+                  setCutoffError(
+                    err?.message ?? "Failed to update payroll cutoff.",
+                  );
+                } finally {
+                  setSavingCutoff(false);
+                }
+              }}
+              className="p-5 space-y-4"
+            >
+              {cutoffError && (
+                <div className="rounded-md bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700">
+                  {cutoffError}
+                </div>
+              )}
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff Start Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffStart}
+                  onChange={(e) => setCutoffStart(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff End Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffEnd}
+                  onChange={(e) => setCutoffEnd(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setCutoffModalOpen(false)}
+                  className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingCutoff}
+                  className="rounded-lg bg-[#3557CA] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#2a46a8] disabled:opacity-50"
+                >
+                  {savingCutoff ? "Saving..." : "Save Cutoff"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+                {/* Activity Log Drawer */}
+      {activityOpen && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/40">
+          <div className="w-full max-w-md bg-white h-full shadow-xl flex flex-col">
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+              <div className="flex items-center gap-2">
+                <Clock className="h-4 w-4 text-[#3557CA]" />
+                <h3 className="text-sm font-semibold text-slate-800">
+                  Activity Log
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActivityOpen(false)}
+                className="text-xs font-medium text-slate-500 hover:text-slate-800"
+              >
+                Close
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-5 space-y-3">
+              {activityLogs === undefined ? (
+                <div className="flex justify-center py-8">
+                  <Loader2 className="h-5 w-5 animate-spin text-[#3557CA]" />
+                </div>
+              ) : activityLogs.length === 0 ? (
+                <div className="text-xs text-slate-400 text-center py-8">
+                  No recent payroll activity recorded.
+                </div>
+              ) : (
+                activityLogs.map((log: any) => (
+                  <div
+                    key={log._id}
+                    className="rounded-md border border-slate-100 bg-slate-50 p-3 text-xs space-y-1"
+                  >
+                    <div className="font-semibold text-slate-800">
+                      {log.action}
+                    </div>
+                    <div className="text-[11px] text-slate-500">
+                      {new Date(log.createdAt).toLocaleString()} ·{" "}
+                      {log.actorName}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Cutoff Modal */}
+      {cutoffModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-lg bg-white shadow-xl border border-slate-200">
+            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
+              <h3 className="text-sm font-semibold text-slate-800">
+                Edit Cutoff Period — {activeMonth} {activeYear}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setCutoffModalOpen(false)}
+                className="text-xs text-slate-500 hover:text-slate-800"
+              >
+                Cancel
+              </button>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!effectiveWorkspaceId) return;
+                setCutoffError(null);
+                if (!cutoffStart.trim() || !cutoffEnd.trim()) {
+                  setCutoffError(
+                    "Cutoff Start Date and End Date are required.",
+                  );
+                  return;
+                }
+                if (cutoffEnd < cutoffStart) {
+                  setCutoffError(
+                    "Cutoff End Date must be on or after Cutoff Start Date.",
+                  );
+                  return;
+                }
+                setSavingCutoff(true);
+                try {
+                  await updateCutoff({
+                    workspaceId: effectiveWorkspaceId,
+                    periodMonth,
+                    cutoffStartDate: cutoffStart.trim(),
+                    cutoffEndDate: cutoffEnd.trim(),
+                  });
+                  setCutoffModalOpen(false);
+                  showToast("Payroll cutoff updated.");
+                } catch (err: any) {
+                  setCutoffError(
+                    err?.message ?? "Failed to update payroll cutoff.",
+                  );
+                } finally {
+                  setSavingCutoff(false);
+                }
+              }}
+              className="p-5 space-y-4"
+            >
+              {cutoffError && (
+                <div className="rounded-md bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700">
+                  {cutoffError}
+                </div>
+              )}
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff Start Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffStart}
+                  onChange={(e) => setCutoffStart(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff End Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffEnd}
+                  onChange={(e) => setCutoffEnd(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setCutoffModalOpen(false)}
+                  className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingCutoff}
+                  className="rounded-lg bg-[#3557CA] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#2a46a8] disabled:opacity-50"
+                >
+                  {savingCutoff ? "Saving..." : "Save Cutoff"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
 
               {/* Control 5: Final Payroll Lock/Unlock */}
               <div className="flex items-center justify-between">
@@ -736,11 +7193,766 @@ export default function PayrollOverviewPage() {
                   >
                     Lock
                   </button>
-                </div>
+                  {/* Activity Log Drawer */}
+      {activityOpen && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/40">
+          <div className="w-full max-w-md bg-white h-full shadow-xl flex flex-col">
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+              <div className="flex items-center gap-2">
+                <Clock className="h-4 w-4 text-[#3557CA]" />
+                <h3 className="text-sm font-semibold text-slate-800">
+                  Activity Log
+                </h3>
               </div>
+              <button
+                type="button"
+                onClick={() => setActivityOpen(false)}
+                className="text-xs font-medium text-slate-500 hover:text-slate-800"
+              >
+                Close
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-5 space-y-3">
+              {activityLogs === undefined ? (
+                <div className="flex justify-center py-8">
+                  <Loader2 className="h-5 w-5 animate-spin text-[#3557CA]" />
+                </div>
+              ) : activityLogs.length === 0 ? (
+                <div className="text-xs text-slate-400 text-center py-8">
+                  No recent payroll activity recorded.
+                </div>
+              ) : (
+                activityLogs.map((log: any) => (
+                  <div
+                    key={log._id}
+                    className="rounded-md border border-slate-100 bg-slate-50 p-3 text-xs space-y-1"
+                  >
+                    <div className="font-semibold text-slate-800">
+                      {log.action}
+                    </div>
+                    <div className="text-[11px] text-slate-500">
+                      {new Date(log.createdAt).toLocaleString()} ·{" "}
+                      {log.actorName}
+                    </div>
+                  </div>
+                ))
+              )}
             </div>
           </div>
         </div>
+      )}
+
+      {/* Edit Cutoff Modal */}
+      {cutoffModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-lg bg-white shadow-xl border border-slate-200">
+            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
+              <h3 className="text-sm font-semibold text-slate-800">
+                Edit Cutoff Period — {activeMonth} {activeYear}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setCutoffModalOpen(false)}
+                className="text-xs text-slate-500 hover:text-slate-800"
+              >
+                Cancel
+              </button>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!effectiveWorkspaceId) return;
+                setCutoffError(null);
+                if (!cutoffStart.trim() || !cutoffEnd.trim()) {
+                  setCutoffError(
+                    "Cutoff Start Date and End Date are required.",
+                  );
+                  return;
+                }
+                if (cutoffEnd < cutoffStart) {
+                  setCutoffError(
+                    "Cutoff End Date must be on or after Cutoff Start Date.",
+                  );
+                  return;
+                }
+                setSavingCutoff(true);
+                try {
+                  await updateCutoff({
+                    workspaceId: effectiveWorkspaceId,
+                    periodMonth,
+                    cutoffStartDate: cutoffStart.trim(),
+                    cutoffEndDate: cutoffEnd.trim(),
+                  });
+                  setCutoffModalOpen(false);
+                  showToast("Payroll cutoff updated.");
+                } catch (err: any) {
+                  setCutoffError(
+                    err?.message ?? "Failed to update payroll cutoff.",
+                  );
+                } finally {
+                  setSavingCutoff(false);
+                }
+              }}
+              className="p-5 space-y-4"
+            >
+              {cutoffError && (
+                <div className="rounded-md bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700">
+                  {cutoffError}
+                </div>
+              )}
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff Start Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffStart}
+                  onChange={(e) => setCutoffStart(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff End Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffEnd}
+                  onChange={(e) => setCutoffEnd(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setCutoffModalOpen(false)}
+                  className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingCutoff}
+                  className="rounded-lg bg-[#3557CA] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#2a46a8] disabled:opacity-50"
+                >
+                  {savingCutoff ? "Saving..." : "Save Cutoff"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+                {/* Activity Log Drawer */}
+      {activityOpen && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/40">
+          <div className="w-full max-w-md bg-white h-full shadow-xl flex flex-col">
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+              <div className="flex items-center gap-2">
+                <Clock className="h-4 w-4 text-[#3557CA]" />
+                <h3 className="text-sm font-semibold text-slate-800">
+                  Activity Log
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActivityOpen(false)}
+                className="text-xs font-medium text-slate-500 hover:text-slate-800"
+              >
+                Close
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-5 space-y-3">
+              {activityLogs === undefined ? (
+                <div className="flex justify-center py-8">
+                  <Loader2 className="h-5 w-5 animate-spin text-[#3557CA]" />
+                </div>
+              ) : activityLogs.length === 0 ? (
+                <div className="text-xs text-slate-400 text-center py-8">
+                  No recent payroll activity recorded.
+                </div>
+              ) : (
+                activityLogs.map((log: any) => (
+                  <div
+                    key={log._id}
+                    className="rounded-md border border-slate-100 bg-slate-50 p-3 text-xs space-y-1"
+                  >
+                    <div className="font-semibold text-slate-800">
+                      {log.action}
+                    </div>
+                    <div className="text-[11px] text-slate-500">
+                      {new Date(log.createdAt).toLocaleString()} ·{" "}
+                      {log.actorName}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Cutoff Modal */}
+      {cutoffModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-lg bg-white shadow-xl border border-slate-200">
+            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
+              <h3 className="text-sm font-semibold text-slate-800">
+                Edit Cutoff Period — {activeMonth} {activeYear}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setCutoffModalOpen(false)}
+                className="text-xs text-slate-500 hover:text-slate-800"
+              >
+                Cancel
+              </button>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!effectiveWorkspaceId) return;
+                setCutoffError(null);
+                if (!cutoffStart.trim() || !cutoffEnd.trim()) {
+                  setCutoffError(
+                    "Cutoff Start Date and End Date are required.",
+                  );
+                  return;
+                }
+                if (cutoffEnd < cutoffStart) {
+                  setCutoffError(
+                    "Cutoff End Date must be on or after Cutoff Start Date.",
+                  );
+                  return;
+                }
+                setSavingCutoff(true);
+                try {
+                  await updateCutoff({
+                    workspaceId: effectiveWorkspaceId,
+                    periodMonth,
+                    cutoffStartDate: cutoffStart.trim(),
+                    cutoffEndDate: cutoffEnd.trim(),
+                  });
+                  setCutoffModalOpen(false);
+                  showToast("Payroll cutoff updated.");
+                } catch (err: any) {
+                  setCutoffError(
+                    err?.message ?? "Failed to update payroll cutoff.",
+                  );
+                } finally {
+                  setSavingCutoff(false);
+                }
+              }}
+              className="p-5 space-y-4"
+            >
+              {cutoffError && (
+                <div className="rounded-md bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700">
+                  {cutoffError}
+                </div>
+              )}
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff Start Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffStart}
+                  onChange={(e) => setCutoffStart(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff End Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffEnd}
+                  onChange={(e) => setCutoffEnd(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setCutoffModalOpen(false)}
+                  className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingCutoff}
+                  className="rounded-lg bg-[#3557CA] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#2a46a8] disabled:opacity-50"
+                >
+                  {savingCutoff ? "Saving..." : "Save Cutoff"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+              {/* Activity Log Drawer */}
+      {activityOpen && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/40">
+          <div className="w-full max-w-md bg-white h-full shadow-xl flex flex-col">
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+              <div className="flex items-center gap-2">
+                <Clock className="h-4 w-4 text-[#3557CA]" />
+                <h3 className="text-sm font-semibold text-slate-800">
+                  Activity Log
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActivityOpen(false)}
+                className="text-xs font-medium text-slate-500 hover:text-slate-800"
+              >
+                Close
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-5 space-y-3">
+              {activityLogs === undefined ? (
+                <div className="flex justify-center py-8">
+                  <Loader2 className="h-5 w-5 animate-spin text-[#3557CA]" />
+                </div>
+              ) : activityLogs.length === 0 ? (
+                <div className="text-xs text-slate-400 text-center py-8">
+                  No recent payroll activity recorded.
+                </div>
+              ) : (
+                activityLogs.map((log: any) => (
+                  <div
+                    key={log._id}
+                    className="rounded-md border border-slate-100 bg-slate-50 p-3 text-xs space-y-1"
+                  >
+                    <div className="font-semibold text-slate-800">
+                      {log.action}
+                    </div>
+                    <div className="text-[11px] text-slate-500">
+                      {new Date(log.createdAt).toLocaleString()} ·{" "}
+                      {log.actorName}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Cutoff Modal */}
+      {cutoffModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-lg bg-white shadow-xl border border-slate-200">
+            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
+              <h3 className="text-sm font-semibold text-slate-800">
+                Edit Cutoff Period — {activeMonth} {activeYear}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setCutoffModalOpen(false)}
+                className="text-xs text-slate-500 hover:text-slate-800"
+              >
+                Cancel
+              </button>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!effectiveWorkspaceId) return;
+                setCutoffError(null);
+                if (!cutoffStart.trim() || !cutoffEnd.trim()) {
+                  setCutoffError(
+                    "Cutoff Start Date and End Date are required.",
+                  );
+                  return;
+                }
+                if (cutoffEnd < cutoffStart) {
+                  setCutoffError(
+                    "Cutoff End Date must be on or after Cutoff Start Date.",
+                  );
+                  return;
+                }
+                setSavingCutoff(true);
+                try {
+                  await updateCutoff({
+                    workspaceId: effectiveWorkspaceId,
+                    periodMonth,
+                    cutoffStartDate: cutoffStart.trim(),
+                    cutoffEndDate: cutoffEnd.trim(),
+                  });
+                  setCutoffModalOpen(false);
+                  showToast("Payroll cutoff updated.");
+                } catch (err: any) {
+                  setCutoffError(
+                    err?.message ?? "Failed to update payroll cutoff.",
+                  );
+                } finally {
+                  setSavingCutoff(false);
+                }
+              }}
+              className="p-5 space-y-4"
+            >
+              {cutoffError && (
+                <div className="rounded-md bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700">
+                  {cutoffError}
+                </div>
+              )}
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff Start Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffStart}
+                  onChange={(e) => setCutoffStart(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff End Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffEnd}
+                  onChange={(e) => setCutoffEnd(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setCutoffModalOpen(false)}
+                  className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingCutoff}
+                  className="rounded-lg bg-[#3557CA] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#2a46a8] disabled:opacity-50"
+                >
+                  {savingCutoff ? "Saving..." : "Save Cutoff"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+            {/* Activity Log Drawer */}
+      {activityOpen && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/40">
+          <div className="w-full max-w-md bg-white h-full shadow-xl flex flex-col">
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+              <div className="flex items-center gap-2">
+                <Clock className="h-4 w-4 text-[#3557CA]" />
+                <h3 className="text-sm font-semibold text-slate-800">
+                  Activity Log
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActivityOpen(false)}
+                className="text-xs font-medium text-slate-500 hover:text-slate-800"
+              >
+                Close
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-5 space-y-3">
+              {activityLogs === undefined ? (
+                <div className="flex justify-center py-8">
+                  <Loader2 className="h-5 w-5 animate-spin text-[#3557CA]" />
+                </div>
+              ) : activityLogs.length === 0 ? (
+                <div className="text-xs text-slate-400 text-center py-8">
+                  No recent payroll activity recorded.
+                </div>
+              ) : (
+                activityLogs.map((log: any) => (
+                  <div
+                    key={log._id}
+                    className="rounded-md border border-slate-100 bg-slate-50 p-3 text-xs space-y-1"
+                  >
+                    <div className="font-semibold text-slate-800">
+                      {log.action}
+                    </div>
+                    <div className="text-[11px] text-slate-500">
+                      {new Date(log.createdAt).toLocaleString()} ·{" "}
+                      {log.actorName}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Cutoff Modal */}
+      {cutoffModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-lg bg-white shadow-xl border border-slate-200">
+            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
+              <h3 className="text-sm font-semibold text-slate-800">
+                Edit Cutoff Period — {activeMonth} {activeYear}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setCutoffModalOpen(false)}
+                className="text-xs text-slate-500 hover:text-slate-800"
+              >
+                Cancel
+              </button>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!effectiveWorkspaceId) return;
+                setCutoffError(null);
+                if (!cutoffStart.trim() || !cutoffEnd.trim()) {
+                  setCutoffError(
+                    "Cutoff Start Date and End Date are required.",
+                  );
+                  return;
+                }
+                if (cutoffEnd < cutoffStart) {
+                  setCutoffError(
+                    "Cutoff End Date must be on or after Cutoff Start Date.",
+                  );
+                  return;
+                }
+                setSavingCutoff(true);
+                try {
+                  await updateCutoff({
+                    workspaceId: effectiveWorkspaceId,
+                    periodMonth,
+                    cutoffStartDate: cutoffStart.trim(),
+                    cutoffEndDate: cutoffEnd.trim(),
+                  });
+                  setCutoffModalOpen(false);
+                  showToast("Payroll cutoff updated.");
+                } catch (err: any) {
+                  setCutoffError(
+                    err?.message ?? "Failed to update payroll cutoff.",
+                  );
+                } finally {
+                  setSavingCutoff(false);
+                }
+              }}
+              className="p-5 space-y-4"
+            >
+              {cutoffError && (
+                <div className="rounded-md bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700">
+                  {cutoffError}
+                </div>
+              )}
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff Start Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffStart}
+                  onChange={(e) => setCutoffStart(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff End Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffEnd}
+                  onChange={(e) => setCutoffEnd(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setCutoffModalOpen(false)}
+                  className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingCutoff}
+                  className="rounded-lg bg-[#3557CA] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#2a46a8] disabled:opacity-50"
+                >
+                  {savingCutoff ? "Saving..." : "Save Cutoff"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+          {/* Activity Log Drawer */}
+      {activityOpen && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/40">
+          <div className="w-full max-w-md bg-white h-full shadow-xl flex flex-col">
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+              <div className="flex items-center gap-2">
+                <Clock className="h-4 w-4 text-[#3557CA]" />
+                <h3 className="text-sm font-semibold text-slate-800">
+                  Activity Log
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActivityOpen(false)}
+                className="text-xs font-medium text-slate-500 hover:text-slate-800"
+              >
+                Close
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-5 space-y-3">
+              {activityLogs === undefined ? (
+                <div className="flex justify-center py-8">
+                  <Loader2 className="h-5 w-5 animate-spin text-[#3557CA]" />
+                </div>
+              ) : activityLogs.length === 0 ? (
+                <div className="text-xs text-slate-400 text-center py-8">
+                  No recent payroll activity recorded.
+                </div>
+              ) : (
+                activityLogs.map((log: any) => (
+                  <div
+                    key={log._id}
+                    className="rounded-md border border-slate-100 bg-slate-50 p-3 text-xs space-y-1"
+                  >
+                    <div className="font-semibold text-slate-800">
+                      {log.action}
+                    </div>
+                    <div className="text-[11px] text-slate-500">
+                      {new Date(log.createdAt).toLocaleString()} ·{" "}
+                      {log.actorName}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Cutoff Modal */}
+      {cutoffModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-lg bg-white shadow-xl border border-slate-200">
+            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
+              <h3 className="text-sm font-semibold text-slate-800">
+                Edit Cutoff Period — {activeMonth} {activeYear}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setCutoffModalOpen(false)}
+                className="text-xs text-slate-500 hover:text-slate-800"
+              >
+                Cancel
+              </button>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!effectiveWorkspaceId) return;
+                setCutoffError(null);
+                if (!cutoffStart.trim() || !cutoffEnd.trim()) {
+                  setCutoffError(
+                    "Cutoff Start Date and End Date are required.",
+                  );
+                  return;
+                }
+                if (cutoffEnd < cutoffStart) {
+                  setCutoffError(
+                    "Cutoff End Date must be on or after Cutoff Start Date.",
+                  );
+                  return;
+                }
+                setSavingCutoff(true);
+                try {
+                  await updateCutoff({
+                    workspaceId: effectiveWorkspaceId,
+                    periodMonth,
+                    cutoffStartDate: cutoffStart.trim(),
+                    cutoffEndDate: cutoffEnd.trim(),
+                  });
+                  setCutoffModalOpen(false);
+                  showToast("Payroll cutoff updated.");
+                } catch (err: any) {
+                  setCutoffError(
+                    err?.message ?? "Failed to update payroll cutoff.",
+                  );
+                } finally {
+                  setSavingCutoff(false);
+                }
+              }}
+              className="p-5 space-y-4"
+            >
+              {cutoffError && (
+                <div className="rounded-md bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700">
+                  {cutoffError}
+                </div>
+              )}
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff Start Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffStart}
+                  onChange={(e) => setCutoffStart(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff End Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffEnd}
+                  onChange={(e) => setCutoffEnd(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setCutoffModalOpen(false)}
+                  className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingCutoff}
+                  className="rounded-lg bg-[#3557CA] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#2a46a8] disabled:opacity-50"
+                >
+                  {savingCutoff ? "Saving..." : "Save Cutoff"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
 
         {/* 6. Lower 6-Card Operational Grid */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
@@ -759,8 +7971,310 @@ export default function PayrollOverviewPage() {
               ) : (
                 "No Records"
               )}
+              {/* Activity Log Drawer */}
+      {activityOpen && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/40">
+          <div className="w-full max-w-md bg-white h-full shadow-xl flex flex-col">
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+              <div className="flex items-center gap-2">
+                <Clock className="h-4 w-4 text-[#3557CA]" />
+                <h3 className="text-sm font-semibold text-slate-800">
+                  Activity Log
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActivityOpen(false)}
+                className="text-xs font-medium text-slate-500 hover:text-slate-800"
+              >
+                Close
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-5 space-y-3">
+              {activityLogs === undefined ? (
+                <div className="flex justify-center py-8">
+                  <Loader2 className="h-5 w-5 animate-spin text-[#3557CA]" />
+                </div>
+              ) : activityLogs.length === 0 ? (
+                <div className="text-xs text-slate-400 text-center py-8">
+                  No recent payroll activity recorded.
+                </div>
+              ) : (
+                activityLogs.map((log: any) => (
+                  <div
+                    key={log._id}
+                    className="rounded-md border border-slate-100 bg-slate-50 p-3 text-xs space-y-1"
+                  >
+                    <div className="font-semibold text-slate-800">
+                      {log.action}
+                    </div>
+                    <div className="text-[11px] text-slate-500">
+                      {new Date(log.createdAt).toLocaleString()} ·{" "}
+                      {log.actorName}
+                    </div>
+                  </div>
+                ))
+              )}
             </div>
           </div>
+        </div>
+      )}
+
+      {/* Edit Cutoff Modal */}
+      {cutoffModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-lg bg-white shadow-xl border border-slate-200">
+            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
+              <h3 className="text-sm font-semibold text-slate-800">
+                Edit Cutoff Period — {activeMonth} {activeYear}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setCutoffModalOpen(false)}
+                className="text-xs text-slate-500 hover:text-slate-800"
+              >
+                Cancel
+              </button>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!effectiveWorkspaceId) return;
+                setCutoffError(null);
+                if (!cutoffStart.trim() || !cutoffEnd.trim()) {
+                  setCutoffError(
+                    "Cutoff Start Date and End Date are required.",
+                  );
+                  return;
+                }
+                if (cutoffEnd < cutoffStart) {
+                  setCutoffError(
+                    "Cutoff End Date must be on or after Cutoff Start Date.",
+                  );
+                  return;
+                }
+                setSavingCutoff(true);
+                try {
+                  await updateCutoff({
+                    workspaceId: effectiveWorkspaceId,
+                    periodMonth,
+                    cutoffStartDate: cutoffStart.trim(),
+                    cutoffEndDate: cutoffEnd.trim(),
+                  });
+                  setCutoffModalOpen(false);
+                  showToast("Payroll cutoff updated.");
+                } catch (err: any) {
+                  setCutoffError(
+                    err?.message ?? "Failed to update payroll cutoff.",
+                  );
+                } finally {
+                  setSavingCutoff(false);
+                }
+              }}
+              className="p-5 space-y-4"
+            >
+              {cutoffError && (
+                <div className="rounded-md bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700">
+                  {cutoffError}
+                </div>
+              )}
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff Start Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffStart}
+                  onChange={(e) => setCutoffStart(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff End Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffEnd}
+                  onChange={(e) => setCutoffEnd(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setCutoffModalOpen(false)}
+                  className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingCutoff}
+                  className="rounded-lg bg-[#3557CA] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#2a46a8] disabled:opacity-50"
+                >
+                  {savingCutoff ? "Saving..." : "Save Cutoff"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+            {/* Activity Log Drawer */}
+      {activityOpen && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/40">
+          <div className="w-full max-w-md bg-white h-full shadow-xl flex flex-col">
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+              <div className="flex items-center gap-2">
+                <Clock className="h-4 w-4 text-[#3557CA]" />
+                <h3 className="text-sm font-semibold text-slate-800">
+                  Activity Log
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActivityOpen(false)}
+                className="text-xs font-medium text-slate-500 hover:text-slate-800"
+              >
+                Close
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-5 space-y-3">
+              {activityLogs === undefined ? (
+                <div className="flex justify-center py-8">
+                  <Loader2 className="h-5 w-5 animate-spin text-[#3557CA]" />
+                </div>
+              ) : activityLogs.length === 0 ? (
+                <div className="text-xs text-slate-400 text-center py-8">
+                  No recent payroll activity recorded.
+                </div>
+              ) : (
+                activityLogs.map((log: any) => (
+                  <div
+                    key={log._id}
+                    className="rounded-md border border-slate-100 bg-slate-50 p-3 text-xs space-y-1"
+                  >
+                    <div className="font-semibold text-slate-800">
+                      {log.action}
+                    </div>
+                    <div className="text-[11px] text-slate-500">
+                      {new Date(log.createdAt).toLocaleString()} ·{" "}
+                      {log.actorName}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Cutoff Modal */}
+      {cutoffModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-lg bg-white shadow-xl border border-slate-200">
+            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
+              <h3 className="text-sm font-semibold text-slate-800">
+                Edit Cutoff Period — {activeMonth} {activeYear}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setCutoffModalOpen(false)}
+                className="text-xs text-slate-500 hover:text-slate-800"
+              >
+                Cancel
+              </button>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!effectiveWorkspaceId) return;
+                setCutoffError(null);
+                if (!cutoffStart.trim() || !cutoffEnd.trim()) {
+                  setCutoffError(
+                    "Cutoff Start Date and End Date are required.",
+                  );
+                  return;
+                }
+                if (cutoffEnd < cutoffStart) {
+                  setCutoffError(
+                    "Cutoff End Date must be on or after Cutoff Start Date.",
+                  );
+                  return;
+                }
+                setSavingCutoff(true);
+                try {
+                  await updateCutoff({
+                    workspaceId: effectiveWorkspaceId,
+                    periodMonth,
+                    cutoffStartDate: cutoffStart.trim(),
+                    cutoffEndDate: cutoffEnd.trim(),
+                  });
+                  setCutoffModalOpen(false);
+                  showToast("Payroll cutoff updated.");
+                } catch (err: any) {
+                  setCutoffError(
+                    err?.message ?? "Failed to update payroll cutoff.",
+                  );
+                } finally {
+                  setSavingCutoff(false);
+                }
+              }}
+              className="p-5 space-y-4"
+            >
+              {cutoffError && (
+                <div className="rounded-md bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700">
+                  {cutoffError}
+                </div>
+              )}
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff Start Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffStart}
+                  onChange={(e) => setCutoffStart(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff End Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffEnd}
+                  onChange={(e) => setCutoffEnd(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setCutoffModalOpen(false)}
+                  className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingCutoff}
+                  className="rounded-lg bg-[#3557CA] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#2a46a8] disabled:opacity-50"
+                >
+                  {savingCutoff ? "Saving..." : "Save Cutoff"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
 
           {/* Card 2: Hold Salary Payout */}
           <div className="rounded border border-[#E4E9F0] bg-white p-4 shadow-2xs min-h-[140px] flex flex-col">
@@ -777,8 +8291,310 @@ export default function PayrollOverviewPage() {
               ) : (
                 "No Records"
               )}
+              {/* Activity Log Drawer */}
+      {activityOpen && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/40">
+          <div className="w-full max-w-md bg-white h-full shadow-xl flex flex-col">
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+              <div className="flex items-center gap-2">
+                <Clock className="h-4 w-4 text-[#3557CA]" />
+                <h3 className="text-sm font-semibold text-slate-800">
+                  Activity Log
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActivityOpen(false)}
+                className="text-xs font-medium text-slate-500 hover:text-slate-800"
+              >
+                Close
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-5 space-y-3">
+              {activityLogs === undefined ? (
+                <div className="flex justify-center py-8">
+                  <Loader2 className="h-5 w-5 animate-spin text-[#3557CA]" />
+                </div>
+              ) : activityLogs.length === 0 ? (
+                <div className="text-xs text-slate-400 text-center py-8">
+                  No recent payroll activity recorded.
+                </div>
+              ) : (
+                activityLogs.map((log: any) => (
+                  <div
+                    key={log._id}
+                    className="rounded-md border border-slate-100 bg-slate-50 p-3 text-xs space-y-1"
+                  >
+                    <div className="font-semibold text-slate-800">
+                      {log.action}
+                    </div>
+                    <div className="text-[11px] text-slate-500">
+                      {new Date(log.createdAt).toLocaleString()} ·{" "}
+                      {log.actorName}
+                    </div>
+                  </div>
+                ))
+              )}
             </div>
           </div>
+        </div>
+      )}
+
+      {/* Edit Cutoff Modal */}
+      {cutoffModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-lg bg-white shadow-xl border border-slate-200">
+            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
+              <h3 className="text-sm font-semibold text-slate-800">
+                Edit Cutoff Period — {activeMonth} {activeYear}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setCutoffModalOpen(false)}
+                className="text-xs text-slate-500 hover:text-slate-800"
+              >
+                Cancel
+              </button>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!effectiveWorkspaceId) return;
+                setCutoffError(null);
+                if (!cutoffStart.trim() || !cutoffEnd.trim()) {
+                  setCutoffError(
+                    "Cutoff Start Date and End Date are required.",
+                  );
+                  return;
+                }
+                if (cutoffEnd < cutoffStart) {
+                  setCutoffError(
+                    "Cutoff End Date must be on or after Cutoff Start Date.",
+                  );
+                  return;
+                }
+                setSavingCutoff(true);
+                try {
+                  await updateCutoff({
+                    workspaceId: effectiveWorkspaceId,
+                    periodMonth,
+                    cutoffStartDate: cutoffStart.trim(),
+                    cutoffEndDate: cutoffEnd.trim(),
+                  });
+                  setCutoffModalOpen(false);
+                  showToast("Payroll cutoff updated.");
+                } catch (err: any) {
+                  setCutoffError(
+                    err?.message ?? "Failed to update payroll cutoff.",
+                  );
+                } finally {
+                  setSavingCutoff(false);
+                }
+              }}
+              className="p-5 space-y-4"
+            >
+              {cutoffError && (
+                <div className="rounded-md bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700">
+                  {cutoffError}
+                </div>
+              )}
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff Start Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffStart}
+                  onChange={(e) => setCutoffStart(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff End Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffEnd}
+                  onChange={(e) => setCutoffEnd(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setCutoffModalOpen(false)}
+                  className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingCutoff}
+                  className="rounded-lg bg-[#3557CA] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#2a46a8] disabled:opacity-50"
+                >
+                  {savingCutoff ? "Saving..." : "Save Cutoff"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+            {/* Activity Log Drawer */}
+      {activityOpen && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/40">
+          <div className="w-full max-w-md bg-white h-full shadow-xl flex flex-col">
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+              <div className="flex items-center gap-2">
+                <Clock className="h-4 w-4 text-[#3557CA]" />
+                <h3 className="text-sm font-semibold text-slate-800">
+                  Activity Log
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActivityOpen(false)}
+                className="text-xs font-medium text-slate-500 hover:text-slate-800"
+              >
+                Close
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-5 space-y-3">
+              {activityLogs === undefined ? (
+                <div className="flex justify-center py-8">
+                  <Loader2 className="h-5 w-5 animate-spin text-[#3557CA]" />
+                </div>
+              ) : activityLogs.length === 0 ? (
+                <div className="text-xs text-slate-400 text-center py-8">
+                  No recent payroll activity recorded.
+                </div>
+              ) : (
+                activityLogs.map((log: any) => (
+                  <div
+                    key={log._id}
+                    className="rounded-md border border-slate-100 bg-slate-50 p-3 text-xs space-y-1"
+                  >
+                    <div className="font-semibold text-slate-800">
+                      {log.action}
+                    </div>
+                    <div className="text-[11px] text-slate-500">
+                      {new Date(log.createdAt).toLocaleString()} ·{" "}
+                      {log.actorName}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Cutoff Modal */}
+      {cutoffModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-lg bg-white shadow-xl border border-slate-200">
+            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
+              <h3 className="text-sm font-semibold text-slate-800">
+                Edit Cutoff Period — {activeMonth} {activeYear}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setCutoffModalOpen(false)}
+                className="text-xs text-slate-500 hover:text-slate-800"
+              >
+                Cancel
+              </button>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!effectiveWorkspaceId) return;
+                setCutoffError(null);
+                if (!cutoffStart.trim() || !cutoffEnd.trim()) {
+                  setCutoffError(
+                    "Cutoff Start Date and End Date are required.",
+                  );
+                  return;
+                }
+                if (cutoffEnd < cutoffStart) {
+                  setCutoffError(
+                    "Cutoff End Date must be on or after Cutoff Start Date.",
+                  );
+                  return;
+                }
+                setSavingCutoff(true);
+                try {
+                  await updateCutoff({
+                    workspaceId: effectiveWorkspaceId,
+                    periodMonth,
+                    cutoffStartDate: cutoffStart.trim(),
+                    cutoffEndDate: cutoffEnd.trim(),
+                  });
+                  setCutoffModalOpen(false);
+                  showToast("Payroll cutoff updated.");
+                } catch (err: any) {
+                  setCutoffError(
+                    err?.message ?? "Failed to update payroll cutoff.",
+                  );
+                } finally {
+                  setSavingCutoff(false);
+                }
+              }}
+              className="p-5 space-y-4"
+            >
+              {cutoffError && (
+                <div className="rounded-md bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700">
+                  {cutoffError}
+                </div>
+              )}
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff Start Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffStart}
+                  onChange={(e) => setCutoffStart(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff End Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffEnd}
+                  onChange={(e) => setCutoffEnd(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setCutoffModalOpen(false)}
+                  className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingCutoff}
+                  className="rounded-lg bg-[#3557CA] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#2a46a8] disabled:opacity-50"
+                >
+                  {savingCutoff ? "Saving..." : "Save Cutoff"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
 
           {/* Card 3: Stop Salary Processing */}
           <div className="rounded border border-[#E4E9F0] bg-white p-4 shadow-2xs min-h-[140px] flex flex-col">
@@ -795,8 +8611,310 @@ export default function PayrollOverviewPage() {
               ) : (
                 "No Records"
               )}
+              {/* Activity Log Drawer */}
+      {activityOpen && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/40">
+          <div className="w-full max-w-md bg-white h-full shadow-xl flex flex-col">
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+              <div className="flex items-center gap-2">
+                <Clock className="h-4 w-4 text-[#3557CA]" />
+                <h3 className="text-sm font-semibold text-slate-800">
+                  Activity Log
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActivityOpen(false)}
+                className="text-xs font-medium text-slate-500 hover:text-slate-800"
+              >
+                Close
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-5 space-y-3">
+              {activityLogs === undefined ? (
+                <div className="flex justify-center py-8">
+                  <Loader2 className="h-5 w-5 animate-spin text-[#3557CA]" />
+                </div>
+              ) : activityLogs.length === 0 ? (
+                <div className="text-xs text-slate-400 text-center py-8">
+                  No recent payroll activity recorded.
+                </div>
+              ) : (
+                activityLogs.map((log: any) => (
+                  <div
+                    key={log._id}
+                    className="rounded-md border border-slate-100 bg-slate-50 p-3 text-xs space-y-1"
+                  >
+                    <div className="font-semibold text-slate-800">
+                      {log.action}
+                    </div>
+                    <div className="text-[11px] text-slate-500">
+                      {new Date(log.createdAt).toLocaleString()} ·{" "}
+                      {log.actorName}
+                    </div>
+                  </div>
+                ))
+              )}
             </div>
           </div>
+        </div>
+      )}
+
+      {/* Edit Cutoff Modal */}
+      {cutoffModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-lg bg-white shadow-xl border border-slate-200">
+            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
+              <h3 className="text-sm font-semibold text-slate-800">
+                Edit Cutoff Period — {activeMonth} {activeYear}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setCutoffModalOpen(false)}
+                className="text-xs text-slate-500 hover:text-slate-800"
+              >
+                Cancel
+              </button>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!effectiveWorkspaceId) return;
+                setCutoffError(null);
+                if (!cutoffStart.trim() || !cutoffEnd.trim()) {
+                  setCutoffError(
+                    "Cutoff Start Date and End Date are required.",
+                  );
+                  return;
+                }
+                if (cutoffEnd < cutoffStart) {
+                  setCutoffError(
+                    "Cutoff End Date must be on or after Cutoff Start Date.",
+                  );
+                  return;
+                }
+                setSavingCutoff(true);
+                try {
+                  await updateCutoff({
+                    workspaceId: effectiveWorkspaceId,
+                    periodMonth,
+                    cutoffStartDate: cutoffStart.trim(),
+                    cutoffEndDate: cutoffEnd.trim(),
+                  });
+                  setCutoffModalOpen(false);
+                  showToast("Payroll cutoff updated.");
+                } catch (err: any) {
+                  setCutoffError(
+                    err?.message ?? "Failed to update payroll cutoff.",
+                  );
+                } finally {
+                  setSavingCutoff(false);
+                }
+              }}
+              className="p-5 space-y-4"
+            >
+              {cutoffError && (
+                <div className="rounded-md bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700">
+                  {cutoffError}
+                </div>
+              )}
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff Start Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffStart}
+                  onChange={(e) => setCutoffStart(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff End Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffEnd}
+                  onChange={(e) => setCutoffEnd(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setCutoffModalOpen(false)}
+                  className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingCutoff}
+                  className="rounded-lg bg-[#3557CA] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#2a46a8] disabled:opacity-50"
+                >
+                  {savingCutoff ? "Saving..." : "Save Cutoff"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+            {/* Activity Log Drawer */}
+      {activityOpen && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/40">
+          <div className="w-full max-w-md bg-white h-full shadow-xl flex flex-col">
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+              <div className="flex items-center gap-2">
+                <Clock className="h-4 w-4 text-[#3557CA]" />
+                <h3 className="text-sm font-semibold text-slate-800">
+                  Activity Log
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActivityOpen(false)}
+                className="text-xs font-medium text-slate-500 hover:text-slate-800"
+              >
+                Close
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-5 space-y-3">
+              {activityLogs === undefined ? (
+                <div className="flex justify-center py-8">
+                  <Loader2 className="h-5 w-5 animate-spin text-[#3557CA]" />
+                </div>
+              ) : activityLogs.length === 0 ? (
+                <div className="text-xs text-slate-400 text-center py-8">
+                  No recent payroll activity recorded.
+                </div>
+              ) : (
+                activityLogs.map((log: any) => (
+                  <div
+                    key={log._id}
+                    className="rounded-md border border-slate-100 bg-slate-50 p-3 text-xs space-y-1"
+                  >
+                    <div className="font-semibold text-slate-800">
+                      {log.action}
+                    </div>
+                    <div className="text-[11px] text-slate-500">
+                      {new Date(log.createdAt).toLocaleString()} ·{" "}
+                      {log.actorName}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Cutoff Modal */}
+      {cutoffModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-lg bg-white shadow-xl border border-slate-200">
+            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
+              <h3 className="text-sm font-semibold text-slate-800">
+                Edit Cutoff Period — {activeMonth} {activeYear}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setCutoffModalOpen(false)}
+                className="text-xs text-slate-500 hover:text-slate-800"
+              >
+                Cancel
+              </button>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!effectiveWorkspaceId) return;
+                setCutoffError(null);
+                if (!cutoffStart.trim() || !cutoffEnd.trim()) {
+                  setCutoffError(
+                    "Cutoff Start Date and End Date are required.",
+                  );
+                  return;
+                }
+                if (cutoffEnd < cutoffStart) {
+                  setCutoffError(
+                    "Cutoff End Date must be on or after Cutoff Start Date.",
+                  );
+                  return;
+                }
+                setSavingCutoff(true);
+                try {
+                  await updateCutoff({
+                    workspaceId: effectiveWorkspaceId,
+                    periodMonth,
+                    cutoffStartDate: cutoffStart.trim(),
+                    cutoffEndDate: cutoffEnd.trim(),
+                  });
+                  setCutoffModalOpen(false);
+                  showToast("Payroll cutoff updated.");
+                } catch (err: any) {
+                  setCutoffError(
+                    err?.message ?? "Failed to update payroll cutoff.",
+                  );
+                } finally {
+                  setSavingCutoff(false);
+                }
+              }}
+              className="p-5 space-y-4"
+            >
+              {cutoffError && (
+                <div className="rounded-md bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700">
+                  {cutoffError}
+                </div>
+              )}
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff Start Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffStart}
+                  onChange={(e) => setCutoffStart(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff End Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffEnd}
+                  onChange={(e) => setCutoffEnd(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setCutoffModalOpen(false)}
+                  className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingCutoff}
+                  className="rounded-lg bg-[#3557CA] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#2a46a8] disabled:opacity-50"
+                >
+                  {savingCutoff ? "Saving..." : "Save Cutoff"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
 
           {/* Card 4: Payout Pending */}
           <div className="rounded border border-[#E4E9F0] bg-white p-4 shadow-2xs min-h-[140px] flex flex-col">
@@ -815,7 +8933,158 @@ export default function PayrollOverviewPage() {
                     exceptions.payoutPendingBankCount
                   )}
                 </span>
+                {/* Activity Log Drawer */}
+      {activityOpen && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/40">
+          <div className="w-full max-w-md bg-white h-full shadow-xl flex flex-col">
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+              <div className="flex items-center gap-2">
+                <Clock className="h-4 w-4 text-[#3557CA]" />
+                <h3 className="text-sm font-semibold text-slate-800">
+                  Activity Log
+                </h3>
               </div>
+              <button
+                type="button"
+                onClick={() => setActivityOpen(false)}
+                className="text-xs font-medium text-slate-500 hover:text-slate-800"
+              >
+                Close
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-5 space-y-3">
+              {activityLogs === undefined ? (
+                <div className="flex justify-center py-8">
+                  <Loader2 className="h-5 w-5 animate-spin text-[#3557CA]" />
+                </div>
+              ) : activityLogs.length === 0 ? (
+                <div className="text-xs text-slate-400 text-center py-8">
+                  No recent payroll activity recorded.
+                </div>
+              ) : (
+                activityLogs.map((log: any) => (
+                  <div
+                    key={log._id}
+                    className="rounded-md border border-slate-100 bg-slate-50 p-3 text-xs space-y-1"
+                  >
+                    <div className="font-semibold text-slate-800">
+                      {log.action}
+                    </div>
+                    <div className="text-[11px] text-slate-500">
+                      {new Date(log.createdAt).toLocaleString()} ·{" "}
+                      {log.actorName}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Cutoff Modal */}
+      {cutoffModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-lg bg-white shadow-xl border border-slate-200">
+            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
+              <h3 className="text-sm font-semibold text-slate-800">
+                Edit Cutoff Period — {activeMonth} {activeYear}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setCutoffModalOpen(false)}
+                className="text-xs text-slate-500 hover:text-slate-800"
+              >
+                Cancel
+              </button>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!effectiveWorkspaceId) return;
+                setCutoffError(null);
+                if (!cutoffStart.trim() || !cutoffEnd.trim()) {
+                  setCutoffError(
+                    "Cutoff Start Date and End Date are required.",
+                  );
+                  return;
+                }
+                if (cutoffEnd < cutoffStart) {
+                  setCutoffError(
+                    "Cutoff End Date must be on or after Cutoff Start Date.",
+                  );
+                  return;
+                }
+                setSavingCutoff(true);
+                try {
+                  await updateCutoff({
+                    workspaceId: effectiveWorkspaceId,
+                    periodMonth,
+                    cutoffStartDate: cutoffStart.trim(),
+                    cutoffEndDate: cutoffEnd.trim(),
+                  });
+                  setCutoffModalOpen(false);
+                  showToast("Payroll cutoff updated.");
+                } catch (err: any) {
+                  setCutoffError(
+                    err?.message ?? "Failed to update payroll cutoff.",
+                  );
+                } finally {
+                  setSavingCutoff(false);
+                }
+              }}
+              className="p-5 space-y-4"
+            >
+              {cutoffError && (
+                <div className="rounded-md bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700">
+                  {cutoffError}
+                </div>
+              )}
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff Start Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffStart}
+                  onChange={(e) => setCutoffStart(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff End Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffEnd}
+                  onChange={(e) => setCutoffEnd(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setCutoffModalOpen(false)}
+                  className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingCutoff}
+                  className="rounded-lg bg-[#3557CA] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#2a46a8] disabled:opacity-50"
+                >
+                  {savingCutoff ? "Saving..." : "Save Cutoff"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
               <div className="flex items-baseline justify-between">
                 <span className="text-[12px] text-[#5A6A7C]">Cash</span>
                 <span className="text-base font-bold text-[#0d6efd]">
@@ -825,9 +9094,462 @@ export default function PayrollOverviewPage() {
                     exceptions.payoutPendingCashCount
                   )}
                 </span>
+                {/* Activity Log Drawer */}
+      {activityOpen && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/40">
+          <div className="w-full max-w-md bg-white h-full shadow-xl flex flex-col">
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+              <div className="flex items-center gap-2">
+                <Clock className="h-4 w-4 text-[#3557CA]" />
+                <h3 className="text-sm font-semibold text-slate-800">
+                  Activity Log
+                </h3>
               </div>
+              <button
+                type="button"
+                onClick={() => setActivityOpen(false)}
+                className="text-xs font-medium text-slate-500 hover:text-slate-800"
+              >
+                Close
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-5 space-y-3">
+              {activityLogs === undefined ? (
+                <div className="flex justify-center py-8">
+                  <Loader2 className="h-5 w-5 animate-spin text-[#3557CA]" />
+                </div>
+              ) : activityLogs.length === 0 ? (
+                <div className="text-xs text-slate-400 text-center py-8">
+                  No recent payroll activity recorded.
+                </div>
+              ) : (
+                activityLogs.map((log: any) => (
+                  <div
+                    key={log._id}
+                    className="rounded-md border border-slate-100 bg-slate-50 p-3 text-xs space-y-1"
+                  >
+                    <div className="font-semibold text-slate-800">
+                      {log.action}
+                    </div>
+                    <div className="text-[11px] text-slate-500">
+                      {new Date(log.createdAt).toLocaleString()} ·{" "}
+                      {log.actorName}
+                    </div>
+                  </div>
+                ))
+              )}
             </div>
           </div>
+        </div>
+      )}
+
+      {/* Edit Cutoff Modal */}
+      {cutoffModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-lg bg-white shadow-xl border border-slate-200">
+            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
+              <h3 className="text-sm font-semibold text-slate-800">
+                Edit Cutoff Period — {activeMonth} {activeYear}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setCutoffModalOpen(false)}
+                className="text-xs text-slate-500 hover:text-slate-800"
+              >
+                Cancel
+              </button>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!effectiveWorkspaceId) return;
+                setCutoffError(null);
+                if (!cutoffStart.trim() || !cutoffEnd.trim()) {
+                  setCutoffError(
+                    "Cutoff Start Date and End Date are required.",
+                  );
+                  return;
+                }
+                if (cutoffEnd < cutoffStart) {
+                  setCutoffError(
+                    "Cutoff End Date must be on or after Cutoff Start Date.",
+                  );
+                  return;
+                }
+                setSavingCutoff(true);
+                try {
+                  await updateCutoff({
+                    workspaceId: effectiveWorkspaceId,
+                    periodMonth,
+                    cutoffStartDate: cutoffStart.trim(),
+                    cutoffEndDate: cutoffEnd.trim(),
+                  });
+                  setCutoffModalOpen(false);
+                  showToast("Payroll cutoff updated.");
+                } catch (err: any) {
+                  setCutoffError(
+                    err?.message ?? "Failed to update payroll cutoff.",
+                  );
+                } finally {
+                  setSavingCutoff(false);
+                }
+              }}
+              className="p-5 space-y-4"
+            >
+              {cutoffError && (
+                <div className="rounded-md bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700">
+                  {cutoffError}
+                </div>
+              )}
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff Start Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffStart}
+                  onChange={(e) => setCutoffStart(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff End Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffEnd}
+                  onChange={(e) => setCutoffEnd(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setCutoffModalOpen(false)}
+                  className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingCutoff}
+                  className="rounded-lg bg-[#3557CA] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#2a46a8] disabled:opacity-50"
+                >
+                  {savingCutoff ? "Saving..." : "Save Cutoff"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+              {/* Activity Log Drawer */}
+      {activityOpen && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/40">
+          <div className="w-full max-w-md bg-white h-full shadow-xl flex flex-col">
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+              <div className="flex items-center gap-2">
+                <Clock className="h-4 w-4 text-[#3557CA]" />
+                <h3 className="text-sm font-semibold text-slate-800">
+                  Activity Log
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActivityOpen(false)}
+                className="text-xs font-medium text-slate-500 hover:text-slate-800"
+              >
+                Close
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-5 space-y-3">
+              {activityLogs === undefined ? (
+                <div className="flex justify-center py-8">
+                  <Loader2 className="h-5 w-5 animate-spin text-[#3557CA]" />
+                </div>
+              ) : activityLogs.length === 0 ? (
+                <div className="text-xs text-slate-400 text-center py-8">
+                  No recent payroll activity recorded.
+                </div>
+              ) : (
+                activityLogs.map((log: any) => (
+                  <div
+                    key={log._id}
+                    className="rounded-md border border-slate-100 bg-slate-50 p-3 text-xs space-y-1"
+                  >
+                    <div className="font-semibold text-slate-800">
+                      {log.action}
+                    </div>
+                    <div className="text-[11px] text-slate-500">
+                      {new Date(log.createdAt).toLocaleString()} ·{" "}
+                      {log.actorName}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Cutoff Modal */}
+      {cutoffModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-lg bg-white shadow-xl border border-slate-200">
+            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
+              <h3 className="text-sm font-semibold text-slate-800">
+                Edit Cutoff Period — {activeMonth} {activeYear}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setCutoffModalOpen(false)}
+                className="text-xs text-slate-500 hover:text-slate-800"
+              >
+                Cancel
+              </button>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!effectiveWorkspaceId) return;
+                setCutoffError(null);
+                if (!cutoffStart.trim() || !cutoffEnd.trim()) {
+                  setCutoffError(
+                    "Cutoff Start Date and End Date are required.",
+                  );
+                  return;
+                }
+                if (cutoffEnd < cutoffStart) {
+                  setCutoffError(
+                    "Cutoff End Date must be on or after Cutoff Start Date.",
+                  );
+                  return;
+                }
+                setSavingCutoff(true);
+                try {
+                  await updateCutoff({
+                    workspaceId: effectiveWorkspaceId,
+                    periodMonth,
+                    cutoffStartDate: cutoffStart.trim(),
+                    cutoffEndDate: cutoffEnd.trim(),
+                  });
+                  setCutoffModalOpen(false);
+                  showToast("Payroll cutoff updated.");
+                } catch (err: any) {
+                  setCutoffError(
+                    err?.message ?? "Failed to update payroll cutoff.",
+                  );
+                } finally {
+                  setSavingCutoff(false);
+                }
+              }}
+              className="p-5 space-y-4"
+            >
+              {cutoffError && (
+                <div className="rounded-md bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700">
+                  {cutoffError}
+                </div>
+              )}
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff Start Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffStart}
+                  onChange={(e) => setCutoffStart(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff End Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffEnd}
+                  onChange={(e) => setCutoffEnd(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setCutoffModalOpen(false)}
+                  className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingCutoff}
+                  className="rounded-lg bg-[#3557CA] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#2a46a8] disabled:opacity-50"
+                >
+                  {savingCutoff ? "Saving..." : "Save Cutoff"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+            {/* Activity Log Drawer */}
+      {activityOpen && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/40">
+          <div className="w-full max-w-md bg-white h-full shadow-xl flex flex-col">
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+              <div className="flex items-center gap-2">
+                <Clock className="h-4 w-4 text-[#3557CA]" />
+                <h3 className="text-sm font-semibold text-slate-800">
+                  Activity Log
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActivityOpen(false)}
+                className="text-xs font-medium text-slate-500 hover:text-slate-800"
+              >
+                Close
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-5 space-y-3">
+              {activityLogs === undefined ? (
+                <div className="flex justify-center py-8">
+                  <Loader2 className="h-5 w-5 animate-spin text-[#3557CA]" />
+                </div>
+              ) : activityLogs.length === 0 ? (
+                <div className="text-xs text-slate-400 text-center py-8">
+                  No recent payroll activity recorded.
+                </div>
+              ) : (
+                activityLogs.map((log: any) => (
+                  <div
+                    key={log._id}
+                    className="rounded-md border border-slate-100 bg-slate-50 p-3 text-xs space-y-1"
+                  >
+                    <div className="font-semibold text-slate-800">
+                      {log.action}
+                    </div>
+                    <div className="text-[11px] text-slate-500">
+                      {new Date(log.createdAt).toLocaleString()} ·{" "}
+                      {log.actorName}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Cutoff Modal */}
+      {cutoffModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-lg bg-white shadow-xl border border-slate-200">
+            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
+              <h3 className="text-sm font-semibold text-slate-800">
+                Edit Cutoff Period — {activeMonth} {activeYear}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setCutoffModalOpen(false)}
+                className="text-xs text-slate-500 hover:text-slate-800"
+              >
+                Cancel
+              </button>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!effectiveWorkspaceId) return;
+                setCutoffError(null);
+                if (!cutoffStart.trim() || !cutoffEnd.trim()) {
+                  setCutoffError(
+                    "Cutoff Start Date and End Date are required.",
+                  );
+                  return;
+                }
+                if (cutoffEnd < cutoffStart) {
+                  setCutoffError(
+                    "Cutoff End Date must be on or after Cutoff Start Date.",
+                  );
+                  return;
+                }
+                setSavingCutoff(true);
+                try {
+                  await updateCutoff({
+                    workspaceId: effectiveWorkspaceId,
+                    periodMonth,
+                    cutoffStartDate: cutoffStart.trim(),
+                    cutoffEndDate: cutoffEnd.trim(),
+                  });
+                  setCutoffModalOpen(false);
+                  showToast("Payroll cutoff updated.");
+                } catch (err: any) {
+                  setCutoffError(
+                    err?.message ?? "Failed to update payroll cutoff.",
+                  );
+                } finally {
+                  setSavingCutoff(false);
+                }
+              }}
+              className="p-5 space-y-4"
+            >
+              {cutoffError && (
+                <div className="rounded-md bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700">
+                  {cutoffError}
+                </div>
+              )}
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff Start Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffStart}
+                  onChange={(e) => setCutoffStart(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff End Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffEnd}
+                  onChange={(e) => setCutoffEnd(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setCutoffModalOpen(false)}
+                  className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingCutoff}
+                  className="rounded-lg bg-[#3557CA] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#2a46a8] disabled:opacity-50"
+                >
+                  {savingCutoff ? "Saving..." : "Save Cutoff"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
 
           {/* Card 5: Settled Employees */}
           <div className="rounded border border-[#E4E9F0] bg-white p-4 shadow-2xs min-h-[140px] flex flex-col">
@@ -844,8 +9566,310 @@ export default function PayrollOverviewPage() {
               ) : (
                 "No Records"
               )}
+              {/* Activity Log Drawer */}
+      {activityOpen && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/40">
+          <div className="w-full max-w-md bg-white h-full shadow-xl flex flex-col">
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+              <div className="flex items-center gap-2">
+                <Clock className="h-4 w-4 text-[#3557CA]" />
+                <h3 className="text-sm font-semibold text-slate-800">
+                  Activity Log
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActivityOpen(false)}
+                className="text-xs font-medium text-slate-500 hover:text-slate-800"
+              >
+                Close
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-5 space-y-3">
+              {activityLogs === undefined ? (
+                <div className="flex justify-center py-8">
+                  <Loader2 className="h-5 w-5 animate-spin text-[#3557CA]" />
+                </div>
+              ) : activityLogs.length === 0 ? (
+                <div className="text-xs text-slate-400 text-center py-8">
+                  No recent payroll activity recorded.
+                </div>
+              ) : (
+                activityLogs.map((log: any) => (
+                  <div
+                    key={log._id}
+                    className="rounded-md border border-slate-100 bg-slate-50 p-3 text-xs space-y-1"
+                  >
+                    <div className="font-semibold text-slate-800">
+                      {log.action}
+                    </div>
+                    <div className="text-[11px] text-slate-500">
+                      {new Date(log.createdAt).toLocaleString()} ·{" "}
+                      {log.actorName}
+                    </div>
+                  </div>
+                ))
+              )}
             </div>
           </div>
+        </div>
+      )}
+
+      {/* Edit Cutoff Modal */}
+      {cutoffModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-lg bg-white shadow-xl border border-slate-200">
+            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
+              <h3 className="text-sm font-semibold text-slate-800">
+                Edit Cutoff Period — {activeMonth} {activeYear}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setCutoffModalOpen(false)}
+                className="text-xs text-slate-500 hover:text-slate-800"
+              >
+                Cancel
+              </button>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!effectiveWorkspaceId) return;
+                setCutoffError(null);
+                if (!cutoffStart.trim() || !cutoffEnd.trim()) {
+                  setCutoffError(
+                    "Cutoff Start Date and End Date are required.",
+                  );
+                  return;
+                }
+                if (cutoffEnd < cutoffStart) {
+                  setCutoffError(
+                    "Cutoff End Date must be on or after Cutoff Start Date.",
+                  );
+                  return;
+                }
+                setSavingCutoff(true);
+                try {
+                  await updateCutoff({
+                    workspaceId: effectiveWorkspaceId,
+                    periodMonth,
+                    cutoffStartDate: cutoffStart.trim(),
+                    cutoffEndDate: cutoffEnd.trim(),
+                  });
+                  setCutoffModalOpen(false);
+                  showToast("Payroll cutoff updated.");
+                } catch (err: any) {
+                  setCutoffError(
+                    err?.message ?? "Failed to update payroll cutoff.",
+                  );
+                } finally {
+                  setSavingCutoff(false);
+                }
+              }}
+              className="p-5 space-y-4"
+            >
+              {cutoffError && (
+                <div className="rounded-md bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700">
+                  {cutoffError}
+                </div>
+              )}
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff Start Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffStart}
+                  onChange={(e) => setCutoffStart(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff End Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffEnd}
+                  onChange={(e) => setCutoffEnd(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setCutoffModalOpen(false)}
+                  className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingCutoff}
+                  className="rounded-lg bg-[#3557CA] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#2a46a8] disabled:opacity-50"
+                >
+                  {savingCutoff ? "Saving..." : "Save Cutoff"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+            {/* Activity Log Drawer */}
+      {activityOpen && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/40">
+          <div className="w-full max-w-md bg-white h-full shadow-xl flex flex-col">
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+              <div className="flex items-center gap-2">
+                <Clock className="h-4 w-4 text-[#3557CA]" />
+                <h3 className="text-sm font-semibold text-slate-800">
+                  Activity Log
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActivityOpen(false)}
+                className="text-xs font-medium text-slate-500 hover:text-slate-800"
+              >
+                Close
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-5 space-y-3">
+              {activityLogs === undefined ? (
+                <div className="flex justify-center py-8">
+                  <Loader2 className="h-5 w-5 animate-spin text-[#3557CA]" />
+                </div>
+              ) : activityLogs.length === 0 ? (
+                <div className="text-xs text-slate-400 text-center py-8">
+                  No recent payroll activity recorded.
+                </div>
+              ) : (
+                activityLogs.map((log: any) => (
+                  <div
+                    key={log._id}
+                    className="rounded-md border border-slate-100 bg-slate-50 p-3 text-xs space-y-1"
+                  >
+                    <div className="font-semibold text-slate-800">
+                      {log.action}
+                    </div>
+                    <div className="text-[11px] text-slate-500">
+                      {new Date(log.createdAt).toLocaleString()} ·{" "}
+                      {log.actorName}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Cutoff Modal */}
+      {cutoffModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-lg bg-white shadow-xl border border-slate-200">
+            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
+              <h3 className="text-sm font-semibold text-slate-800">
+                Edit Cutoff Period — {activeMonth} {activeYear}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setCutoffModalOpen(false)}
+                className="text-xs text-slate-500 hover:text-slate-800"
+              >
+                Cancel
+              </button>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!effectiveWorkspaceId) return;
+                setCutoffError(null);
+                if (!cutoffStart.trim() || !cutoffEnd.trim()) {
+                  setCutoffError(
+                    "Cutoff Start Date and End Date are required.",
+                  );
+                  return;
+                }
+                if (cutoffEnd < cutoffStart) {
+                  setCutoffError(
+                    "Cutoff End Date must be on or after Cutoff Start Date.",
+                  );
+                  return;
+                }
+                setSavingCutoff(true);
+                try {
+                  await updateCutoff({
+                    workspaceId: effectiveWorkspaceId,
+                    periodMonth,
+                    cutoffStartDate: cutoffStart.trim(),
+                    cutoffEndDate: cutoffEnd.trim(),
+                  });
+                  setCutoffModalOpen(false);
+                  showToast("Payroll cutoff updated.");
+                } catch (err: any) {
+                  setCutoffError(
+                    err?.message ?? "Failed to update payroll cutoff.",
+                  );
+                } finally {
+                  setSavingCutoff(false);
+                }
+              }}
+              className="p-5 space-y-4"
+            >
+              {cutoffError && (
+                <div className="rounded-md bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700">
+                  {cutoffError}
+                </div>
+              )}
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff Start Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffStart}
+                  onChange={(e) => setCutoffStart(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff End Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffEnd}
+                  onChange={(e) => setCutoffEnd(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setCutoffModalOpen(false)}
+                  className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingCutoff}
+                  className="rounded-lg bg-[#3557CA] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#2a46a8] disabled:opacity-50"
+                >
+                  {savingCutoff ? "Saving..." : "Save Cutoff"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
 
           {/* Card 6: Locations Without PT State */}
           <div className="rounded border border-[#E4E9F0] bg-white p-4 shadow-2xs min-h-[140px] flex flex-col">
@@ -854,9 +9878,462 @@ export default function PayrollOverviewPage() {
             </h4>
             <div className="flex-1 flex items-center justify-center text-xs text-[#7F8FA4]">
               No Records
+              {/* Activity Log Drawer */}
+      {activityOpen && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/40">
+          <div className="w-full max-w-md bg-white h-full shadow-xl flex flex-col">
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+              <div className="flex items-center gap-2">
+                <Clock className="h-4 w-4 text-[#3557CA]" />
+                <h3 className="text-sm font-semibold text-slate-800">
+                  Activity Log
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActivityOpen(false)}
+                className="text-xs font-medium text-slate-500 hover:text-slate-800"
+              >
+                Close
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-5 space-y-3">
+              {activityLogs === undefined ? (
+                <div className="flex justify-center py-8">
+                  <Loader2 className="h-5 w-5 animate-spin text-[#3557CA]" />
+                </div>
+              ) : activityLogs.length === 0 ? (
+                <div className="text-xs text-slate-400 text-center py-8">
+                  No recent payroll activity recorded.
+                </div>
+              ) : (
+                activityLogs.map((log: any) => (
+                  <div
+                    key={log._id}
+                    className="rounded-md border border-slate-100 bg-slate-50 p-3 text-xs space-y-1"
+                  >
+                    <div className="font-semibold text-slate-800">
+                      {log.action}
+                    </div>
+                    <div className="text-[11px] text-slate-500">
+                      {new Date(log.createdAt).toLocaleString()} ·{" "}
+                      {log.actorName}
+                    </div>
+                  </div>
+                ))
+              )}
             </div>
           </div>
         </div>
+      )}
+
+      {/* Edit Cutoff Modal */}
+      {cutoffModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-lg bg-white shadow-xl border border-slate-200">
+            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
+              <h3 className="text-sm font-semibold text-slate-800">
+                Edit Cutoff Period — {activeMonth} {activeYear}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setCutoffModalOpen(false)}
+                className="text-xs text-slate-500 hover:text-slate-800"
+              >
+                Cancel
+              </button>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!effectiveWorkspaceId) return;
+                setCutoffError(null);
+                if (!cutoffStart.trim() || !cutoffEnd.trim()) {
+                  setCutoffError(
+                    "Cutoff Start Date and End Date are required.",
+                  );
+                  return;
+                }
+                if (cutoffEnd < cutoffStart) {
+                  setCutoffError(
+                    "Cutoff End Date must be on or after Cutoff Start Date.",
+                  );
+                  return;
+                }
+                setSavingCutoff(true);
+                try {
+                  await updateCutoff({
+                    workspaceId: effectiveWorkspaceId,
+                    periodMonth,
+                    cutoffStartDate: cutoffStart.trim(),
+                    cutoffEndDate: cutoffEnd.trim(),
+                  });
+                  setCutoffModalOpen(false);
+                  showToast("Payroll cutoff updated.");
+                } catch (err: any) {
+                  setCutoffError(
+                    err?.message ?? "Failed to update payroll cutoff.",
+                  );
+                } finally {
+                  setSavingCutoff(false);
+                }
+              }}
+              className="p-5 space-y-4"
+            >
+              {cutoffError && (
+                <div className="rounded-md bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700">
+                  {cutoffError}
+                </div>
+              )}
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff Start Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffStart}
+                  onChange={(e) => setCutoffStart(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff End Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffEnd}
+                  onChange={(e) => setCutoffEnd(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setCutoffModalOpen(false)}
+                  className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingCutoff}
+                  className="rounded-lg bg-[#3557CA] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#2a46a8] disabled:opacity-50"
+                >
+                  {savingCutoff ? "Saving..." : "Save Cutoff"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+            {/* Activity Log Drawer */}
+      {activityOpen && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/40">
+          <div className="w-full max-w-md bg-white h-full shadow-xl flex flex-col">
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+              <div className="flex items-center gap-2">
+                <Clock className="h-4 w-4 text-[#3557CA]" />
+                <h3 className="text-sm font-semibold text-slate-800">
+                  Activity Log
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActivityOpen(false)}
+                className="text-xs font-medium text-slate-500 hover:text-slate-800"
+              >
+                Close
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-5 space-y-3">
+              {activityLogs === undefined ? (
+                <div className="flex justify-center py-8">
+                  <Loader2 className="h-5 w-5 animate-spin text-[#3557CA]" />
+                </div>
+              ) : activityLogs.length === 0 ? (
+                <div className="text-xs text-slate-400 text-center py-8">
+                  No recent payroll activity recorded.
+                </div>
+              ) : (
+                activityLogs.map((log: any) => (
+                  <div
+                    key={log._id}
+                    className="rounded-md border border-slate-100 bg-slate-50 p-3 text-xs space-y-1"
+                  >
+                    <div className="font-semibold text-slate-800">
+                      {log.action}
+                    </div>
+                    <div className="text-[11px] text-slate-500">
+                      {new Date(log.createdAt).toLocaleString()} ·{" "}
+                      {log.actorName}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Cutoff Modal */}
+      {cutoffModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-lg bg-white shadow-xl border border-slate-200">
+            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
+              <h3 className="text-sm font-semibold text-slate-800">
+                Edit Cutoff Period — {activeMonth} {activeYear}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setCutoffModalOpen(false)}
+                className="text-xs text-slate-500 hover:text-slate-800"
+              >
+                Cancel
+              </button>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!effectiveWorkspaceId) return;
+                setCutoffError(null);
+                if (!cutoffStart.trim() || !cutoffEnd.trim()) {
+                  setCutoffError(
+                    "Cutoff Start Date and End Date are required.",
+                  );
+                  return;
+                }
+                if (cutoffEnd < cutoffStart) {
+                  setCutoffError(
+                    "Cutoff End Date must be on or after Cutoff Start Date.",
+                  );
+                  return;
+                }
+                setSavingCutoff(true);
+                try {
+                  await updateCutoff({
+                    workspaceId: effectiveWorkspaceId,
+                    periodMonth,
+                    cutoffStartDate: cutoffStart.trim(),
+                    cutoffEndDate: cutoffEnd.trim(),
+                  });
+                  setCutoffModalOpen(false);
+                  showToast("Payroll cutoff updated.");
+                } catch (err: any) {
+                  setCutoffError(
+                    err?.message ?? "Failed to update payroll cutoff.",
+                  );
+                } finally {
+                  setSavingCutoff(false);
+                }
+              }}
+              className="p-5 space-y-4"
+            >
+              {cutoffError && (
+                <div className="rounded-md bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700">
+                  {cutoffError}
+                </div>
+              )}
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff Start Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffStart}
+                  onChange={(e) => setCutoffStart(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff End Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffEnd}
+                  onChange={(e) => setCutoffEnd(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setCutoffModalOpen(false)}
+                  className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingCutoff}
+                  className="rounded-lg bg-[#3557CA] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#2a46a8] disabled:opacity-50"
+                >
+                  {savingCutoff ? "Saving..." : "Save Cutoff"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+          {/* Activity Log Drawer */}
+      {activityOpen && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/40">
+          <div className="w-full max-w-md bg-white h-full shadow-xl flex flex-col">
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+              <div className="flex items-center gap-2">
+                <Clock className="h-4 w-4 text-[#3557CA]" />
+                <h3 className="text-sm font-semibold text-slate-800">
+                  Activity Log
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActivityOpen(false)}
+                className="text-xs font-medium text-slate-500 hover:text-slate-800"
+              >
+                Close
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-5 space-y-3">
+              {activityLogs === undefined ? (
+                <div className="flex justify-center py-8">
+                  <Loader2 className="h-5 w-5 animate-spin text-[#3557CA]" />
+                </div>
+              ) : activityLogs.length === 0 ? (
+                <div className="text-xs text-slate-400 text-center py-8">
+                  No recent payroll activity recorded.
+                </div>
+              ) : (
+                activityLogs.map((log: any) => (
+                  <div
+                    key={log._id}
+                    className="rounded-md border border-slate-100 bg-slate-50 p-3 text-xs space-y-1"
+                  >
+                    <div className="font-semibold text-slate-800">
+                      {log.action}
+                    </div>
+                    <div className="text-[11px] text-slate-500">
+                      {new Date(log.createdAt).toLocaleString()} ·{" "}
+                      {log.actorName}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Cutoff Modal */}
+      {cutoffModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-lg bg-white shadow-xl border border-slate-200">
+            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
+              <h3 className="text-sm font-semibold text-slate-800">
+                Edit Cutoff Period — {activeMonth} {activeYear}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setCutoffModalOpen(false)}
+                className="text-xs text-slate-500 hover:text-slate-800"
+              >
+                Cancel
+              </button>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!effectiveWorkspaceId) return;
+                setCutoffError(null);
+                if (!cutoffStart.trim() || !cutoffEnd.trim()) {
+                  setCutoffError(
+                    "Cutoff Start Date and End Date are required.",
+                  );
+                  return;
+                }
+                if (cutoffEnd < cutoffStart) {
+                  setCutoffError(
+                    "Cutoff End Date must be on or after Cutoff Start Date.",
+                  );
+                  return;
+                }
+                setSavingCutoff(true);
+                try {
+                  await updateCutoff({
+                    workspaceId: effectiveWorkspaceId,
+                    periodMonth,
+                    cutoffStartDate: cutoffStart.trim(),
+                    cutoffEndDate: cutoffEnd.trim(),
+                  });
+                  setCutoffModalOpen(false);
+                  showToast("Payroll cutoff updated.");
+                } catch (err: any) {
+                  setCutoffError(
+                    err?.message ?? "Failed to update payroll cutoff.",
+                  );
+                } finally {
+                  setSavingCutoff(false);
+                }
+              }}
+              className="p-5 space-y-4"
+            >
+              {cutoffError && (
+                <div className="rounded-md bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700">
+                  {cutoffError}
+                </div>
+              )}
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff Start Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffStart}
+                  onChange={(e) => setCutoffStart(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff End Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffEnd}
+                  onChange={(e) => setCutoffEnd(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setCutoffModalOpen(false)}
+                  className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingCutoff}
+                  className="rounded-lg bg-[#3557CA] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#2a46a8] disabled:opacity-50"
+                >
+                  {savingCutoff ? "Saving..." : "Save Cutoff"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
       </main>
 
       {/* 7. Floating Purple "What's New!" Button positioned in bottom right corner */}
@@ -871,7 +10348,309 @@ export default function PayrollOverviewPage() {
           <Sparkles className="h-3 w-3" />
           What&apos;s New!
         </button>
-      </div>
+        {/* Activity Log Drawer */}
+      {activityOpen && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/40">
+          <div className="w-full max-w-md bg-white h-full shadow-xl flex flex-col">
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+              <div className="flex items-center gap-2">
+                <Clock className="h-4 w-4 text-[#3557CA]" />
+                <h3 className="text-sm font-semibold text-slate-800">
+                  Activity Log
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActivityOpen(false)}
+                className="text-xs font-medium text-slate-500 hover:text-slate-800"
+              >
+                Close
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-5 space-y-3">
+              {activityLogs === undefined ? (
+                <div className="flex justify-center py-8">
+                  <Loader2 className="h-5 w-5 animate-spin text-[#3557CA]" />
+                </div>
+              ) : activityLogs.length === 0 ? (
+                <div className="text-xs text-slate-400 text-center py-8">
+                  No recent payroll activity recorded.
+                </div>
+              ) : (
+                activityLogs.map((log: any) => (
+                  <div
+                    key={log._id}
+                    className="rounded-md border border-slate-100 bg-slate-50 p-3 text-xs space-y-1"
+                  >
+                    <div className="font-semibold text-slate-800">
+                      {log.action}
+                    </div>
+                    <div className="text-[11px] text-slate-500">
+                      {new Date(log.createdAt).toLocaleString()} ·{" "}
+                      {log.actorName}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Cutoff Modal */}
+      {cutoffModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-lg bg-white shadow-xl border border-slate-200">
+            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
+              <h3 className="text-sm font-semibold text-slate-800">
+                Edit Cutoff Period — {activeMonth} {activeYear}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setCutoffModalOpen(false)}
+                className="text-xs text-slate-500 hover:text-slate-800"
+              >
+                Cancel
+              </button>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!effectiveWorkspaceId) return;
+                setCutoffError(null);
+                if (!cutoffStart.trim() || !cutoffEnd.trim()) {
+                  setCutoffError(
+                    "Cutoff Start Date and End Date are required.",
+                  );
+                  return;
+                }
+                if (cutoffEnd < cutoffStart) {
+                  setCutoffError(
+                    "Cutoff End Date must be on or after Cutoff Start Date.",
+                  );
+                  return;
+                }
+                setSavingCutoff(true);
+                try {
+                  await updateCutoff({
+                    workspaceId: effectiveWorkspaceId,
+                    periodMonth,
+                    cutoffStartDate: cutoffStart.trim(),
+                    cutoffEndDate: cutoffEnd.trim(),
+                  });
+                  setCutoffModalOpen(false);
+                  showToast("Payroll cutoff updated.");
+                } catch (err: any) {
+                  setCutoffError(
+                    err?.message ?? "Failed to update payroll cutoff.",
+                  );
+                } finally {
+                  setSavingCutoff(false);
+                }
+              }}
+              className="p-5 space-y-4"
+            >
+              {cutoffError && (
+                <div className="rounded-md bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700">
+                  {cutoffError}
+                </div>
+              )}
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff Start Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffStart}
+                  onChange={(e) => setCutoffStart(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff End Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffEnd}
+                  onChange={(e) => setCutoffEnd(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setCutoffModalOpen(false)}
+                  className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingCutoff}
+                  className="rounded-lg bg-[#3557CA] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#2a46a8] disabled:opacity-50"
+                >
+                  {savingCutoff ? "Saving..." : "Save Cutoff"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+      {/* Activity Log Drawer */}
+      {activityOpen && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/40">
+          <div className="w-full max-w-md bg-white h-full shadow-xl flex flex-col">
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+              <div className="flex items-center gap-2">
+                <Clock className="h-4 w-4 text-[#3557CA]" />
+                <h3 className="text-sm font-semibold text-slate-800">
+                  Activity Log
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActivityOpen(false)}
+                className="text-xs font-medium text-slate-500 hover:text-slate-800"
+              >
+                Close
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-5 space-y-3">
+              {activityLogs === undefined ? (
+                <div className="flex justify-center py-8">
+                  <Loader2 className="h-5 w-5 animate-spin text-[#3557CA]" />
+                </div>
+              ) : activityLogs.length === 0 ? (
+                <div className="text-xs text-slate-400 text-center py-8">
+                  No recent payroll activity recorded.
+                </div>
+              ) : (
+                activityLogs.map((log: any) => (
+                  <div
+                    key={log._id}
+                    className="rounded-md border border-slate-100 bg-slate-50 p-3 text-xs space-y-1"
+                  >
+                    <div className="font-semibold text-slate-800">
+                      {log.action}
+                    </div>
+                    <div className="text-[11px] text-slate-500">
+                      {new Date(log.createdAt).toLocaleString()} ·{" "}
+                      {log.actorName}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Cutoff Modal */}
+      {cutoffModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-lg bg-white shadow-xl border border-slate-200">
+            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
+              <h3 className="text-sm font-semibold text-slate-800">
+                Edit Cutoff Period — {activeMonth} {activeYear}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setCutoffModalOpen(false)}
+                className="text-xs text-slate-500 hover:text-slate-800"
+              >
+                Cancel
+              </button>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!effectiveWorkspaceId) return;
+                setCutoffError(null);
+                if (!cutoffStart.trim() || !cutoffEnd.trim()) {
+                  setCutoffError(
+                    "Cutoff Start Date and End Date are required.",
+                  );
+                  return;
+                }
+                if (cutoffEnd < cutoffStart) {
+                  setCutoffError(
+                    "Cutoff End Date must be on or after Cutoff Start Date.",
+                  );
+                  return;
+                }
+                setSavingCutoff(true);
+                try {
+                  await updateCutoff({
+                    workspaceId: effectiveWorkspaceId,
+                    periodMonth,
+                    cutoffStartDate: cutoffStart.trim(),
+                    cutoffEndDate: cutoffEnd.trim(),
+                  });
+                  setCutoffModalOpen(false);
+                  showToast("Payroll cutoff updated.");
+                } catch (err: any) {
+                  setCutoffError(
+                    err?.message ?? "Failed to update payroll cutoff.",
+                  );
+                } finally {
+                  setSavingCutoff(false);
+                }
+              }}
+              className="p-5 space-y-4"
+            >
+              {cutoffError && (
+                <div className="rounded-md bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700">
+                  {cutoffError}
+                </div>
+              )}
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff Start Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffStart}
+                  onChange={(e) => setCutoffStart(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Cutoff End Date
+                </label>
+                <input
+                  type="date"
+                  value={cutoffEnd}
+                  onChange={(e) => setCutoffEnd(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                  required
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setCutoffModalOpen(false)}
+                  className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingCutoff}
+                  className="rounded-lg bg-[#3557CA] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#2a46a8] disabled:opacity-50"
+                >
+                  {savingCutoff ? "Saving..." : "Save Cutoff"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

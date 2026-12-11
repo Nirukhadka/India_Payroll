@@ -49,7 +49,24 @@ const modules: Record<string, () => Promise<any>> =
         "./_generated/server.js": () => import("./_generated/server.js"),
       };
 
-const as = (userId: string) => ({ subject: `${userId}|sess_${userId}` });
+const sessionByUser = new Map<string, string>();
+const as = (userId: string) => ({
+  subject: sessionByUser.has(userId)
+    ? `${userId}|${sessionByUser.get(userId)}`
+    : `${userId}|sess_${userId}`,
+});
+
+async function ensureSessions(t: any, userIds: any[]) {
+  await t.run(async (ctx: any) => {
+    for (const uid of userIds) {
+      const sid = await ctx.db.insert("authSessions", {
+        userId: uid,
+        expirationTime: Date.now() + 86400_000,
+      });
+      sessionByUser.set(uid, sid);
+    }
+  });
+}
 
 async function seedTestWorkspace(t: any) {
   let ws: any;
@@ -294,6 +311,7 @@ describe("Supplementary Payroll Workflow Suite", () => {
   test("Maker-Checker rule strictly enforced on supplementary run approval", async () => {
     const t = convexTest(schema, modules);
     const { ws, owner, owner2, admin, emp1 } = await seedTestWorkspace(t);
+    await ensureSessions(t, [admin, owner, owner2]);
     const asOwner = t.withIdentity(as(owner));
     const asOwner2 = t.withIdentity(as(owner2));
 
@@ -342,6 +360,7 @@ describe("Supplementary Payroll Workflow Suite", () => {
     const t = convexTest(schema, modules);
     const { ws, owner, owner2, admin, emp1 } = await seedTestWorkspace(t);
     const asAdmin = t.withIdentity(as(admin));
+    await ensureSessions(t, [admin, owner, owner2]);
     const asOwner = t.withIdentity(as(owner));
     const asOwner2 = t.withIdentity(as(owner2));
 

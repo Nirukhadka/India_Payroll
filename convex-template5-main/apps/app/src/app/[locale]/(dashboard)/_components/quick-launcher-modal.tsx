@@ -76,7 +76,7 @@ const APPS: LauncherAppItem[] = [
   {
     id: "engage",
     name: "Engage",
-    href: "/engage",
+    href: "/admin/engage",
     borderColor: "rgb(252, 233, 230)",
     iconColor: "rgb(245, 135, 115)",
     svg: <HeartHandshake className="h-4 w-4" />,

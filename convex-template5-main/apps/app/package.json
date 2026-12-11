@@ -26,6 +26,7 @@
     "@xixixao/uploadstuff": "^0.0.5",
     "convex": "^1.19.2",
     "dub": "^0.36.5",
+    "exceljs": "^4.4.0",
     "geist": "^1.3.1",
     "next": "^14.2.35",
     "next-international": "^1.2.4",
@@ -36,7 +37,6 @@
     "react-dom": "^18.3.1",
     "remeda": "^2.14.0",
     "sonner": "^2.0.7",
-    "xlsx": "^0.18.5",
     "zod": "^3.23.8"
   },
   "devDependencies": {

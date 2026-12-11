@@ -8,14 +8,28 @@ import { AdminTopbar } from "../admin-topbar";
 export interface PayrollHeaderProps {
   currentTab?: string; // "overview" | "info" | "inputs" | "process" | "verify" | "payout" | "publishedinfo" | "admin" | "setup"
   currentSubTitle?: string;
+  selectedMonth?: string;
+  onMonthChange?: (monthValue: string) => void;
+  monthOptions?: Array<{ label: string; value: string }>;
+  selectedDepartment?: string;
+  onDepartmentChange?: (dept: string) => void;
+  onRecentActivityClick?: () => void;
 }
 
 export function PayrollHeader({
   currentTab = "overview",
   currentSubTitle,
+  selectedMonth,
+  onMonthChange,
+  monthOptions,
+  selectedDepartment,
+  onDepartmentChange,
+  onRecentActivityClick,
 }: PayrollHeaderProps) {
-  const [payrollMonth, setPayrollMonth] = useState("Nov'26");
-  const [employeeFilter, setEmployeeFilter] = useState("All");
+  const [internalMonth, setInternalMonth] = useState("Nov'26");
+  const [internalFilter, setInternalFilter] = useState("All");
+  const payrollMonth = selectedMonth ?? internalMonth;
+  const employeeFilter = selectedDepartment ?? internalFilter;
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
 
   const menuRef = useRef<HTMLDivElement>(null);
@@ -61,13 +75,14 @@ export function PayrollHeader({
       label: "Payroll Inputs",
       items: [
         { title: "Salary & Variable Inputs", href: "/admin/payroll/inputs" },
-        {
-          title: "Input Validation & Readiness",
-          href: "/admin/payroll/inputs/validation",
-        },
         { title: "Loan", href: "/admin/payroll/loans" },
-        { title: "Salary Revisions", href: "/admin/payroll/inputs" },
+        { title: "Salary Revisions", href: "/admin/payroll/salary-revisions" },
+        { title: "Income Tax", href: "/admin/payroll/income-tax" },
         { title: "Reimbursement", href: "/admin/payroll/reimbursements" },
+        { title: "Employee LOP Days", href: "/admin/payroll/lop-days" },
+        { title: "Stop Salary Processing", href: "/admin/payroll/stop-salary" },
+        { title: "Arrears", href: "/admin/payroll/arrears" },
+        { title: "Release Salary", href: "/admin/payroll/release-salary" },
         { title: "Final Settlement", href: "/admin/payroll/final-settlement" },
       ],
     },
@@ -78,16 +93,36 @@ export function PayrollHeader({
     verify: {
       label: "Verify",
       items: [
-        { title: "Quick Salary Statement", href: "/admin/payroll" },
         {
-          title: "Verification & Differences",
+          title: "Quick Salary Statement",
+          href: "/admin/payroll/quick-statement",
+        },
+        {
+          title: "Payroll Statement",
+          href: "/admin/payroll/statements",
+        },
+        {
+          title: "Payroll Differences",
           href: "/admin/payroll/differences",
         },
       ],
     },
     payout: {
       label: "Payout",
-      items: [{ title: "Bank Transfer", href: "/admin/payroll" }],
+      items: [
+        { title: "Accounts JV", href: "/admin/payroll/payout/accounts-jv" },
+        { title: "Bank Transfer", href: "/admin/payroll/payout/bank-transfer" },
+        { title: "PayNow Bank Transfer", href: "/admin/payroll/payout/paynow" },
+        {
+          title: "Cheque / Cash Statement",
+          href: "/admin/payroll/payout/cash-statement",
+        },
+        { title: "Payslips", href: "/admin/payroll/payout/payslips" },
+        {
+          title: "Hold Salary Payout",
+          href: "/admin/payroll/payout/hold-salary",
+        },
+      ],
     },
     publishedinfo: {
       label: "Published Info",
@@ -105,7 +140,7 @@ export function PayrollHeader({
     admin: {
       label: "Admin",
       items: [
-        { title: "Form16", href: "/admin/payroll" },
+        { title: "Form16", href: "/admin/payroll/admin/form16" },
         { title: "Form 138 (Form 24Q)", href: "/admin/payroll" },
         { title: "Employee IT Declaration", href: "/admin/payroll" },
         { title: "PAN Status", href: "/admin/payroll" },
@@ -132,7 +167,7 @@ export function PayrollHeader({
       {/* ── Level 1 Header: Single Horizontal Header matching greytHR ── */}
       <AdminTopbar>
         <div
-          className="flex items-center gap-0.5 sm:gap-1 shrink-0"
+          className="flex flex-wrap items-center gap-0.5 sm:gap-1 min-w-0 flex-1"
           ref={menuRef}
         >
           {/* Payroll Highlighted Module Pill */}
@@ -164,7 +199,6 @@ export function PayrollHeader({
                 {isOpen && (
                   <div
                     className="absolute left-0 mt-1.5 w-56 rounded-md border border-[#E2E8F0] bg-white py-1.5 shadow-lg z-50 text-xs animate-in fade-in-50 zoom-in-95 duration-100"
-                    onMouseLeave={() => setActiveDropdown(null)}
                   >
                     <div className="px-3 py-1 text-[11px] font-semibold text-slate-400 uppercase tracking-wider border-b border-slate-100 pb-1 mb-1">
                       {cat.label}
@@ -188,7 +222,7 @@ export function PayrollHeader({
       </AdminTopbar>
 
       {/* ── Level 2 Context Bar matching greytHR ── */}
-      <div className="flex h-11 items-center justify-between px-4 sm:px-6 bg-white border-b border-[#E2E8F0]">
+      <div className="flex min-h-11 flex-wrap items-center justify-between gap-2 py-1.5 px-4 sm:px-6 bg-white border-b border-[#E2E8F0]">
         {/* Left: Breadcrumb */}
         <div className="flex items-center gap-1.5 text-xs text-slate-500 font-normal">
           <Link
@@ -217,13 +251,22 @@ export function PayrollHeader({
             <span className="text-slate-500 font-normal">Payroll Month:</span>
             <select
               value={payrollMonth}
-              onChange={(e) => setPayrollMonth(e.target.value)}
+              onChange={(e) => {
+                setInternalMonth(e.target.value);
+                onMonthChange?.(e.target.value);
+              }}
               aria-label="Payroll Month"
               className="bg-transparent font-medium text-slate-800 outline-none cursor-pointer"
             >
-              <option value="Nov'26">Nov&apos;26</option>
-              <option value="Oct'26">Oct&apos;26</option>
-              <option value="Sep'26">Sep&apos;26</option>
+              {(monthOptions ?? [
+                { label: "Nov'26", value: "Nov'26" },
+                { label: "Oct'26", value: "Oct'26" },
+                { label: "Sep'26", value: "Sep'26" },
+              ]).map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
             </select>
             <ChevronDown className="h-3 w-3 text-slate-400 pointer-events-none" />
           </div>
@@ -233,7 +276,10 @@ export function PayrollHeader({
             <Users className="h-3.5 w-3.5 text-slate-400" />
             <select
               value={employeeFilter}
-              onChange={(e) => setEmployeeFilter(e.target.value)}
+              onChange={(e) => {
+                setInternalFilter(e.target.value);
+                onDepartmentChange?.(e.target.value);
+              }}
               aria-label="Employee Filter"
               className="bg-transparent font-medium text-slate-800 outline-none cursor-pointer"
             >
@@ -248,6 +294,7 @@ export function PayrollHeader({
           {/* History / Recent Clock */}
           <button
             type="button"
+            onClick={() => onRecentActivityClick?.()}
             title="Recent Activity"
             aria-label="Recent Activity"
             className="flex h-7 w-7 items-center justify-center rounded border border-[#CBD5E0] bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition active:scale-95 shadow-2xs"

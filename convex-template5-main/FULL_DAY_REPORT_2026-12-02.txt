@@ -1,0 +1,211 @@
+================================================================================
+INDIAPAY — COMPREHENSIVE FULL-DAY ENGINEERING, SECURITY & DEPLOYMENT REPORT
+================================================================================
+Date            : 2026-12-02
+Prepared For    : Engineering Leadership / Management
+Project         : IndiaPay (Unified Marketing + Enterprise HRMS & Payroll)
+Local Staging   : http://127.0.0.1:3000 (Next.js 14.2.35 Production Build)
+VMware Staging  : http://192.168.0.140 (indiapay-staging.service, Port 3000)
+Backend         : Convex Staging (dev:cheerful-herring-749)
+Git Branch      : main (local commits created; NOT pushed to GitHub)
+Release Verdict : NO-GO FOR PRODUCTION (Pending Owner Sign-Offs & Release Gates)
+================================================================================
+
+1. EXECUTIVE SUMMARY
+--------------------------------------------------------------------------------
+Today's engineering and security remediation campaign covered two major tracks:
+
+  Track A — Functional, Navigation, Branding & GreytHR UI Parity (Local + VMware)
+    1. Resolved the Logout 404 redirect (`/marketing`) and aligned all Admin
+       and Employee logout flows to terminate sessions and land on `/`.
+    2. Fixed Company Logo upload, replacement, persistence, and Admin topbar
+       branding via Convex storage (`saveCompanyLogo`).
+    3. Fixed Admin App Launcher (`Homepage` -> `/admin`, `Engage` -> `/admin/engage`)
+       and Employee Sidebar (`Home` -> `/employee`) internal navigation.
+    4. Implemented the GreytHR-replicated Admin Engage module (`/admin/engage`),
+       removed the `"More"` button from `AdminTopbar`, added the `Home > Engage`
+       breadcrumb, fixed Admin `Give Kudos` without an employee profile, and
+       wired `Location` and `Department` feed filters.
+
+  Track B — Independent Security Assessment Remediation (Batches 1-25)
+    1. Remediated and verified High-priority findings H-01, H-02, H-03, H-04,
+       H-05, H-06, and H-08, plus Medium-priority findings M-01 through M-09.
+    2. Migrated statutory Excel generation (`apps/app/src/lib/statutory-excel.ts`)
+       from vulnerable `xlsx@0.18.5` (SheetJS) to `exceljs@4.4.0` with
+       spreadsheet formula-injection sanitization (`sanitizeSpreadsheetCell`).
+    3. Generated a CycloneDX 1.5 SBOM (`security-audit/sbom-cyclonedx.json`),
+       ran `bun audit --json` (`security-audit/bun-audit.json`), and added
+       CI enforcement (`.github/workflows/dependency-security.yml`).
+    4. Hardened `deploy/setup.sh`, `deploy/50-mailpit.sh`, `backend-echo/server.mjs`,
+       and `deploy/backup.sh`.
+    5. Verified 102/102 security regression tests (400 assertions) passing.
+    6. Maintained NO-GO for production pending 3 owner-dependent items:
+       H-07 key rotation, M-10 isolated restore drill, and H-09 `@auth/core`
+       Next.js 16 migration / formal risk sign-off.
+
+================================================================================
+2. TRACK A — FUNCTIONAL, NAVIGATION & BRANDING DELIVERABLES
+================================================================================
+
+2.1 Logout Redirect 404 & Public Homepage Landing (/)
+- Problem:
+  Clicking Logout redirected to `/marketing` (HTTP 404 after `apps/web`
+  consolidation), and `performLogout` defaulted to `/login` instead of `/`.
+- Root Cause:
+  `apps/app/src/app/[locale]/(dashboard)/layout.tsx` redirected unauthenticated
+  requests to `"/marketing"`, while `src/lib/logout.ts` and 5 UI callers
+  hardcoded `redirectTo: "/login"`.
+- Changes Made:
+  * `apps/app/src/app/[locale]/(dashboard)/layout.tsx`: redirect `"/"`
+  * `apps/app/src/lib/logout.ts`: default `redirectTo = "/"`
+  * `apps/app/src/app/[locale]/(admin)/admin/admin-topbar.tsx`: `redirectTo: "/"`
+  * `apps/app/src/app/[locale]/(dashboard)/_components/topbar.tsx`: `redirectTo: "/"`
+  * `apps/app/src/app/[locale]/(dashboard)/_components/sidebar.tsx`: `redirectTo: "/"`
+  * `apps/app/src/components/sign-out.tsx`: `redirectTo: "/"`
+  * `apps/app/src/app/[locale]/(dashboard)/settings/page.tsx`: `redirectTo: "/"`
+  * `apps/app/src/lib/logout.test.ts`: added `document.cookie` polyfill and `"/"`
+    redirect assertions.
+- Verification:
+  * `bun test src/lib/logout.test.ts`: 6 pass, 0 fail (35 expect calls).
+  * Browser (`http://127.0.0.1:3000`): Admin Header Sign Out, Employee Header
+    Sign out, and Employee Sidebar Log out all redirected to `/` (HTTP 200)
+    with session termination and 0 console errors.
+
+2.2 Company Logo Upload, Replacement & Persistence
+- Problem:
+  Uploading/replacing the company logo on
+  `/admin/system-settings/general/company-info` did not persist after refresh
+  or update the Admin topbar.
+- Root Cause:
+  Both Replace and Upload Logo handlers in `company-info/page.tsx` called
+  `updateSettings` with a broken `${NEXT_PUBLIC_CONVEX_URL}/api/storage/${storageId}`
+  string instead of `saveCompanyLogo({ logoStorageId: storageId, logoEnabled: true })`,
+  leaving `companyLogoStorageId` stale in `systemCompanySettings`.
+- Verification (`http://127.0.0.1:3000`):
+  * Uploaded `indiapay-test-logo.png` (210x70 PNG) via Replace.
+  * Confirmed Convex storage URL persisted across `Save Settings`,
+    `page.reload()`, `/admin` `<header>` (84x28), and Sign Out + Sign In.
+
+2.3 Admin & Employee Internal Navigation + GreytHR Header Replication
+- Updated `quick-launcher-modal.tsx` (`Homepage` -> `/admin`, `Engage` ->
+  `/admin/engage`) and `sidebar.tsx` (HR `Dashboard` -> `/admin`, Employee
+  `Home` -> `/employee`).
+- Removed `"More"` button and flyout dropdown from `admin-topbar.tsx` to match
+  the single-row GreytHR global header (9-dot App Launcher, IndiaPay logo,
+  `Search Anything Ctrl+K`, `AI Assistant`, `Settings` dropdown, `Sign Out`).
+- Verified all 7 Admin App Launcher items and all Employee sidebar items
+  (`Home`, `Engage`, `My Worklife`, `To do`, `Salary`) with 0 console errors.
+
+2.4 Admin Engage Module (/admin/engage)
+- Extracted shared `EngageView` into `src/components/engage/engage-view.tsx`,
+  preserving Employee `/engage` and creating Admin `/admin/engage` with
+  `AdminTopbar` and `Home > Engage` breadcrumb.
+- Updated `schema.ts` and `engage.ts` (`sendKudos`, `listKudos`) so workspace
+  `admin`/`owner` users without an `employees` record can send kudos.
+- Wired `selectedLocation` and `selectedDepartment` into `feedItems.filter(...)`.
+- Verified Create Post, Create Poll + Vote, Give Kudos (Admin), Reactions,
+  Comments, Activity/Group/Location/Department filters, Search, Sort
+  (`Newest first`), Employee `/engage` visibility, and `/admin/engage` RBAC.
+
+================================================================================
+3. TRACK B — HIGH-PRIORITY SECURITY FINDINGS (H-01 TO H-09)
+================================================================================
+
+H-01: Workspace Invitations — FIXED AND VERIFIED
+  - File: `packages/backend/convex/orgs.ts` (`acceptInvite`)
+  - Root Cause: Only checked email equality when both `inv.email` and `u?.email`
+    were truthy; did not require `emailVerificationTime` or check `expiresAt`.
+  - Fix: Enforces `u?.email`, `u?.emailVerificationTime`, `inv.email`, non-expired
+    and non-accepted invite, and normalized `.trim().toLowerCase()` match.
+  - Test: `h01H03Remediation.test.ts` (PASS).
+
+H-02: Administrator Provisioning — FIXED AND VERIFIED
+  - File: `packages/backend/convex/auth.ts` (`convexAuth`)
+  - Root Cause: `afterUserCreatedOrUpdated` implicitly granted `"admin"` or
+    `"member"` on `workspaces.first()` using hardcoded email sets.
+  - Fix: Removed `afterUserCreatedOrUpdated` implicit first-workspace role
+    provisioning; existing `members` records remain intact.
+  - Test: `h01H03Remediation.test.ts` (PASS).
+
+H-03: File Storage Authorization — FIXED AND VERIFIED
+  - File: `packages/backend/convex/files.ts` (`saveFile`, `saveValidatedFile`, `remove`)
+  - Fix: Enforces `getAuthUserId`, `requireMember` / `requireRole(..., ["admin"])`,
+    metadata validation, and magic-byte content validation before storage
+    insertion or deletion.
+  - Test: `h01H03Remediation.test.ts`, `p0SecurityRemediation.test.ts` (PASS).
+
+H-04: Employee Privacy — FIXED AND VERIFIED
+  - File: `packages/backend/convex/employees.ts` (`redactEmployeeSensitiveData`)
+  - Root Cause: Used denylist destructuring (`...nonSensitive`) for peer views.
+  - Fix: Replaced denylist with a positive allowlist of directory-safe fields.
+  - Test: `batch2Security.test.ts` (PASS).
+
+H-05: Session Revocation — FIXED AND VERIFIED
+  - File: `packages/backend/convex/sessions.ts` (`requireActiveSession`)
+  - Root Cause: Returned `null` on missing/malformed `sessionId` and did not
+    check `session.userId` or `expirationTime`.
+  - Fix: Fails closed on missing `userId`, missing/malformed `sessionId`,
+    revoked session, wrong-user session, and expired session. Updated
+    `security.test.ts` with valid `authSessions` fixtures.
+  - Test: `batch2Security.test.ts`, `security.test.ts` (PASS).
+
+H-06: Webhook Relay — FIXED AND VERIFIED
+  - File: `backend-echo/server.mjs`, `backend-echo/server.test.mjs`
+  - Fix: Fails closed at startup in production when `SERVICE_KEY`,
+    `WEBHOOK_SECRET`, or `CONVEX_SITE_URL` is missing; live HTTP test rejects
+    unauthenticated/invalid-key `POST /jobs/run` requests with `401`.
+  - Test: `batch3Security.test.ts`, `server.test.mjs` (3 pass, 0 fail).
+
+H-07: Deployment Credential Exposure — PENDING OWNER ACTION
+  - Files: `deploy/setup.sh`, `deploy/50-mailpit.sh`
+  - Fix: Removed `CONVEX_SELF_HOSTED_ADMIN_KEY` stdout printing from
+    `deploy/setup.sh`; gated `deploy/50-mailpit.sh` behind `ALLOW_DEV_MAILPIT=1`.
+  - Remaining: Infrastructure owner must rotate any previously printed
+    `CONVEX_SELF_HOSTED_ADMIN_KEY` and sign off.
+
+H-08: Bank Transfer Report Integrity — FIXED AND VERIFIED
+  - File: `packages/backend/convex/payrollReportsHelper.ts`
+  - Fix: Checks `payrollRuns` (`status === "processed"`); unapproved estimates
+    are labelled `ESTIMATE — NOT APPROVED FOR PAYMENT` (`isApprovedRun: false`).
+  - Test: `batch2Security.test.ts` (PASS).
+
+H-09: Dependency Vulnerabilities — ACCEPTED RISK (PARTIALLY FIXED)
+  - Files: `apps/app/package.json`, `bun.lock`, `security-audit/generate-sbom.mjs`,
+    `security-audit/sbom-cyclonedx.json`, `.github/workflows/dependency-security.yml`
+  - Fix: Removed `xlsx@0.18.5` (`GHSA-4r6h-8v6p-xvw6`, `GHSA-5pgg-2g8v-p4x9`),
+    migrated to `exceljs@4.4.0`, generated CycloneDX 1.5 SBOM (65 components),
+    and added CI `bun audit --audit-level=high`.
+  - Accepted Risk: `@auth/core@0.37.0` (`GHSA-7rqj-j65f-68wh`, `GHSA-xmf8-cvqr-rfgj`)
+    pinned by `@convex-dev/auth@0.0.80` on `next@14.2.35`; upgrading requires
+    Next.js 16 + `@convex-dev/auth@2.1.0` migration.
+
+================================================================================
+4. TRACK B — MEDIUM-PRIORITY SECURITY FINDINGS (M-01 TO M-10)
+================================================================================
+- M-01 (`apiKeys.ts`): FIXED AND VERIFIED (`m01M02Security.test.ts` PASS)
+- M-02 (`backend.ts`): FIXED AND VERIFIED (`m01M02Security.test.ts` PASS)
+- M-03 (`jobs.ts`): FIXED AND VERIFIED (`m03M07Security.test.ts` PASS)
+- M-04 (`files.ts` E-Sign): FIXED AND VERIFIED (`m04M06Security.test.ts` PASS)
+- M-05 (`statutory-excel.ts`): FIXED AND VERIFIED (`statutory-excel.test.ts` PASS)
+- M-06 (`loans.ts`): FIXED AND VERIFIED (`m04M06Security.test.ts` PASS)
+- M-07 (`biometric.ts`): FIXED AND VERIFIED (`m03M07Security.test.ts` PASS)
+- M-08 (`api/leads/route.ts`): FIXED AND VERIFIED (distributed `429` rate limit)
+- M-09 (`api/ai-payroll-assistant/route.ts`): FIXED AND VERIFIED (`route.test.ts` PASS)
+- M-10 (`deploy/backup.sh`): FIXED — TESTING PENDING (`set -euo pipefail`, `umask 077`,
+  `.tmp` staging, `sha256sum`, `ERR` trap; isolated restore drill & offsite
+  encrypted backup pending infrastructure owner).
+
+================================================================================
+5. CONSOLIDATED VERIFICATION, GIT & VMWARE STAGING STATUS
+================================================================================
+- Consolidated Security Regression (11 files): **102 pass, 0 fail** (400 expect
+  calls: 91 backend + 3 webhook + 3 ExcelJS + 5 AI assistant).
+- Typecheck & Build: `apps/app` `tsc --noEmit` (exit code `0`) and `next build`
+  (`507/507` static pages).
+- Git (`main`, local only, NOT pushed):
+  1) `0214812` — `feat: unify marketing and HRMS app, improve OTP authentication, and update security controls`
+  2) `ea950e7` — `fix: persist company logo and correct logout redirects`
+- Convex Staging (`dev:cheerful-herring-749`): Deployed and ready.
+- VMware Staging (`192.168.0.140`): Synced, built (`507/507` pages), and
+  `indiapay-staging.service` restarted and `active`.
+================================================================================

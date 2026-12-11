@@ -100,7 +100,7 @@ export function Topbar() {
       await performLogout({
         signOut,
         timeoutMs: 3500,
-        redirectTo: "/",
+        redirectTo: "/login",
       });
     } catch {
       cleanClientSessionStorage();

@@ -116,7 +116,7 @@ export function WorkflowHeader({
       {/* ── Level 1 Header: Single Horizontal Header matching greytHR ── */}
       <AdminTopbar>
         <div
-          className="flex items-center gap-1 sm:gap-2 shrink-0"
+          className="flex items-center gap-1 sm:gap-1.5 min-w-0 shrink"
           ref={menuRef}
         >
           {/* Workflow Module Highlight Pill */}
@@ -143,7 +143,7 @@ export function WorkflowHeader({
               }`}
             >
               <span>Modules</span>
-              <span className="text-[11px] text-[#0369A1] font-semibold bg-sky-50 px-1.5 py-0.5 rounded ml-0.5">
+              <span className="text-[11px] text-[#0369A1] font-semibold bg-sky-50 px-1.5 py-0.5 rounded ml-0.5 max-w-[110px] truncate">
                 {currentModuleName}
               </span>
               <ChevronDown className="h-3 w-3 opacity-60" />

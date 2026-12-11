@@ -129,16 +129,35 @@ export default function SeparationPage() {
     setClearanceCompleted(selectedEmployee.clearanceCompleted ?? false);
   }, [selectedEmployee, selectedResignation]);
 
+  const [formError, setFormError] = useState<string | null>(null);
+
   const handleSave = async () => {
     if (!workspaceId || !selectedEmployee) return;
+    setFormError(null);
+    const trimmedLeaving = leavingDate.trim();
+    if (!trimmedLeaving) {
+      setFormError("Leaving Date (Last Working Day) is required.");
+      return;
+    }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(trimmedLeaving)) {
+      setFormError("Leaving Date must be a valid YYYY-MM-DD date.");
+      return;
+    }
+    const trimmedResigned = resignationSubmittedDate.trim();
+    if (trimmedResigned && trimmedLeaving < trimmedResigned) {
+      setFormError(
+        "Leaving Date must be on or after Resignation Submitted Date.",
+      );
+      return;
+    }
     setSaving(true);
     try {
       await updateSeparation({
         workspaceId,
         employeeId: selectedEmployee._id,
         separationMode,
-        resignationSubmittedDate: resignationSubmittedDate || undefined,
-        leavingDate,
+        resignationSubmittedDate: trimmedResigned || undefined,
+        leavingDate: trimmedLeaving,
         leavingReason: leavingReason || undefined,
         noticeServed,
         hasLeftOrganization,
@@ -147,9 +166,10 @@ export default function SeparationPage() {
       });
       toast.success("Separation details saved.");
     } catch (err: unknown) {
-      toast.error(
-        err instanceof Error ? err.message : "Failed to save separation.",
-      );
+      const msg =
+        err instanceof Error ? err.message : "Failed to save separation.";
+      setFormError(msg);
+      toast.error(msg);
     } finally {
       setSaving(false);
     }
@@ -320,10 +340,19 @@ export default function SeparationPage() {
                     </label>
                     <input
                       type="date"
+                      required
                       value={leavingDate}
-                      onChange={(e) => setLeavingDate(e.target.value)}
+                      onChange={(e) => {
+                        setLeavingDate(e.target.value);
+                        if (formError) setFormError(null);
+                      }}
                       className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
                     />
+                    {formError && (
+                      <p className="mt-1 text-xs font-medium text-red-600">
+                        {formError}
+                      </p>
+                    )}
                   </div>
 
                   <div>

@@ -1,0 +1,22 @@
+# Employee Management — E2E Report
+
+- **`@v1/app:typecheck` (`task-46717`):** `PASS`
+- **`@v1/app:build` (`task-46769`):** `PASS` (648/648 static pages)
+- **Live Browser E2E (`bd2525e3-44e8-45bb-bb15-27b434b5abd9` on `https://plenty-picked-scenarios-fathers.trycloudflare.com`):**
+  - Directory Load (15 workspace employees): `PASS`
+  - 12-Column Chooser & `Location` toggle: `PASS`
+  - Directory Search by Employee No (`"QA-P4-1842"`): `PASS` (`Total items: 1`, `QAPriority1842`)
+  - `Employee No` Column Cell Display (`"QA-P4-1842"`): `PASS`
+  - `Employee Details` Avatar + Name + `#EmployeeNumber` & `Account Access` removal: `PASS`
+  - `Designation = "AI Implementation Engineer"`: `PASS` (`Total items: 5`)
+  - Combined `Designation` + `Department = "AI"`: `PASS` (`Total items: 2`: `QAPriority1842`, `QA E2E Employee`)
+  - `Employment Status = "Inactive"`: `PASS` (`Total items: 0`)
+  - `Employment Type = "Resigned"`: `PASS` (`Total items: 0`)
+  - `Location`: `NOT TESTED` (only `"All Locations"` in current workspace data)
+  - `Reset`: `PASS` (restored `Total items: 15`)
+  - Row Click -> Slide-Over Profile Drawer (`QAPriority1842`): `PASS`
+  - Drawer 5 Tabs (`Personal`, `Job`, `Pay & Benefits`, `Statutory`, `Identities`): `PASS`
+  - `View Details` -> `/en/admin/employee/information/profile?id=n974s0rhjy7v5fvtsxxjhn44hh8ksk5x`: `PASS`
+  - Add Employee Steps 1 -> 2 -> 3 -> 4 Navigation & Step 4 Payment Mode UI: `PASS`
+  - Console Errors: `PASS` (`0` errors)
+- **Screenshot:** `C:/Users/nirma/.gemini/antigravity/brain/dfff8ff6-9284-4952-899a-e09c886e427e/browser_evidence/bd2525e3-44e8-45bb-bb15-27b434b5abd9/final_step_120.png`

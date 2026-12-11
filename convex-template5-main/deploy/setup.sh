@@ -126,5 +126,5 @@ echo
 echo "==> DONE for HOST=$HOST"
 echo "    Dashboard:        http://${HOST}:3000"
 echo "    Convex dashboard: http://${HOST}:6791  (deployment URL http://${HOST}:3210)"
-echo "    Admin key:        $(grep CONVEX_SELF_HOSTED_ADMIN_KEY "$REPO/packages/backend/.env.local" | cut -d= -f2-)"
+echo "    Admin key:        [configured in packages/backend/.env.local]"
 echo "    (Sign-in OTP is logged to the Convex dashboard until RESEND_API_KEY is set.)"

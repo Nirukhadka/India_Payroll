@@ -53,41 +53,40 @@ export default function LeaveOverviewPage() {
     { label: "Dec", year: "2026" },
   ];
 
-  // Process live or fallback category distribution
+  // Authentic category distribution from Convex
   const leaveTypes = [
     {
       name: "Casual Leave",
       count: liveLeaves
-        ? liveLeaves.filter((l) => l.leaveType === "casual").length || 8
-        : 8,
+        ? liveLeaves.filter((l) => l.leaveType === "casual").length
+        : 0,
       color: "#3B82F6",
     },
     {
       name: "Sick Leave",
       count: liveLeaves
-        ? liveLeaves.filter((l) => l.leaveType === "sick").length || 5
-        : 5,
+        ? liveLeaves.filter((l) => l.leaveType === "sick").length
+        : 0,
       color: "#10B981",
     },
     {
       name: "Earned Leave",
       count: liveLeaves
-        ? liveLeaves.filter((l) => l.leaveType === "earned").length || 12
-        : 12,
+        ? liveLeaves.filter((l) => l.leaveType === "earned").length
+        : 0,
       color: "#F59E0B",
     },
     {
       name: "Restricted Holiday",
       count: liveLeaves
-        ? liveLeaves.filter((l) => l.leaveType === "restricted_holiday")
-            .length || 2
-        : 2,
+        ? liveLeaves.filter((l) => l.leaveType === "restricted_holiday").length
+        : 0,
       color: "#8B5CF6",
     },
     {
       name: "Maternity Leave",
       count: liveLeaves
-        ? liveLeaves.filter((l) => l.leaveType === "comp_off").length || 0
+        ? liveLeaves.filter((l) => l.leaveType === "comp_off").length
         : 0,
       color: "#EC4899",
     },
@@ -154,32 +153,7 @@ export default function LeaveOverviewPage() {
             status: l.status || "Approved",
           };
         })
-      : [
-          {
-            id: "demo-leave-1",
-            name: "Ansu Anna Jose",
-            empId: "VC-OL-019",
-            leaveType: "Casual Leave",
-            days: "1.0 day (20-Nov-2026)",
-            status: "Approved",
-          },
-          {
-            id: "demo-leave-2",
-            name: "Nirmala Khadka",
-            empId: "VC-OL-024",
-            leaveType: "Sick Leave",
-            days: "2.0 days (18-Nov to 19-Nov)",
-            status: "Approved",
-          },
-          {
-            id: "demo-leave-3",
-            name: "Sumeet Sangam",
-            empId: "NH-OL-660",
-            leaveType: "Restricted Holiday",
-            days: "1.0 day (21-Nov-2026)",
-            status: "Pending",
-          },
-        ];
+      : [];
 
   return (
     <div className="flex min-h-screen w-full flex-col bg-[#F8FAFC] text-slate-800">

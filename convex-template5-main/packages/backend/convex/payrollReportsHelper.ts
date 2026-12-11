@@ -213,6 +213,14 @@ export async function calculateBankTransferStatement(ctx: any, pCtx: PayrollRepo
     .collect();
   const salaryMap = new Map<string, any>(salaries.map((s: any) => [s.employeeId, s]));
 
+  const approvedRun = await ctx.db
+    .query("payrollRuns")
+    .withIndex("by_workspace_month", (q: any) =>
+      q.eq("workspaceId", workspaceId).eq("month", periodMonth),
+    )
+    .filter((q: any) => q.eq(q.field("status"), "processed"))
+    .first();
+
   return employees.map((emp: any, idx: number) => {
     const sal = salaryMap.get(emp._id);
     const basic = sal?.basicSalary ?? 0;
@@ -231,7 +239,10 @@ export async function calculateBankTransferStatement(ctx: any, pCtx: PayrollRepo
       bankName: emp.bankName || null,
       netTransferAmount: Math.round(net),
       narrative: `Salary for ${periodMonth}`,
-      status: "READY_FOR_NEFT_BATCH",
+      isApprovedRun: Boolean(approvedRun),
+      status: approvedRun
+        ? "READY_FOR_NEFT_BATCH"
+        : "ESTIMATE — NOT APPROVED FOR PAYMENT",
     };
   });
 }

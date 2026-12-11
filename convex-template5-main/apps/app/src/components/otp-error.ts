@@ -6,6 +6,14 @@ export function classifyOtpSendError(err: unknown): string {
   const msg = err instanceof Error ? err.message : String(err ?? "");
 
   if (
+    msg.includes("550") ||
+    msg.includes("verify a domain") ||
+    msg.includes("testing emails")
+  ) {
+    return "Email sender domain is not verified in Resend. Only testing emails to the account owner are allowed.";
+  }
+
+  if (
     !msg ||
     msg.includes("reading 'redirect'") ||
     msg.includes("Cannot read properties of null") ||

@@ -1,0 +1,137 @@
+================================================================================
+INDIAPAY — GREYTHR ADMIN PARITY & AUTHENTICATION REMEDIATION
+DETAILED MIDDAY STATUS REPORT (2026-12-07)
+================================================================================
+
+EXECUTIVE SUMMARY
+-----------------
+- All Payroll Inputs modules (Modules 1-11), Payroll > Process, and Payroll > Verify
+  have passed backend functional acceptance, authorization, workspace isolation,
+  and audit-logging checks in synthetic workspaces.
+- Frontend TypeScript typecheck (`tsc --noEmit`) and Next.js production build
+  (`633/633` static pages) passed with exit code 0.
+- Critical Authentication & Navigation fixes (Email OTP 6-digit validation,
+  Send Code button click/Enter handling, Role-based Post-OTP Redirect, and
+  Admin Payroll top navigation dropdown clipping) were implemented, unit-tested,
+  built, and deployed to the local production server on port 3000.
+- Live browser visual/responsive acceptance (1440x900, 1280x800, 390x844, 320x700)
+  and GreytHR REA read-only inspections for Modules 4-11, Process, Verify, and
+  dropdowns remain BLOCKED due to browser subagent quota exhaustion (HTTP 429).
+
+--------------------------------------------------------------------------------
+1. PAYROLL INPUTS MODULES (BACKEND & PARITY AUDIT STATUS)
+--------------------------------------------------------------------------------
+1) Salary Revisions (/en/admin/payroll/salary-revisions)
+   - Visual & Responsive (1440x900, 1280x800, 390x844, 320x700): PASS (11-column GreytHR parity)
+   - Backend Functional Acceptance: PASS (11 pass, 0 fail, 132 assertions)
+     * Implemented rejectSalaryRevision with mandatory reason, Maker-Checker,
+       workspace isolation, and salary_revision.reject audit logging.
+     * Added arrearEffectiveDate & payoutDate persistence, ISO date validation,
+       duplicate effectiveDate prevention, and overlapping revision checks.
+     * Fixed authSessions fixtures in p2Batch1MakerChecker.test.ts and
+       payrollRolloverBusinessAcceptance.test.ts.
+   - Report: docs/parity-audit/payroll-inputs-salary-revisions-comparison.md
+
+2) Income Tax (/en/admin/payroll/income-tax)
+   - Backend & FY 2026-27 TDS Engine: PASS (27 pass, 0 fail, 121 assertions)
+     * Wired to api.declarations.listDeclarations (FY 2026-27 / 2025-26),
+       api.declarations.reviewDeclaration, and calculateAnnualTds (New & Old Regime).
+   - GreytHR REA & Browser Acceptance: BLOCKED (browser quota exhausted)
+   - Report: docs/parity-audit/payroll-inputs-income-tax-comparison.md
+
+3) Reimbursement (/en/admin/payroll/reimbursements)
+   - Backend Lifecycle, Security & Payroll Integration: PASS (2 pass, 0 fail, 11 assertions)
+     * Verified seedDefaultCategories, listCategories, saveClaim (draft->edit->submit),
+       managerReviewClaim & financeReviewClaim (with mandatory rejectionReason),
+       RBAC, cross-workspace isolation, and auditLogs.
+   - GreytHR REA & Browser Acceptance: BLOCKED (browser quota exhausted)
+   - Report: docs/parity-audit/payroll-inputs-reimbursement-comparison.md
+
+4) Employee LOP Days (/en/admin/payroll/lop-days)
+   - Backend & Payroll Integration: PASS (1 pass, 0 fail, 7 assertions)
+     * Verified addLopEntry, listLopEntries, deleteLopEntry, lop.calculateLOP,
+       requireActiveSession, admin RBAC, and cross-workspace isolation.
+   - GreytHR REA & Browser Acceptance: BLOCKED (browser quota exhausted)
+   - Report: docs/parity-audit/payroll-inputs-employee-lop-days-comparison.md
+
+5) Stop Salary Processing (/en/admin/payroll/stop-salary)
+   - Backend Functional Acceptance: PASS (1 pass, 0 fail, 9 assertions)
+     * Verified addStopSalary, listStopSalary, deleteStopSalary, active employment
+       preservation (employee.status === "active"), RBAC, isolation, and auditLogs.
+   - GreytHR REA & Browser Acceptance: BLOCKED (browser quota exhausted)
+   - Report: docs/parity-audit/payroll-inputs-stop-salary-processing-comparison.md
+
+6) Arrears (/en/admin/payroll/arrears)
+   - Backend Functional Acceptance: PASS (1 pass, 0 fail, 7 assertions)
+     * Verified addArrear, listArrears, processArrear, deleteArrear, RBAC, and isolation.
+   - GreytHR REA & Browser Acceptance: BLOCKED (browser quota exhausted)
+   - Report: docs/parity-audit/payroll-inputs-arrears-comparison.md
+
+7) Release Salary (/en/admin/payroll/release-salary)
+   - Backend Functional Acceptance: PASS (1 pass, 0 fail, 4 assertions)
+     * Verified addStopSalary -> releaseStopSalary (status: "released", releasedMonth,
+       releasedReason), RBAC, isolation, and auditLogs.
+   - GreytHR REA & Browser Acceptance: BLOCKED (browser quota exhausted)
+   - Report: docs/parity-audit/payroll-inputs-release-salary-comparison.md
+
+8) Final Settlement (/en/admin/payroll/final-settlement)
+   - Backend & F&F Calculations: PASS (3 pass, 0 fail, 43 assertions)
+     * Verified fnfSettlement.test.ts (mid-month/last-day exit, salary revisions,
+       LOP, leave encashment, gratuity, loans, incentives, double-payment prevention).
+   - GreytHR REA & Browser Acceptance: BLOCKED (browser quota exhausted)
+   - Report: docs/parity-audit/payroll-inputs-final-settlement-comparison.md
+
+9) Resettlement (/en/admin/payroll/resettlement)
+   - Backend Functional Acceptance: PASS (1 pass, 0 fail, 8 assertions)
+     * Verified addResettlement (reason/date validation), listResettlements,
+       deleteResettlement, RBAC, isolation, and auditLogs.
+   - GreytHR REA & Browser Acceptance: BLOCKED (browser quota exhausted)
+   - Report: docs/parity-audit/payroll-inputs-resettlement-comparison.md
+
+--------------------------------------------------------------------------------
+2. PAYROLL > PROCESS & PAYROLL > VERIFY
+--------------------------------------------------------------------------------
+- Payroll > Process (/en/admin/payroll/process)
+  * Backend Suites (payrollLifecycle.test.ts, payrollRolloverBusinessAcceptance.test.ts,
+    p2Batch1MakerChecker.test.ts): PASS (10 pass, 0 fail, 149 assertions)
+  * Fixed payrollLifecycle.test.ts authSessions fixture via withSession(t, userId).
+  * GreytHR REA & Browser Acceptance: BLOCKED (browser quota exhausted)
+  * Report: docs/parity-audit/payroll-process-comparison.md
+
+- Payroll > Verify (/admin/payroll/verify/*)
+  * Backend Reconciliation & Differences (batch4VerifyReconciliation.test.ts):
+    PASS (1 pass, 0 fail, 12 assertions)
+  * GreytHR REA & Browser Acceptance: BLOCKED (browser quota exhausted)
+  * Report: docs/parity-audit/payroll-verify-comparison.md
+
+--------------------------------------------------------------------------------
+3. AUTHENTICATION & ADMIN NAVIGATION FIXES
+--------------------------------------------------------------------------------
+- Email OTP Login (apps/app/src/components/email-otp-signin.tsx)
+  * Fixed Send code button (type="button" + onClick + isValidOtpEmail, plus
+    noValidate + onSubmit for Enter key) so valid emails enable Send code.
+  * Standardized OTP input to 6-digit string validation (minLength=6, maxLength=6,
+    pattern="[0-9]{6}", placeholder="6-digit code") matching delivered OTP emails.
+  * Unit tests (resendOtp.test.ts + otp-error.test.ts): PASS (9 pass, 0 fail, 43 assertions).
+- Post-OTP Role-Based Redirect (apps/app/src/lib/auth-redirect.ts)
+  * Added sanitizeCallbackUrl to block external/protocol-relative open redirects.
+  * Unit tests (auth-redirect.test.ts + otp-error.test.ts): PASS (7 pass, 0 fail, 13 assertions).
+- Admin Payroll Top Navigation Dropdowns (apps/app/src/app/[locale]/(admin)/admin/payroll/payroll-header.tsx)
+  * Root cause: overflow-x-auto on menuRef forced overflow-y: auto in CSS, clipping
+    all 8 dropdown menus vertically. Replaced with flex-wrap and removed onMouseLeave.
+
+--------------------------------------------------------------------------------
+4. BUILD & SERVER STATUS
+--------------------------------------------------------------------------------
+- Frontend Typecheck (`apps/app` `bun run typecheck`): PASS (exit 0)
+- Production Build (`apps/app` `bun run build`): PASS (exit 0, 633/633 static pages)
+- Local Server (:3000): Running latest build (task-43606)
+
+--------------------------------------------------------------------------------
+5. OUTSTANDING ITEMS (PENDING BROWSER QUOTA RESET)
+--------------------------------------------------------------------------------
+- GreytHR REA read-only inspection & IndiaPay browser acceptance (1440x900, 1280x800,
+  390x844, 320x700) for: Income Tax, Reimbursement, Employee LOP Days, Stop Salary
+  Processing, Arrears, Release Salary, Final Settlement, Resettlement, Process, Verify.
+- Live browser verification of the 8 Admin Payroll top navigation dropdowns.
+================================================================================

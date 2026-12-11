@@ -1,8 +1,10 @@
+import { internal } from "./_generated/api";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { ConvexError, v } from "convex/values";
 import type { Doc } from "./_generated/dataModel";
 import { mutation, query } from "./_generated/server";
 import { audit } from "./auditLog";
+import { requireActiveSession } from "./sessions";
 import { requireMember, requireRole } from "./orgs";
 
 // ── Validation & Normalization Helpers ────────────────────────────────────────
@@ -131,32 +133,24 @@ function redactEmployeeSensitiveData(
       maskedUan: maskUan(emp.uan),
     };
   }
-  // Plain member viewing another employee: strip all banking and statutory fields!
-  const {
-    bankAccountHolderName: _b1,
-    bankName: _b2,
-    bankAccountNumber: _b3,
-    ifscCode: _b4,
-    pan: _b5,
-    uan: _b6,
-    esicIpNumber: _b7,
-    pfMemberId: _b8,
-    ...nonSensitive
-  } = emp;
+  // Plain member viewing another employee: positive allowlist of directory-safe fields only
   return {
-    ...nonSensitive,
-    bankAccountHolderName: undefined,
-    bankName: undefined,
-    bankAccountNumber: undefined,
-    ifscCode: undefined,
-    pan: undefined,
-    uan: undefined,
-    esicIpNumber: undefined,
-    pfMemberId: undefined,
+    _id: emp._id,
+    _creationTime: emp._creationTime,
+    workspaceId: emp.workspaceId,
+    firstName: emp.firstName,
+    lastName: emp.lastName,
+    email: emp.email,
+    department: emp.department,
+    designation: emp.designation,
+    status: emp.status,
+    joiningDate: emp.joiningDate,
+    createdAt: emp.createdAt,
+    updatedAt: emp.updatedAt,
     maskedBankAccountNumber: undefined,
     maskedPan: undefined,
     maskedUan: undefined,
-  };
+  } as unknown as EmployeeWithMaskedFields;
 }
 
 // ── Queries & Mutations ──────────────────────────────────────────────────────
@@ -273,6 +267,11 @@ export const add = mutation({
     phone: v.optional(v.string()),
     department: v.optional(v.string()),
     designation: v.optional(v.string()),
+    division: v.optional(v.string()),
+    costCenter: v.optional(v.string()),
+    grade: v.optional(v.string()),
+    location: v.optional(v.string()),
+    reportingManagerId: v.optional(v.id("employees")),
     employeeIdNumber: v.optional(v.string()),
     joiningDate: v.optional(v.string()),
     // Banking Details
@@ -287,6 +286,24 @@ export const add = mutation({
     pfMemberId: v.optional(v.string()),
     isPfMember: v.optional(v.boolean()),
     isEsiMember: v.optional(v.boolean()),
+    includeLwf: v.optional(v.boolean()),
+    pfExcessContribution: v.optional(v.string()),
+    // Extended GreytHR Add Employee Fields
+    dateOfBirth: v.optional(v.string()),
+    aadhaarNumber: v.optional(v.string()),
+    gender: v.optional(v.string()),
+    employmentStatus: v.optional(v.string()),
+    referredBy: v.optional(v.string()),
+    allowEmployeeFillInfo: v.optional(v.boolean()),
+    probationPeriodDays: v.optional(v.string()),
+    confirmationDate: v.optional(v.string()),
+    emergencyContactName: v.optional(v.string()),
+    emergencyContactNumber: v.optional(v.string()),
+    fathersName: v.optional(v.string()),
+    spouseName: v.optional(v.string()),
+    paymentMode: v.optional(v.string()),
+    bankBranch: v.optional(v.string()),
+    ddPayableAt: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
@@ -352,6 +369,15 @@ export const add = mutation({
       ? validatePfMemberId(args.pfMemberId)
       : undefined;
 
+    if (args.paymentMode === "Bank Transfer") {
+      if (!args.bankName?.trim() || !args.bankAccountNumber?.trim()) {
+        throw new ConvexError("Bank Name and Account Number are required for Bank Transfer.");
+      }
+    } else if (args.paymentMode === "Demand Draft") {
+      if (!args.bankName?.trim() || !args.ddPayableAt?.trim()) {
+        throw new ConvexError("Bank Name and DD Payable At are required for Demand Draft.");
+      }
+    }
     const now = Date.now();
     const employeeId = await ctx.db.insert("employees", {
       workspaceId: args.workspaceId,
@@ -364,6 +390,23 @@ export const add = mutation({
       status: "active",
       employeeIdNumber: normalizedEmployeeIdNumber,
       joiningDate: normalizedJoiningDate,
+      includeLwf: args.includeLwf,
+      pfExcessContribution: args.pfExcessContribution,
+      dateOfBirth: args.dateOfBirth?.trim() || undefined,
+      aadhaarNumber: args.aadhaarNumber?.trim() || undefined,
+      gender: args.gender,
+      employmentStatus: args.employmentStatus,
+      referredBy: args.referredBy?.trim() || undefined,
+      allowEmployeeFillInfo: args.allowEmployeeFillInfo,
+      probationPeriodDays: args.probationPeriodDays?.trim() || undefined,
+      confirmationDate: args.confirmationDate?.trim() || undefined,
+      emergencyContactName: args.emergencyContactName?.trim() || undefined,
+      emergencyContactNumber: args.emergencyContactNumber?.trim() || undefined,
+      fathersName: args.fathersName?.trim() || undefined,
+      spouseName: args.spouseName?.trim() || undefined,
+      paymentMode: args.paymentMode,
+      bankBranch: args.bankBranch?.trim() || undefined,
+      ddPayableAt: args.ddPayableAt?.trim() || undefined,
       bankAccountHolderName,
       bankName,
       bankAccountNumber,
@@ -412,6 +455,11 @@ export const add = mutation({
       hasUan: Boolean(uan),
     });
 
+    await ctx.db.patch(employeeId, {
+      accountStatus: "NOT_YET_SENT",
+      username: args.employeeIdNumber,
+    });
+
     return employeeId;
   },
 });
@@ -442,6 +490,22 @@ export const update = mutation({
     pfMemberId: v.optional(v.string()),
     isPfMember: v.optional(v.boolean()),
     isEsiMember: v.optional(v.boolean()),
+    includeLwf: v.optional(v.boolean()),
+    pfExcessContribution: v.optional(v.string()),
+    // Extended GreytHR Add Employee Fields
+    dateOfBirth: v.optional(v.string()),
+    aadhaarNumber: v.optional(v.string()),
+    gender: v.optional(v.string()),
+    employmentStatus: v.optional(v.string()),
+    referredBy: v.optional(v.string()),
+    allowEmployeeFillInfo: v.optional(v.boolean()),
+    probationPeriodDays: v.optional(v.string()),
+    confirmationDate: v.optional(v.string()),
+    emergencyContactName: v.optional(v.string()),
+    emergencyContactNumber: v.optional(v.string()),
+    fathersName: v.optional(v.string()),
+    spouseName: v.optional(v.string()),
+    paymentMode: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
@@ -765,6 +829,18 @@ export const getMyProfile = query({
   },
 });
 
+function isValidIsoDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const [y, m, d] = value.split("-").map(Number);
+  if (!y || !m || !d) return false;
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return (
+    dt.getUTCFullYear() === y &&
+    dt.getUTCMonth() === m - 1 &&
+    dt.getUTCDate() === d
+  );
+}
+
 export const updateEmployeeSeparation = mutation({
   args: {
     workspaceId: v.id("workspaces"),
@@ -790,6 +866,30 @@ export const updateEmployeeSeparation = mutation({
     if (!userId) throw new ConvexError("Not authenticated");
     await requireRole(ctx, userId, args.workspaceId, ["admin"]);
 
+    const trimmedLeavingDate = args.leavingDate.trim();
+    if (!trimmedLeavingDate) {
+      throw new ConvexError("Leaving Date (Last Working Day) is required");
+    }
+    if (!isValidIsoDate(trimmedLeavingDate)) {
+      throw new ConvexError(
+        "Leaving Date must be a valid YYYY-MM-DD calendar date",
+      );
+    }
+
+    const trimmedResignedDate = args.resignationSubmittedDate?.trim();
+    if (trimmedResignedDate) {
+      if (!isValidIsoDate(trimmedResignedDate)) {
+        throw new ConvexError(
+          "Resignation Submitted Date must be a valid YYYY-MM-DD calendar date",
+        );
+      }
+      if (trimmedLeavingDate < trimmedResignedDate) {
+        throw new ConvexError(
+          "Leaving Date must be on or after Resignation Submitted Date",
+        );
+      }
+    }
+
     const employee = await ctx.db.get(args.employeeId);
     if (!employee || employee.workspaceId !== args.workspaceId) {
       throw new ConvexError("Employee not found in this workspace");
@@ -798,8 +898,8 @@ export const updateEmployeeSeparation = mutation({
     const now = Date.now();
     await ctx.db.patch(args.employeeId, {
       separationMode: args.separationMode,
-      resignationSubmittedDate: args.resignationSubmittedDate,
-      leavingDate: args.leavingDate,
+      resignationSubmittedDate: trimmedResignedDate || undefined,
+      leavingDate: trimmedLeavingDate,
       leavingReason: args.leavingReason?.trim(),
       noticeServed: args.noticeServed,
       hasLeftOrganization: args.hasLeftOrganization,
@@ -812,7 +912,7 @@ export const updateEmployeeSeparation = mutation({
     await audit(ctx, args.workspaceId, userId, "employee.separation_updated", {
       employeeId: args.employeeId,
       separationMode: args.separationMode,
-      leavingDate: args.leavingDate,
+      leavingDate: trimmedLeavingDate,
       hasLeftOrganization: args.hasLeftOrganization,
     });
 
@@ -869,5 +969,101 @@ export const updateMyFamily = mutation({
     });
 
     return { success: true };
+  },
+});
+
+export const assignManager = mutation({
+  args: {
+    workspaceId: v.id("workspaces"),
+    employeeId: v.id("employees"),
+    managerId: v.optional(v.id("employees")),
+  },
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new ConvexError("Not authenticated");
+    await requireActiveSession(ctx);
+    await requireRole(ctx, userId, args.workspaceId, ["admin"]);
+
+    const emp = await ctx.db.get(args.employeeId);
+    if (!emp || emp.workspaceId !== args.workspaceId) {
+      throw new ConvexError("Employee not found in this workspace");
+    }
+
+    if (args.managerId) {
+      if (args.managerId === args.employeeId) {
+        throw new ConvexError("An employee cannot report to themselves");
+      }
+      const mgr = await ctx.db.get(args.managerId);
+      if (!mgr || mgr.workspaceId !== args.workspaceId) {
+        throw new ConvexError("Manager not found in this workspace");
+      }
+
+      let cursor: any = (mgr as any).reportingManagerId;
+      const visited = new Set<string>([args.employeeId, args.managerId]);
+      while (cursor) {
+        if (visited.has(cursor)) {
+          throw new ConvexError("Circular reporting relationship detected");
+        }
+        visited.add(cursor);
+        const parent = (await ctx.db.get(cursor)) as any;
+        if (!parent || parent.workspaceId !== args.workspaceId) break;
+        cursor = parent.reportingManagerId;
+      }
+    }
+
+    await ctx.db.patch(args.employeeId, {
+      reportingManagerId: args.managerId,
+      updatedAt: Date.now(),
+    } as Record<string, unknown>);
+
+    await audit(ctx, args.workspaceId, userId, "employee.manager_assigned", {
+      employeeId: args.employeeId,
+      managerId: args.managerId ?? null,
+    });
+
+    return { success: true };
+  },
+});
+
+export const massTransferManager = mutation({
+  args: {
+    workspaceId: v.id("workspaces"),
+    employeeIds: v.array(v.id("employees")),
+    newManagerId: v.optional(v.id("employees")),
+  },
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new ConvexError("Not authenticated");
+    await requireActiveSession(ctx);
+    await requireRole(ctx, userId, args.workspaceId, ["admin"]);
+
+    if (args.newManagerId) {
+      const mgr = await ctx.db.get(args.newManagerId);
+      if (!mgr || mgr.workspaceId !== args.workspaceId) {
+        throw new ConvexError("Target manager not found in this workspace");
+      }
+    }
+
+    const now = Date.now();
+    for (const empId of args.employeeIds) {
+      if (args.newManagerId && empId === args.newManagerId) {
+        throw new ConvexError("An employee cannot report to themselves");
+      }
+      const emp = await ctx.db.get(empId);
+      if (!emp || emp.workspaceId !== args.workspaceId) {
+        throw new ConvexError("Employee not found in this workspace");
+      }
+      await ctx.db.patch(empId, {
+        reportingManagerId: args.newManagerId,
+        updatedAt: now,
+      } as Record<string, unknown>);
+    }
+
+    await audit(ctx, args.workspaceId, userId, "employee.mass_transfer", {
+      count: args.employeeIds.length,
+      newManagerId: args.newManagerId ?? null,
+    });
+
+    return { success: true, count: args.employeeIds.length };
   },
 });

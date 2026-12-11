@@ -10,6 +10,13 @@ import type { Doc, Id } from "./_generated/dataModel";
 // EFFECTIVE-DATED SALARY REVISIONS & PRORATION ENGINE
 // ═════════════════════════════════════════════════════════════════════════════
 
+function isValidIsoDate(dateStr: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return false;
+  const d = new Date(`${dateStr}T00:00:00.000Z`);
+  if (Number.isNaN(d.getTime())) return false;
+  return d.toISOString().slice(0, 10) === dateStr;
+}
+
 /**
  * Creates an effective-dated salary revision request.
  */
@@ -22,12 +29,30 @@ export const createSalaryRevision = mutation({
     allowances: v.array(v.object({ name: v.string(), amount: v.number() })),
     deductions: v.array(v.object({ name: v.string(), amount: v.number() })),
     effectiveDate: v.string(), // "YYYY-MM-DD"
+    arrearEffectiveDate: v.optional(v.string()), // "YYYY-MM-DD"
+    payoutDate: v.optional(v.string()), // "YYYY-MM-DD"
     reason: v.string(),
   },
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
     if (!userId) throw new ConvexError("Not authenticated");
     await requireRole(ctx, userId, args.workspaceId, ["admin"]);
+
+    if (!isValidIsoDate(args.effectiveDate)) {
+      throw new ConvexError("Invalid effectiveDate: must be a valid YYYY-MM-DD date");
+    }
+    if (args.arrearEffectiveDate !== undefined && !isValidIsoDate(args.arrearEffectiveDate)) {
+      throw new ConvexError("Invalid arrearEffectiveDate: must be a valid YYYY-MM-DD date");
+    }
+    if (args.payoutDate !== undefined && !isValidIsoDate(args.payoutDate)) {
+      throw new ConvexError("Invalid payoutDate: must be a valid YYYY-MM-DD date");
+    }
+    if (args.arrearEffectiveDate && args.arrearEffectiveDate > args.effectiveDate) {
+      throw new ConvexError("arrearEffectiveDate cannot be after effectiveDate");
+    }
+    if (args.payoutDate && args.payoutDate < args.effectiveDate) {
+      throw new ConvexError("payoutDate cannot be before effectiveDate");
+    }
 
     const emp = await ctx.db.get(args.employeeId);
     if (!emp || emp.workspaceId !== args.workspaceId) {
@@ -59,6 +84,30 @@ export const createSalaryRevision = mutation({
       );
     }
 
+    // Check duplicate & overlapping revisions for this employee
+    const existingRevisions = await ctx.db
+      .query("salaryRevisions")
+      .withIndex("by_employee", (q) => q.eq("employeeId", args.employeeId))
+      .collect();
+    for (const rev of existingRevisions) {
+      if (rev.status === "rejected") continue;
+      if (rev.effectiveDate === args.effectiveDate) {
+        throw new ConvexError(
+          `Duplicate salary revision: a ${rev.status} revision already exists for effectiveDate ${args.effectiveDate}`,
+        );
+      }
+      if (rev.status === "pending_approval") {
+        throw new ConvexError(
+          `Overlapping salary revision: employee already has a pending revision (${rev.effectiveDate})`,
+        );
+      }
+      if (rev.status === "approved" && rev.effectiveDate > args.effectiveDate) {
+        throw new ConvexError(
+          `Overlapping salary revision: effectiveDate ${args.effectiveDate} precedes approved revision (${rev.effectiveDate})`,
+        );
+      }
+    }
+
     // Get current active salary to record baseline
     const currentSalaries = await ctx.db
       .query("salaries")
@@ -80,6 +129,8 @@ export const createSalaryRevision = mutation({
       allowances: args.allowances,
       deductions: args.deductions,
       effectiveDate: args.effectiveDate,
+      ...(args.arrearEffectiveDate ? { arrearEffectiveDate: args.arrearEffectiveDate } : {}),
+      ...(args.payoutDate ? { payoutDate: args.payoutDate } : {}),
       reason: args.reason.trim(),
       status: "pending_approval",
       createdById: userId,
@@ -185,6 +236,78 @@ export const approveSalaryRevision = mutation({
     });
 
     return { success: true, salaryId };
+  },
+});
+
+/**
+ * Rejects a pending salary revision with a mandatory reason.
+ */
+export const rejectSalaryRevision = mutation({
+  args: {
+    workspaceId: v.id("workspaces"),
+    revisionId: v.id("salaryRevisions"),
+    reason: v.string(),
+  },
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new ConvexError("Not authenticated");
+    await requireActiveSession(ctx);
+    await requireRole(ctx, userId, args.workspaceId, ["admin"]);
+
+    const trimmedReason = args.reason.trim();
+    if (!trimmedReason) {
+      throw new ConvexError("Rejection reason is required");
+    }
+
+    const revision = await ctx.db.get(args.revisionId);
+    if (!revision || revision.workspaceId !== args.workspaceId) {
+      throw new ConvexError("Salary revision not found");
+    }
+
+    if (revision.status !== "pending_approval") {
+      throw new ConvexError(`Cannot reject revision with status ${revision.status}`);
+    }
+
+    if (revision.createdById && revision.createdById === userId) {
+      const members = await ctx.db
+        .query("members")
+        .withIndex("by_workspace", (q) => q.eq("workspaceId", args.workspaceId))
+        .collect();
+      const activeAdmins = members.filter(
+        (m) =>
+          (m.role === "admin" || m.role === "owner") &&
+          m.status !== "suspended",
+      );
+
+      if (activeAdmins.length > 1) {
+        throw new ConvexError(
+          "Maker-Checker violation: creator cannot reject their own salary revision",
+        );
+      }
+
+      const workspace = await ctx.db.get(args.workspaceId);
+      if (!workspace?.allowSingleAdminSelfApproval) {
+        throw new ConvexError(
+          "Maker-Checker: self-rejection is disabled by workspace policy",
+        );
+      }
+    }
+
+    const now = Date.now();
+    await ctx.db.patch(revision._id, {
+      status: "rejected",
+      rejectionReason: trimmedReason,
+      rejectedById: userId,
+      rejectedAt: now,
+    });
+
+    await audit(ctx, args.workspaceId, userId, "salary_revision.reject", {
+      revisionId: revision._id,
+      employeeId: revision.employeeId,
+      reason: trimmedReason,
+    });
+
+    return { success: true };
   },
 });
 
