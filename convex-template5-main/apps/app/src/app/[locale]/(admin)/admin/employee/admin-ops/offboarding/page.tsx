@@ -64,7 +64,8 @@ export default function ExitMonitorOffboardingPage() {
   // Modal / Drawer state
   const [isInitiateModalOpen, setIsInitiateModalOpen] = useState(false);
   const [isTransitionModalOpen, setIsTransitionModalOpen] = useState(false);
-  const [transitionTarget, setTransitionTarget] = useState<OffboardingStage | null>(null);
+  const [transitionTarget, setTransitionTarget] =
+    useState<OffboardingStage | null>(null);
   const [transitionReason, setTransitionReason] = useState("");
   const [isUpdating, setIsUpdating] = useState(false);
 
@@ -108,9 +109,15 @@ export default function ExitMonitorOffboardingPage() {
 
   // Mutations
   const initiateMutation = useMutation(api.offboarding.initiateOffboarding);
-  const transitionMutation = useMutation(api.offboarding.transitionOffboardingStage);
-  const updateChecklistMutation = useMutation(api.offboarding.updateChecklistItem);
-  const finalizeClosureMutation = useMutation(api.offboarding.finalizeExitClosure);
+  const transitionMutation = useMutation(
+    api.offboarding.transitionOffboardingStage,
+  );
+  const updateChecklistMutation = useMutation(
+    api.offboarding.updateChecklistItem,
+  );
+  const finalizeClosureMutation = useMutation(
+    api.offboarding.finalizeExitClosure,
+  );
 
   // Separate columns
   const preClearanceList = useMemo(
@@ -186,7 +193,8 @@ export default function ExitMonitorOffboardingPage() {
 
   // Handle Transition
   const handleStageTransition = async () => {
-    if (!effectiveWorkspaceId || !selectedClearanceId || !transitionTarget) return;
+    if (!effectiveWorkspaceId || !selectedClearanceId || !transitionTarget)
+      return;
     if (!transitionReason.trim()) {
       toast.error("Please provide a reason or remarks for this transition.");
       return;
@@ -230,7 +238,9 @@ export default function ExitMonitorOffboardingPage() {
 
     let remarks: string | undefined = undefined;
     if (nextStatus === "blocked") {
-      const promptRemarks = prompt("Enter blocker details/reason for this department:");
+      const promptRemarks = prompt(
+        "Enter blocker details/reason for this department:",
+      );
       if (!promptRemarks || !promptRemarks.trim()) {
         toast.error("Remarks are required when blocking a clearance item.");
         return;
@@ -258,7 +268,9 @@ export default function ExitMonitorOffboardingPage() {
     const confirmFit = window.confirm(
       "Is the departing employee marked as 'Fit for Rehire'? (OK for Yes, Cancel for No)",
     );
-    const remarks = prompt("Final Administrative remarks for exit closure (Optional):");
+    const remarks = prompt(
+      "Final Administrative remarks for exit closure (Optional):",
+    );
 
     setIsUpdating(true);
     try {
@@ -296,8 +308,8 @@ export default function ExitMonitorOffboardingPage() {
               </h1>
             </div>
             <p className="text-xs sm:text-sm text-slate-500 mt-1">
-              Track departing employees across Pre Clearance, Departmental NOC Clearance,
-              and Post Clearance settlement closure.
+              Track departing employees across Pre Clearance, Departmental NOC
+              Clearance, and Post Clearance settlement closure.
             </p>
           </div>
 
@@ -387,7 +399,9 @@ export default function ExitMonitorOffboardingPage() {
 
           <div className="flex items-center gap-2">
             <Filter className="w-3.5 h-3.5 text-slate-400" />
-            <span className="text-xs text-slate-500 font-medium">Department:</span>
+            <span className="text-xs text-slate-500 font-medium">
+              Department:
+            </span>
             <select
               value={selectedDept}
               onChange={(e) => setSelectedDept(e.target.value)}
@@ -507,7 +521,8 @@ export default function ExitMonitorOffboardingPage() {
             </div>
 
             <p className="text-[11px] text-slate-500 leading-tight">
-              NOC clearances complete. Awaiting final exit closure and F&F settlement.
+              NOC clearances complete. Awaiting final exit closure and F&F
+              settlement.
             </p>
 
             <div className="space-y-3">
@@ -527,7 +542,9 @@ export default function ExitMonitorOffboardingPage() {
                       handleFinalizeExit();
                     }}
                     actionLabel={
-                      item.exitFinalizedAt ? "Exit Finalized" : "Finalize Exit Closure ✓"
+                      item.exitFinalizedAt
+                        ? "Exit Finalized"
+                        : "Finalize Exit Closure ✓"
                     }
                     actionColor={
                       item.exitFinalizedAt
@@ -559,11 +576,17 @@ export default function ExitMonitorOffboardingPage() {
                       {selectedDetails.employee?.lastName}
                     </h3>
                     <div className="flex items-center gap-2 text-xs text-slate-500">
-                      <span>{selectedDetails.employee?.employeeIdNumber ?? "EMP"}</span>
+                      <span>
+                        {selectedDetails.employee?.employeeIdNumber ?? "EMP"}
+                      </span>
                       <span>•</span>
-                      <span>{selectedDetails.employee?.department ?? "General"}</span>
+                      <span>
+                        {selectedDetails.employee?.department ?? "General"}
+                      </span>
                       <span>•</span>
-                      <span className="capitalize">{selectedDetails.stage.replace("_", " ")}</span>
+                      <span className="capitalize">
+                        {selectedDetails.stage.replace("_", " ")}
+                      </span>
                     </div>
                   </div>
                 </div>
@@ -615,15 +638,16 @@ export default function ExitMonitorOffboardingPage() {
                         Move to Post Clearance →
                       </button>
                     )}
-                    {selectedDetails.stage === "post_clearance" && !selectedDetails.exitFinalizedAt && (
-                      <button
-                        type="button"
-                        onClick={handleFinalizeExit}
-                        className="px-3 py-1.5 text-xs font-semibold bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition"
-                      >
-                        Finalize Exit Closure ✓
-                      </button>
-                    )}
+                    {selectedDetails.stage === "post_clearance" &&
+                      !selectedDetails.exitFinalizedAt && (
+                        <button
+                          type="button"
+                          onClick={handleFinalizeExit}
+                          className="px-3 py-1.5 text-xs font-semibold bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition"
+                        >
+                          Finalize Exit Closure ✓
+                        </button>
+                      )}
                   </div>
                 </div>
 
@@ -648,7 +672,9 @@ export default function ExitMonitorOffboardingPage() {
                       </div>
                     </div>
                     <div>
-                      <span className="text-slate-400">Last Working Day (LWD)</span>
+                      <span className="text-slate-400">
+                        Last Working Day (LWD)
+                      </span>
                       <div className="font-semibold text-slate-800">
                         {selectedDetails.lastWorkingDay}
                       </div>
@@ -657,14 +683,18 @@ export default function ExitMonitorOffboardingPage() {
                       <span className="text-slate-400">Notice Period</span>
                       <div className="font-semibold text-slate-800">
                         {selectedDetails.noticePeriodDays} Days{" "}
-                        {selectedDetails.noticeServed ? "(Served)" : "(Shortfall/Waived)"}
+                        {selectedDetails.noticeServed
+                          ? "(Served)"
+                          : "(Shortfall/Waived)"}
                       </div>
                     </div>
                   </div>
 
                   {selectedDetails.exitReason && (
                     <div className="pt-2 border-t border-slate-100 text-xs">
-                      <span className="text-slate-400">Exit Reason / Remarks:</span>
+                      <span className="text-slate-400">
+                        Exit Reason / Remarks:
+                      </span>
                       <p className="text-slate-700 italic mt-0.5">
                         "{selectedDetails.exitReason}"
                       </p>
@@ -883,7 +913,10 @@ export default function ExitMonitorOffboardingPage() {
                 </button>
               </div>
 
-              <form onSubmit={handleInitiateSubmit} className="p-5 space-y-4 text-xs">
+              <form
+                onSubmit={handleInitiateSubmit}
+                className="p-5 space-y-4 text-xs"
+              >
                 <div>
                   <label className="block font-semibold text-slate-700 mb-1">
                     Select Employee *
@@ -897,7 +930,9 @@ export default function ExitMonitorOffboardingPage() {
                     <option value="">-- Choose active employee --</option>
                     {eligibleEmployees.map((emp) => (
                       <option key={emp._id} value={emp._id}>
-                        {emp.firstName} {emp.lastName} ({emp.employeeIdNumber ?? emp._id.slice(-6)}) - {emp.department ?? "General"}
+                        {emp.firstName} {emp.lastName} (
+                        {emp.employeeIdNumber ?? emp._id.slice(-6)}) -{" "}
+                        {emp.department ?? "General"}
                       </option>
                     ))}
                   </select>
@@ -1107,7 +1142,9 @@ function KanbanCard({
   isReady = true,
   isFinalized = false,
 }: {
-  item: NonNullable<ReturnType<typeof useQuery<typeof api.offboarding.listOffboardingKanban>>>[number];
+  item: NonNullable<
+    ReturnType<typeof useQuery<typeof api.offboarding.listOffboardingKanban>>
+  >[number];
   isSelected: boolean;
   onSelect: () => void;
   onAction: () => void;
@@ -1128,7 +1165,9 @@ function KanbanCard({
         }
       }}
       className={`p-4 rounded-xl border bg-white shadow-2xs transition cursor-pointer hover:shadow-md flex flex-col justify-between space-y-3 ${
-        isSelected ? "border-teal-500 ring-2 ring-teal-500/10" : "border-slate-200"
+        isSelected
+          ? "border-teal-500 ring-2 ring-teal-500/10"
+          : "border-slate-200"
       }`}
     >
       <div className="flex items-start justify-between gap-2">
@@ -1137,7 +1176,9 @@ function KanbanCard({
             {item.employeeName}
           </h3>
           <div className="flex items-center gap-1.5 text-[11px] text-slate-500 mt-0.5">
-            <span className="font-medium text-slate-600">{item.employeeIdNumber}</span>
+            <span className="font-medium text-slate-600">
+              {item.employeeIdNumber}
+            </span>
             <span>•</span>
             <span>{item.department}</span>
           </div>
@@ -1152,11 +1193,15 @@ function KanbanCard({
       <div className="grid grid-cols-2 gap-2 text-[11px] bg-slate-50 p-2 rounded-lg border border-slate-100">
         <div>
           <span className="text-slate-400 block">Resigned:</span>
-          <span className="font-medium text-slate-700">{item.resignationDate}</span>
+          <span className="font-medium text-slate-700">
+            {item.resignationDate}
+          </span>
         </div>
         <div>
           <span className="text-slate-400 block">LWD:</span>
-          <span className="font-bold text-slate-800">{item.lastWorkingDay}</span>
+          <span className="font-bold text-slate-800">
+            {item.lastWorkingDay}
+          </span>
         </div>
       </div>
 
@@ -1165,8 +1210,8 @@ function KanbanCard({
         <div className="flex items-center justify-between text-[11px] mb-1">
           <span className="text-slate-500">Department NOC:</span>
           <span className="font-bold text-slate-700">
-            {item.clearanceProgress.completed} / {item.clearanceProgress.total} Done (
-            {item.clearanceProgress.percent}%)
+            {item.clearanceProgress.completed} / {item.clearanceProgress.total}{" "}
+            Done ({item.clearanceProgress.percent}%)
           </span>
         </div>
         <div className="w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">

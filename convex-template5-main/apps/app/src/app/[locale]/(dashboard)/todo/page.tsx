@@ -144,29 +144,9 @@ export default function ReviewPage() {
   }
 
   return (
-    <div className="flex h-full w-full flex-col bg-[#F9FAFB] dark:bg-black">
-      {/* greytHR Header with Folded Ribbon Icon */}
-      <div className="flex items-center justify-between border-b border-border/80 bg-card px-6 py-3.5">
-        <div className="flex items-center gap-3">
-          <div className="flex h-5 w-5 items-center justify-center">
-            <svg
-              width="16"
-              height="20"
-              viewBox="0 0 16 20"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
-              className="shrink-0"
-              aria-hidden="true"
-            >
-              <path d="M0 0H16V20L8 15L0 20V0Z" fill="#00C49F" />
-            </svg>
-          </div>
-          <h1 className="text-base font-semibold text-primary">Review</h1>
-        </div>
-      </div>
-
+    <div className="flex h-full w-full flex-col">
       {/* Main Review Layout */}
-      <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 p-6 md:flex-row md:gap-8 md:p-8">
+      <div className="flex w-full flex-1 flex-col gap-6 px-4 py-3 md:flex-row md:gap-8">
         {/* Left Secondary Navigation */}
         <aside className="w-full shrink-0 space-y-6 md:w-52">
           {NAV_GROUPS.map((group) => (

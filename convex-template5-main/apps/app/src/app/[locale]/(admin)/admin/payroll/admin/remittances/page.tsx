@@ -1,49 +1,99 @@
 "use client";
 
-import { ChevronDown, ChevronRight } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { useState } from "react";
-import { AdminPayrollShell } from "../_components/AdminPayrollShell";
+import { periodLabel, useParityConfig } from "../../_components/payroll-parity-ui";
+import { Btn, Card, HelpLinks, HelpStrip, PayrollPage, currentPeriod } from "../ui";
 
-const SECTIONS = [
-  "ESI Details",
-  "PF Details",
-  "Prof. Tax Details",
-  "LWF Details",
-];
+type Entry = { bank: string; date: string; amount: string; remarks: string };
 
+const SECTIONS = ["ESI Details", "PF Details", "Prof. Tax Details", "LWF Details"];
+const input =
+  "w-full rounded border border-[#CBD5E0] px-2 py-1.5 text-xs outline-none focus:border-[#3B5BDB]";
+
+// Remittance details persisted per payroll period (config "payroll.remittances.<YYYY-MM>").
 export default function RemittancesPage() {
-  const [openSection, setOpenSection] = useState<string | null>("PF Details");
+  const [period, setPeriod] = useState(currentPeriod());
+  const cfg = useParityConfig<Record<string, Entry>>(`payroll.remittances.${period}`, {});
   return (
-    <AdminPayrollShell title="Remittances">
-      <div className="space-y-2.5 text-xs">
-        {SECTIONS.map((sec) => {
-          const isOpen = openSection === sec;
-          return (
-            <div
-              key={sec}
-              className="rounded-lg border border-slate-200 bg-white shadow-2xs"
-            >
-              <button
-                type="button"
-                onClick={() => setOpenSection(isOpen ? null : sec)}
-                className="flex w-full items-center justify-between px-4 py-3 text-left font-semibold text-slate-800 cursor-pointer hover:bg-slate-50"
-              >
-                <span>{sec}</span>
-                {isOpen ? (
-                  <ChevronDown className="h-4 w-4 text-slate-400" />
-                ) : (
-                  <ChevronRight className="h-4 w-4 text-slate-400" />
-                )}
-              </button>
-              {isOpen && (
-                <div className="border-t border-slate-100 px-4 py-4 text-slate-500">
-                  No challan remittance entries recorded for {sec} in the current period.
-                </div>
-              )}
+    <PayrollPage tab="admin" title="Remittances">
+      <HelpStrip>
+        <p>
+          The <b>Remittances</b> page enables you to update details of
+          statutory payments (remittances done to the concerned authorities)
+          made every month, such as <b>ESI</b> details, <b>PF</b> details,{" "}
+          <b>Prof.Tax</b> details, etc.
+        </p>
+        <HelpLinks page="Remittances" />
+      </HelpStrip>
+
+      <label className="flex items-center gap-2 text-xs">
+        Payroll Month
+        <input
+          type="month"
+          value={period}
+          onChange={(e) => e.target.value && setPeriod(e.target.value)}
+          className="rounded border border-[#CBD5E0] px-2 py-1"
+        />
+        <span className="text-[#5A6A7C]">{periodLabel(period)}</span>
+      </label>
+      <Card key={`${period}-${cfg.loaded}`} className="max-w-4xl divide-y divide-[#E4E7EC]">
+        {SECTIONS.map((s) => (
+          <Section
+            key={s}
+            title={s}
+            initial={cfg.value[s]}
+            onSave={(entry) => cfg.save({ ...cfg.value, [s]: entry })}
+          />
+        ))}
+      </Card>
+    </PayrollPage>
+  );
+}
+
+function Section({
+  title: s,
+  initial,
+  onSave,
+}: {
+  title: string;
+  initial?: Entry;
+  onSave: (e: Entry) => void;
+}) {
+  const [v, setV] = useState<Entry>(initial ?? { bank: "", date: "", amount: "", remarks: "" });
+  const bind = (k: keyof Entry) => ({
+    value: v[k],
+    onChange: (e: { target: { value: string } }) => setV({ ...v, [k]: e.target.value }),
+  });
+  return (
+          <details className="group">
+            <summary className="flex cursor-pointer list-none items-center justify-between px-3 py-3 text-xs font-semibold text-[#1F2937]">
+              {s}
+              <ChevronDown className="h-3.5 w-3.5 transition group-open:rotate-180" />
+            </summary>
+            <div className="grid gap-3 px-3 pb-4 sm:grid-cols-2">
+              <label className="space-y-1">
+                <span className="text-[#5A6A7C]">Bank</span>
+                <input className={input} placeholder="Please enter Bank name" {...bind("bank")} />
+              </label>
+              <label className="space-y-1">
+                <span className="text-[#5A6A7C]">Date</span>
+                <input type="date" className={input} aria-label="Please select date" {...bind("date")} />
+              </label>
+              <label className="space-y-1">
+                <span className="text-[#5A6A7C]">Amount</span>
+                <input type="number" className={input} placeholder="Please enter amount" {...bind("amount")} />
+              </label>
+              <label className="space-y-1 sm:col-span-2">
+                <span className="text-[#5A6A7C]">Remarks</span>
+                <textarea className={input} rows={2} {...bind("remarks")} />
+              </label>
+              <div>
+                <Btn primary onClick={() => onSave(v)}>
+                  Save
+                </Btn>
+              </div>
             </div>
-          );
-        })}
-      </div>
-    </AdminPayrollShell>
+          </details>
   );
 }

@@ -44,19 +44,34 @@ export default function BankBranchPage() {
   const [errorMessage, setErrorMessage] = useState("");
 
   let branchesData: any = undefined;
-  try { branchesData = useQuery(api.systemSettings.getBankBranches, selectedBank === "All Banks" ? {} : { bankName: selectedBank }); } catch (e) { branchesData = undefined; }
+  try {
+    branchesData = useQuery(
+      api.systemSettings.getBankBranches,
+      selectedBank === "All Banks" ? {} : { bankName: selectedBank },
+    );
+  } catch (e) {
+    branchesData = undefined;
+  }
   const branches: any[] = branchesData || [];
   let saveBranch: any = null;
-  try { saveBranch = useMutation(api.systemSettings.saveBankBranch); } catch (e) { saveBranch = null; }
+  try {
+    saveBranch = useMutation(api.systemSettings.saveBankBranch);
+  } catch (e) {
+    saveBranch = null;
+  }
   let deleteBranch: any = null;
-  try { deleteBranch = useMutation(api.systemSettings.deleteBankBranch); } catch (e) { deleteBranch = null; }
+  try {
+    deleteBranch = useMutation(api.systemSettings.deleteBankBranch);
+  } catch (e) {
+    deleteBranch = null;
+  }
 
   const filteredBranches = branches.filter(
     (b) =>
       b.branchName.toLowerCase().includes(searchTerm.toLowerCase()) ||
       b.ifscCode.toLowerCase().includes(searchTerm.toLowerCase()) ||
       b.bankName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      (b.city && b.city.toLowerCase().includes(searchTerm.toLowerCase()))
+      (b.city && b.city.toLowerCase().includes(searchTerm.toLowerCase())),
   );
 
   const handleCreate = async (e: React.FormEvent) => {
@@ -72,7 +87,9 @@ export default function BankBranchPage() {
     }
     const cleanIfsc = ifscCode.trim().toUpperCase();
     if (!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(cleanIfsc)) {
-      setErrorMessage("Invalid IFSC code format (e.g. SBIN0005383, 11 alphanumeric characters)");
+      setErrorMessage(
+        "Invalid IFSC code format (e.g. SBIN0005383, 11 alphanumeric characters)",
+      );
       return;
     }
 
@@ -115,11 +132,17 @@ export default function BankBranchPage() {
     <div className="space-y-6">
       {/* Breadcrumb */}
       <div className="flex items-center gap-1.5 text-xs text-slate-500 font-medium">
-        <Link href="/admin/system-settings/general/company-info" className="hover:text-blue-600">
+        <Link
+          href="/admin/system-settings/general/company-info"
+          className="hover:text-blue-600"
+        >
           Settings
         </Link>
         <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
-        <Link href="/admin/system-settings/general/company-info" className="hover:text-blue-600">
+        <Link
+          href="/admin/system-settings/general/company-info"
+          className="hover:text-blue-600"
+        >
           General
         </Link>
         <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
@@ -134,7 +157,10 @@ export default function BankBranchPage() {
             Bank Branch Management
           </p>
           <p className="text-slate-600 leading-relaxed">
-            The Bank Branch page enables you to set up and manage all corporate and employee bank branch information across India. Select a bank from the drop-down to view IFSC codes and branch details used for salary payouts.
+            The Bank Branch page enables you to set up and manage all corporate
+            and employee bank branch information across India. Select a bank
+            from the drop-down to view IFSC codes and branch details used for
+            salary payouts.
           </p>
         </div>
       </div>
@@ -199,23 +225,40 @@ export default function BankBranchPage() {
             <tbody className="divide-y divide-slate-100">
               {filteredBranches.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-10 text-center text-slate-400 font-medium">
-                    No branches found for the selected bank. Click &quot;Add Bank Branch&quot; to configure one.
+                  <td
+                    colSpan={8}
+                    className="py-10 text-center text-slate-400 font-medium"
+                  >
+                    No branches found for the selected bank. Click &quot;Add
+                    Bank Branch&quot; to configure one.
                   </td>
                 </tr>
               ) : (
                 filteredBranches.map((item, idx) => (
-                  <tr key={item._id || item.ifscCode} className="hover:bg-slate-50/75 transition">
-                    <td className="py-3 px-5 text-slate-500 font-semibold">{idx + 1}</td>
+                  <tr
+                    key={item._id || item.ifscCode}
+                    className="hover:bg-slate-50/75 transition"
+                  >
+                    <td className="py-3 px-5 text-slate-500 font-semibold">
+                      {idx + 1}
+                    </td>
                     <td className="py-3 px-5 font-bold text-slate-900 flex items-center gap-2">
                       <Building className="h-3.5 w-3.5 text-blue-600 shrink-0" />
                       <span>{item.bankName}</span>
                     </td>
-                    <td className="py-3 px-5 font-medium text-slate-800">{item.branchName}</td>
-                    <td className="py-3 px-5 font-mono font-bold text-blue-700">{item.ifscCode}</td>
-                    <td className="py-3 px-5 font-mono text-slate-600">{item.micrCode || "—"}</td>
+                    <td className="py-3 px-5 font-medium text-slate-800">
+                      {item.branchName}
+                    </td>
+                    <td className="py-3 px-5 font-mono font-bold text-blue-700">
+                      {item.ifscCode}
+                    </td>
+                    <td className="py-3 px-5 font-mono text-slate-600">
+                      {item.micrCode || "—"}
+                    </td>
                     <td className="py-3 px-5 text-slate-600">
-                      {item.city && item.state ? `${item.city}, ${item.state}` : item.city || item.state || "—"}
+                      {item.city && item.state
+                        ? `${item.city}, ${item.state}`
+                        : item.city || item.state || "—"}
                     </td>
                     <td className="py-3 px-5">
                       <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
@@ -233,7 +276,9 @@ export default function BankBranchPage() {
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
                       ) : (
-                        <span className="text-[10px] text-slate-400 font-semibold italic">Standard</span>
+                        <span className="text-[10px] text-slate-400 font-semibold italic">
+                          Standard
+                        </span>
                       )}
                     </td>
                   </tr>
@@ -258,9 +303,12 @@ export default function BankBranchPage() {
       {showAddModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4">
           <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95 duration-150">
-            <h3 className="text-sm font-black text-slate-900 mb-1">Add Bank Branch</h3>
+            <h3 className="text-sm font-black text-slate-900 mb-1">
+              Add Bank Branch
+            </h3>
             <p className="text-xs text-slate-500 mb-4">
-              Enter branch particulars and valid Indian Financial System Code (IFSC).
+              Enter branch particulars and valid Indian Financial System Code
+              (IFSC).
             </p>
 
             {errorMessage && (
@@ -327,7 +375,9 @@ export default function BankBranchPage() {
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">City</label>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    City
+                  </label>
                   <input
                     type="text"
                     value={city}
@@ -336,7 +386,9 @@ export default function BankBranchPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">State</label>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    State
+                  </label>
                   <input
                     type="text"
                     value={state}
@@ -347,7 +399,9 @@ export default function BankBranchPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">Street Address</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Street Address
+                </label>
                 <input
                   type="text"
                   value={address}
@@ -370,7 +424,9 @@ export default function BankBranchPage() {
                   disabled={isSaving}
                   className="flex items-center gap-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg shadow-sm transition disabled:opacity-50"
                 >
-                  {isSaving ? <RefreshCw className="h-3.5 w-3.5 animate-spin" /> : null}
+                  {isSaving ? (
+                    <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+                  ) : null}
                   <span>Save Branch</span>
                 </button>
               </div>

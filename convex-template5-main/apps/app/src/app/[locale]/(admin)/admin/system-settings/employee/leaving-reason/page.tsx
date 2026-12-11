@@ -18,13 +18,48 @@ import Link from "next/link";
 import { useState } from "react";
 
 const DEFAULT_LEAVING_REASONS = [
-  { code: "RESIGN", description: "Resignation - Career Advancement", pfCode: "10", isActive: true },
-  { code: "HIGHER_EDU", description: "Resignation - Higher Education", pfCode: "10", isActive: true },
-  { code: "PERSONAL", description: "Resignation - Personal / Health Reasons", pfCode: "10", isActive: true },
-  { code: "RELOCATION", description: "Relocation / Location Change", pfCode: "10", isActive: true },
-  { code: "RETIRE", description: "Superannuation / Retirement", pfCode: "02", isActive: true },
-  { code: "TERMINATION", description: "Contract Expiry / Termination", pfCode: "03", isActive: true },
-  { code: "DECEASED", description: "Death in Service", pfCode: "01", isActive: true },
+  {
+    code: "RESIGN",
+    description: "Resignation - Career Advancement",
+    pfCode: "10",
+    isActive: true,
+  },
+  {
+    code: "HIGHER_EDU",
+    description: "Resignation - Higher Education",
+    pfCode: "10",
+    isActive: true,
+  },
+  {
+    code: "PERSONAL",
+    description: "Resignation - Personal / Health Reasons",
+    pfCode: "10",
+    isActive: true,
+  },
+  {
+    code: "RELOCATION",
+    description: "Relocation / Location Change",
+    pfCode: "10",
+    isActive: true,
+  },
+  {
+    code: "RETIRE",
+    description: "Superannuation / Retirement",
+    pfCode: "02",
+    isActive: true,
+  },
+  {
+    code: "TERMINATION",
+    description: "Contract Expiry / Termination",
+    pfCode: "03",
+    isActive: true,
+  },
+  {
+    code: "DECEASED",
+    description: "Death in Service",
+    pfCode: "01",
+    isActive: true,
+  },
 ];
 
 export default function LeavingReasonPage() {
@@ -54,10 +89,11 @@ export default function LeavingReasonPage() {
     saveReason = null;
   }
 
-  const filteredReasons = reasonsList.filter((r: any) =>
-    r.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    r.code.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    r.pfCode.toLowerCase().includes(searchTerm.toLowerCase())
+  const filteredReasons = reasonsList.filter(
+    (r: any) =>
+      r.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      r.code.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      r.pfCode.toLowerCase().includes(searchTerm.toLowerCase()),
   );
 
   const handleCreate = async (e: React.FormEvent) => {
@@ -95,11 +131,17 @@ export default function LeavingReasonPage() {
     <div className="space-y-6">
       {/* Breadcrumb */}
       <div className="flex items-center gap-1.5 text-xs text-slate-500 font-medium">
-        <Link href="/admin/system-settings/general/company-info" className="hover:text-blue-600">
+        <Link
+          href="/admin/system-settings/general/company-info"
+          className="hover:text-blue-600"
+        >
           Settings
         </Link>
         <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
-        <Link href="/admin/system-settings/employee/preferences" className="hover:text-blue-600">
+        <Link
+          href="/admin/system-settings/employee/preferences"
+          className="hover:text-blue-600"
+        >
           Employee
         </Link>
         <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
@@ -114,7 +156,9 @@ export default function LeavingReasonPage() {
             Separation & Leaving Reasons Configuration
           </p>
           <p className="text-slate-600 leading-relaxed">
-            On the Leaving Reason page, you can customize the various reasons for an employee leaving your organization and tag a statutory PF code to these values for EPFO ECR settlement and exit reporting.
+            On the Leaving Reason page, you can customize the various reasons
+            for an employee leaving your organization and tag a statutory PF
+            code to these values for EPFO ECR settlement and exit reporting.
           </p>
         </div>
       </div>
@@ -161,15 +205,23 @@ export default function LeavingReasonPage() {
             <tbody className="divide-y divide-slate-100">
               {filteredReasons.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="py-10 text-center text-slate-400 font-medium">
-                    No leaving reasons configured. Click &quot;Add Leaving Reason&quot; to define one.
+                  <td
+                    colSpan={5}
+                    className="py-10 text-center text-slate-400 font-medium"
+                  >
+                    No leaving reasons configured. Click &quot;Add Leaving
+                    Reason&quot; to define one.
                   </td>
                 </tr>
               ) : (
                 filteredReasons.map((r: any, idx: number) => (
                   <tr key={r.code} className="hover:bg-slate-50/75 transition">
-                    <td className="py-3 px-5 text-slate-500 font-semibold">{idx + 1}</td>
-                    <td className="py-3 px-5 font-mono font-bold text-blue-700">{r.code}</td>
+                    <td className="py-3 px-5 text-slate-500 font-semibold">
+                      {idx + 1}
+                    </td>
+                    <td className="py-3 px-5 font-mono font-bold text-blue-700">
+                      {r.code}
+                    </td>
                     <td className="py-3 px-5 font-bold text-slate-900 flex items-center gap-2">
                       <LogOut className="h-3.5 w-3.5 text-slate-400 shrink-0" />
                       <span>{r.description}</span>
@@ -206,9 +258,12 @@ export default function LeavingReasonPage() {
       {showAddModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4">
           <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95 duration-150">
-            <h3 className="text-sm font-black text-slate-900 mb-1">Add Leaving Reason</h3>
+            <h3 className="text-sm font-black text-slate-900 mb-1">
+              Add Leaving Reason
+            </h3>
             <p className="text-xs text-slate-500 mb-4">
-              Map organization separation categories to EPFO standard reason codes.
+              Map organization separation categories to EPFO standard reason
+              codes.
             </p>
 
             {errorMessage && (
@@ -254,7 +309,9 @@ export default function LeavingReasonPage() {
                   onChange={(e) => setPfCode(e.target.value)}
                   className="w-full h-9 px-3 text-xs rounded-lg border border-slate-300 bg-white font-mono"
                 >
-                  <option value="10">10 - Cessation (Short Service / Normal Resignation)</option>
+                  <option value="10">
+                    10 - Cessation (Short Service / Normal Resignation)
+                  </option>
                   <option value="02">02 - Superannuation (Retirement)</option>
                   <option value="03">03 - Termination / Retrenchment</option>
                   <option value="01">01 - Death in Service</option>
@@ -275,7 +332,9 @@ export default function LeavingReasonPage() {
                   disabled={isSaving}
                   className="flex items-center gap-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg shadow-sm transition disabled:opacity-50"
                 >
-                  {isSaving ? <RefreshCw className="h-3.5 w-3.5 animate-spin" /> : null}
+                  {isSaving ? (
+                    <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+                  ) : null}
                   <span>Save Reason</span>
                 </button>
               </div>

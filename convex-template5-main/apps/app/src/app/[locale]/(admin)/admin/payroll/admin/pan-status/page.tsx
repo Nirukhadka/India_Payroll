@@ -1,72 +1,123 @@
 "use client";
 
-import { useWorkspace } from "@/lib/useWorkspace";
-import { api } from "@v1/backend/convex/_generated/api";
-import { useQuery } from "convex/react";
 import { useState } from "react";
-import { toast } from "sonner";
-import { AdminPayrollShell } from "../_components/AdminPayrollShell";
+import { useParityConfig } from "../../_components/payroll-parity-ui";
+import {
+  Btn,
+  DataTable,
+  FilterSelect,
+  HelpStrip,
+  NO_BACKEND,
+  PayrollPage,
+  empName,
+  fmtDate,
+  useEmployees,
+} from "../ui";
 
+type PanInfo = { verified: string; aadhaarLinked: string; status: string; updatedAt: number };
+
+// Admin-entered PAN status / Aadhaar-link values (config "payroll.pan-status"); no external verification.
 export default function PanStatusPage() {
-  const { current, workspaces } = useWorkspace();
-  const workspaceId = current ?? workspaces[0]?._id;
-  const employees = useQuery(
-    api.employees.list,
-    workspaceId ? { workspaceId } : "skip",
+  const { employees } = useEmployees();
+  const cfg = useParityConfig<Record<string, PanInfo>>("payroll.pan-status", {});
+  const [edits, setEdits] = useState<Record<string, PanInfo>>({});
+  const info = (id: string) => edits[id] ?? cfg.value[id];
+  const set = (id: string, k: "verified" | "aadhaarLinked" | "status", val: string) =>
+    setEdits({
+      ...edits,
+      [id]: { verified: "", aadhaarLinked: "", status: "", ...info(id), [k]: val, updatedAt: Date.now() },
+    });
+  const sel = (id: string, k: "verified" | "aadhaarLinked" | "status", opts: string[]) => (
+    <select
+      value={info(id)?.[k] ?? ""}
+      onChange={(e) => set(id, k, e.target.value)}
+      className="rounded border border-[#CBD5E0] bg-white px-1 py-0.5 text-xs"
+    >
+      <option value="">---</option>
+      {opts.map((o) => (
+        <option key={o}>{o}</option>
+      ))}
+    </select>
   );
-  const [panFilter, setPanFilter] = useState("All");
+  const [panStatus, setPanStatus] = useState("All");
+  const [empStatus, setEmpStatus] = useState("Current Employees");
+
+  const list = (employees ?? []).filter(
+    (e) =>
+      (empStatus === "All Employees" ||
+        (empStatus === "Current Employees") === (e.status === "active")) &&
+      (panStatus === "All" || (panStatus === "PAN Available") === Boolean(e.pan)),
+  );
+
+  const exportCsv = () => {
+    const lines = [
+      ["Employee No", "Name", "Join Date", "PAN NO"],
+      ...list.map((e) => [e.employeeIdNumber ?? "", empName(e), e.joiningDate ?? "", e.pan ?? ""]),
+    ].map((r) => r.map((c) => `"${c}"`).join(","));
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([lines.join("\n")], { type: "text/csv" }));
+    a.download = "pan-status.csv";
+    a.click();
+  };
 
   return (
-    <AdminPayrollShell title="PAN Status">
-      <div className="rounded-lg border border-slate-200 bg-white p-4 space-y-4 text-xs">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <span className="text-slate-500">PAN Status:</span>
-            <select
-              value={panFilter}
-              onChange={(e) => setPanFilter(e.target.value)}
-              className="rounded border border-slate-300 px-2.5 py-1 outline-none"
-            >
-              <option value="All">All</option>
-              <option value="Verified">Verified</option>
-              <option value="Not Available">Not Available</option>
-            </select>
-          </div>
-          <button
-            type="button"
-            onClick={() => toast.info("PAN Aadhaar link verification checked.")}
-            className="rounded bg-[#3557CA] px-3 py-1.5 font-semibold text-white hover:bg-[#2a46a8] cursor-pointer"
-          >
-            Verify PAN Aadhaar Link Status
-          </button>
-        </div>
+    <PayrollPage tab="admin" title="PAN Status">
+      <HelpStrip>
+        <p>
+          This page enables you to update an employee&apos;s <b>PAN status</b>{" "}
+          and <b>PAN-Aadhaar link status</b>. Verifying the PAN-Aadhaar link
+          status is essential for accurate income tax computation and the
+          filing of Form 138 (Form 24Q) by the Organization.
+        </p>
+        <p>
+          To add or update the PAN, please navigate to the Employee Identities
+          under the Employee Profile menu.
+        </p>
+        <p>
+          For employees with PAN status as <b>Inoperative</b>, TDS would be
+          deducted at a higher than normal rate applicable.
+        </p>
+      </HelpStrip>
 
-        <table className="w-full text-left border-t border-slate-200">
-          <thead className="bg-slate-50 text-slate-600 border-b border-slate-200">
-            <tr>
-              <th className="px-3 py-2">#</th>
-              <th className="px-3 py-2">Employee No</th>
-              <th className="px-3 py-2">Name</th>
-              <th className="px-3 py-2">PAN NO</th>
-              <th className="px-3 py-2">PAN Status</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
-            {(employees ?? []).map((emp, idx) => {
-              const pan = (emp as Record<string, unknown>).panNumber as string | undefined;
-              return (
-                <tr key={emp._id}>
-                  <td className="px-3 py-2 text-slate-500">{idx + 1}</td>
-                  <td className="px-3 py-2">{emp.employeeIdNumber ?? emp._id.slice(-6).toUpperCase()}</td>
-                  <td className="px-3 py-2 font-medium">{emp.firstName} {emp.lastName}</td>
-                  <td className="px-3 py-2">{pan || "—"}</td>
-                  <td className="px-3 py-2">{pan ? "Available" : "Not Available"}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+      <div className="flex flex-wrap items-center gap-2">
+        <FilterSelect label="PAN Status" value={panStatus} options={["All", "PAN Available", "PAN Not Available"]} onChange={setPanStatus} />
+        <FilterSelect
+          label="Employee Status"
+          value={empStatus}
+          options={["Current Employees", "Resigned Employees", "All Employees"]}
+          onChange={setEmpStatus}
+        />
+        <div className="ml-auto flex gap-2">
+          <Btn disabled title={NO_BACKEND}>Verify PAN Aadhaar Link Status</Btn>
+          <Btn onClick={exportCsv} disabled={list.length === 0}>Export To Excel</Btn>
+          <Btn
+            primary
+            disabled={Object.keys(edits).length === 0}
+            onClick={async () => {
+              await cfg.save({ ...cfg.value, ...edits });
+              setEdits({});
+            }}
+          >
+            Save
+          </Btn>
+        </div>
       </div>
-    </AdminPayrollShell>
+
+      <DataTable
+        loading={employees === undefined}
+        cols={["#", "Employee No", "Name", "Join Date", "PAN NO", "PAN Verified", "PAN linked with Aadhaar", "PAN Status", "Last Updated"]}
+        rows={list.map((e, i) => [
+          `${i + 1}.`,
+          e.employeeIdNumber ?? "",
+          empName(e),
+          fmtDate(e.joiningDate),
+          e.pan ?? "",
+          sel(e._id, "verified", ["Yes", "No"]),
+          sel(e._id, "aadhaarLinked", ["Yes", "No"]),
+          sel(e._id, "status", ["Operative", "Inoperative"]),
+          info(e._id)?.updatedAt ? fmtDate(info(e._id)?.updatedAt) : "",
+        ])}
+      />
+    </PayrollPage>
   );
 }

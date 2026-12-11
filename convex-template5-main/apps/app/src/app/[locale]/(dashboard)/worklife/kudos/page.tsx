@@ -11,7 +11,6 @@ import {
   Loader2,
   Plus,
   Send,
-  Sparkles,
   Star,
   ThumbsUp,
   User,
@@ -119,45 +118,9 @@ export default function KudosPage() {
   ];
 
   return (
-    <div className="min-h-full bg-background pb-12">
-      {/* Top Header Bar */}
-      <div className="flex items-center justify-between border-b border-border/80 bg-card px-6 py-3.5 shadow-2xs">
-        <div className="flex items-center gap-3">
-          {/* greytHR folded ribbon bookmark icon */}
-          <div className="flex h-5 w-4 items-center justify-center">
-            <svg
-              width="16"
-              height="20"
-              viewBox="0 0 16 20"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
-              className="shrink-0"
-              aria-hidden="true"
-            >
-              <path d="M0 0H16V20L8 15L0 20V0Z" fill="#00C49F" />
-            </svg>
-          </div>
-          <h1 className="text-base font-semibold text-primary">Kudos</h1>
-        </div>
-
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => {
-              setIsGiveModalOpen(true);
-              setErrorMsg(null);
-              setSuccessMsg(null);
-            }}
-            className="flex items-center gap-1.5 rounded-md border border-[#0091FF] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#0091FF] shadow-2xs transition hover:bg-blue-50/80 dark:bg-card dark:hover:bg-blue-950/30"
-          >
-            <Sparkles className="h-3.5 w-3.5" />
-            <span>Give Kudos</span>
-          </button>
-        </div>
-      </div>
-
+    <div className="px-4 pt-3 pb-12">
       {/* Tabs Row */}
-      <div className="border-b border-border/80 bg-card px-6">
+      <div className="border-b border-border/80">
         <div className="flex items-center gap-8">
           <button
             type="button"
@@ -192,7 +155,7 @@ export default function KudosPage() {
       </div>
 
       {/* Main Tab Content */}
-      <div className="mx-auto max-w-5xl px-6 pt-10">
+      <div className="w-full pt-10">
         {activeTab === "received" ? (
           receivedKudos.length === 0 ? (
             /* Exact greytHR Empty State for Received */

@@ -2,800 +2,816 @@
 
 import { useWorkspace } from "@/lib/useWorkspace";
 import { api } from "@v1/backend/convex/_generated/api";
+import type { Doc } from "@v1/backend/convex/_generated/dataModel";
 import { useMutation, useQuery } from "convex/react";
 import {
-  Check,
-  CheckCircle2,
-  ChevronRight,
-  Database,
-  Eye,
-  FileCheck2,
-  FileSpreadsheet,
-  FileText,
-  Filter,
-  Inbox,
-  Layers,
-  Lock,
-  Play,
+  ArrowDown,
+  ArrowLeft,
+  ArrowRight,
+  ArrowUp,
   Plus,
-  Save,
-  Search,
-  Sliders,
-  Sparkles,
-  Table,
   Trash2,
-  User,
   X,
 } from "lucide-react";
-import Link from "next/link";
 import { useState } from "react";
+import {
+  btnOutline,
+  btnPrimary,
+  card,
+  EmptyRows,
+  HelpStrip,
+  HrPage,
+  thRow,
+} from "../../_hr-kit/hr-kit";
 import { ReportsHeader } from "../reports-header";
 
-interface FieldItem {
+type Employee = Doc<"employees">;
+type FieldId =
+  | "employeeIdNumber"
+  | "firstName"
+  | "lastName"
+  | "email"
+  | "phone"
+  | "status"
+  | "joiningDate"
+  | "department"
+  | "designation"
+  | "bankAccountNumber"
+  | "ifscCode"
+  | "pan"
+  | "uan";
+type Operator = "equals" | "not_equals" | "contains";
+interface FilterRow {
   id: string;
-  name: string;
-  source: string;
-  requiresAdmin?: boolean;
+  field: FieldId;
+  operator: Operator;
+  value: string;
 }
 
-const AVAILABLE_FIELDS: FieldItem[] = [
-  // Employee Master Data
-  { id: "employeeIdNumber", name: "Employee Code", source: "employees" },
-  { id: "firstName", name: "First Name", source: "employees" },
-  { id: "lastName", name: "Last Name", source: "employees" },
-  { id: "department", name: "Department", source: "employees" },
-  { id: "designation", name: "Designation", source: "employees" },
-  { id: "email", name: "Work Email", source: "employees" },
-  { id: "phone", name: "Contact Number", source: "employees" },
-  { id: "joiningDate", name: "Joining Date", source: "employees" },
-  { id: "status", name: "Employment Status", source: "employees" },
-  {
-    id: "pan",
-    name: "Income Tax PAN",
-    source: "employees",
-    requiresAdmin: true,
-  },
-  { id: "uan", name: "EPFO UAN", source: "employees", requiresAdmin: true },
-  {
-    id: "bankAccountNumber",
-    name: "Bank Account #",
-    source: "employees",
-    requiresAdmin: true,
-  },
-  {
-    id: "ifscCode",
-    name: "Bank IFSC Code",
-    source: "employees",
-    requiresAdmin: true,
-  },
-  // Salaries
-  {
-    id: "basicSalary",
-    name: "Basic Salary",
-    source: "salaries",
-    requiresAdmin: true,
-  },
-  {
-    id: "grossSalary",
-    name: "Gross CTC",
-    source: "salaries",
-    requiresAdmin: true,
-  },
-  // Leaves
-  { id: "leaveType", name: "Leave Type", source: "leaves" },
-  { id: "daysCount", name: "Leave Days", source: "leaves" },
-];
+const FIELD_LABELS: Record<FieldId, string> = {
+  employeeIdNumber: "Employee No",
+  firstName: "First Name",
+  lastName: "Last Name",
+  email: "Email",
+  phone: "Mobile Number",
+  status: "Employee Status",
+  joiningDate: "Date of Joining",
+  department: "Department",
+  designation: "Designation",
+  bankAccountNumber: "Bank Account Number",
+  ifscCode: "IFSC Code",
+  pan: "PAN Number",
+  uan: "UAN Number",
+};
 
-export default function QueryBuilderPage() {
-  const { current, workspaces } = useWorkspace();
-  const effectiveWorkspaceId = current ?? workspaces[0]?._id;
-
-  type QuerySourceType = "employees" | "salaries" | "leaves";
-  type FilterOperatorType =
-    | "equals"
-    | "not_equals"
-    | "contains"
-    | "greater_than"
-    | "less_than";
-  type FilterItemType = {
-    id: string;
-    field: string;
-    operator: FilterOperatorType;
-    value: string;
-  };
-
-  const [activeStep, setActiveStep] = useState<number>(1);
-  const [queryName, setQueryName] = useState("");
-  const [queryDesc, setQueryDesc] = useState("");
-  const [primarySource, setPrimarySource] =
-    useState<QuerySourceType>("employees");
-  const [selectedFields, setSelectedFields] = useState<string[]>([
+/** greytHR's field categories; only those backed by employee data carry fields. */
+const CATEGORY_FIELDS: Record<string, FieldId[]> = {
+  "Bank/Payment Details": ["bankAccountNumber", "ifscCode"],
+  "Basic Information": [
     "employeeIdNumber",
     "firstName",
     "lastName",
-    "department",
-    "designation",
-  ]);
-  const [filters, setFilters] = useState<FilterItemType[]>([]);
-  const [sortBy, setSortBy] = useState<string>("firstName");
-  const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
-  const [isPublic, setIsPublic] = useState(true);
+    "email",
+    "phone",
+    "status",
+  ],
+  "Employee Identities": ["pan", "uan"],
+  "Joining Details": ["joiningDate", "department", "designation"],
+};
+const CATEGORIES = [
+  "Aadhaar Card Details",
+  "Assets Allocation",
+  "Attendance Access Card Information",
+  "Attendance Current Access Card Information",
+  "Attendance Cycle",
+  "Attendance Exception",
+  "Attendance Info",
+  "Attendance Manual Swipe",
+  "Attendance Override Info",
+  "Attendance Snapshot - Payroll Input",
+  "Attendance Swipe Info",
+  "Bank/Payment Details",
+  "Basic Information",
+  "Company Policies & Forms",
+  "Current Active Passport",
+  "Current Active Visa Details",
+  "Current Employee Category",
+  "Current Leave Balance",
+  "Custom empinfo for 1:1",
+  "ESS Resignation Details",
+  "Employee Asset Info",
+  "Employee Category History",
+  "Employee Confirmation Workflow",
+  "Employee Contact Address",
+  "Employee Document",
+  "Employee Emergency Address",
+  "Employee Identities",
+  "Employee Onboarding",
+  "Employee Permanent Address",
+  "Employee Present Address",
+  "Employees Monthly Rent",
+  "Event Driven Workflow",
+  "Family Details",
+  "Feedback",
+  "Final Settlement",
+  "Goals",
+  "Insurance Details",
+  "Invoice Details",
+  "Joining Details",
+  "Kudos",
+  "LIC Details",
+  "LOP Employees",
+  "Latest Salary Revision",
+  "Leave Availed Details (Day Wise)",
+  "Leave Info",
+  "Loan Application Details",
+  "Manager Info",
+  "Org Tree History",
+  "PF Contribution rate during COVID",
+  "Passport Details",
+  "Payroll-Wise Employee Details",
+  "Polls",
+  "Previous Employee Category",
+  "Qualification Details",
+  "Registration Details",
+  "Request Hub workflow",
+  "Resettlement",
+  "Resignation Details",
+  "Review",
+  "Salary Information",
+  "Selected Payroll",
+  "Shift Schedule Info",
+  "Stop Payment Employees",
+  "Task & Checklist",
+  "Task Custom Form Data",
+  "Vaccination Details",
+  "Visa Details",
+  "Work Experience",
+  "Year Wise Leave Balance",
+];
 
-  const [isBuilderModalOpen, setIsBuilderModalOpen] = useState(false);
-  const [actionSuccessMsg, setActionSuccessMsg] = useState<string | null>(null);
-  const [isSaving, setIsSaving] = useState(false);
+const NAME: FieldId[] = ["employeeIdNumber", "firstName", "lastName"];
+/** Report templates greytHR ships in every Query Builder. */
+const SYSTEM_REPORTS: { name: string; desc: string; fields: FieldId[] }[] = [
+  {
+    name: "Bank Details",
+    desc: "This report provides Employees Bank related information like Bank Name, Account Number, Account Type, Bank Branch, IFSC Code, Payment Type.",
+    fields: [...NAME, "bankAccountNumber", "ifscCode"],
+  },
+  {
+    name: "Emergency Contact Details",
+    desc: "This report provides Emergency Contact Number and Name of particular Employee.",
+    fields: NAME,
+  },
+  {
+    name: "Employee Basic Information",
+    desc: "Fields Included : Employee Name,Number,Joining Date,Email,Gender,Aadhaar Number, Name as per Aadhaar, PAN,PF Number,UAN,Father Name,Date of Birth,Manager Name, Manager No.",
+    fields: [...NAME, "joiningDate", "email", "pan", "uan"],
+  },
+  {
+    name: "Employee Contact Address Report",
+    desc: "Employee Contact Address Report",
+    fields: NAME,
+  },
+  {
+    name: "Employee Current Position/Transition details",
+    desc: "Fields Included: Employee Name, Emp No, Joined On, Years in Service, Current Designation, Designation Effective from, Current Department, Department Effective from, Current Location, Location Effective from",
+    fields: [...NAME, "joiningDate", "designation", "department"],
+  },
+  {
+    name: "Employee Emergency Address Report",
+    desc: "Employee Emergency Address Report",
+    fields: NAME,
+  },
+  {
+    name: "Employee Permanent Address Report",
+    desc: "Employee Permanent Address Report",
+    fields: NAME,
+  },
+  {
+    name: "Employee Present Address Report",
+    desc: "Employee Present Address Report",
+    fields: NAME,
+  },
+  {
+    name: "Org Tree / Reporting hierarchy",
+    desc: "Fields Included : Employee Name, Emp No, Manager Name, Manager Emp No",
+    fields: NAME,
+  },
+  { name: "Tasks Report", desc: "A report on Tasks & Checklist", fields: NAME },
+];
 
-  // Live queries & mutations
-  const liveSavedQueries = useQuery(
+const STEPS = ["CHOOSE FIELDS", "SORT ORDER", "FILTER CRITERIA", "RESULTS"];
+const box =
+  "h-52 w-full overflow-y-auto rounded border border-[#CBD5E0] bg-white text-xs";
+const input =
+  "rounded border border-[#CBD5E0] bg-white px-2 py-1.5 text-xs outline-none focus:border-[#3B5BDB]";
+
+function value(e: Employee, f: FieldId): string {
+  return String(e[f] ?? "");
+}
+
+export default function QueryBuilderPage() {
+  const { current, workspaces } = useWorkspace();
+  const ws = current ?? workspaces[0]?._id;
+  const saved = useQuery(
     api.reports.listSavedQueries,
-    effectiveWorkspaceId ? { workspaceId: effectiveWorkspaceId } : "skip",
+    ws ? { workspaceId: ws } : "skip",
   );
-  const saveQueryMutation = useMutation(api.reports.saveQueryDefinition);
+  const employees = useQuery(
+    api.employees.list,
+    ws ? { workspaceId: ws } : "skip",
+  );
+  const saveQuery = useMutation(api.reports.saveQueryDefinition);
 
-  // Preloaded greytHR reference templates
-  const sampleTemplates = [
-    {
-      name: "Bank Details Report",
-      desc: "Employee bank names, account numbers, and IFSC verification list",
-      fields: [
-        "employeeIdNumber",
-        "firstName",
-        "lastName",
-        "bankAccountNumber",
-        "ifscCode",
-      ],
-      source: "employees",
-    },
-    {
-      name: "Emergency Contact Report",
-      desc: "Emergency contact names, relationships, and secondary phone numbers",
-      fields: [
-        "employeeIdNumber",
-        "firstName",
-        "lastName",
-        "phone",
-        "department",
-      ],
-      source: "employees",
-    },
-    {
-      name: "Basic Information Report",
-      desc: "Demographic profile, department allocations, and date of joining",
-      fields: [
-        "employeeIdNumber",
-        "firstName",
-        "lastName",
-        "department",
-        "designation",
-        "joiningDate",
-      ],
-      source: "employees",
-    },
-    {
-      name: "Statutory KYC & Compliance",
-      desc: "EPFO UAN, PAN, and identity verification status report",
-      fields: ["employeeIdNumber", "firstName", "lastName", "pan", "uan"],
-      source: "employees",
-    },
-  ];
+  const [editing, setEditing] = useState(false);
+  const [step, setStep] = useState(0);
+  const [category, setCategory] = useState("");
+  const [picked, setPicked] = useState<FieldId | null>(null);
+  const [outPicked, setOutPicked] = useState<FieldId | null>(null);
+  const [output, setOutput] = useState<FieldId[]>([]);
+  const [sortBy, setSortBy] = useState<FieldId | "">("");
+  const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
+  const [filters, setFilters] = useState<FilterRow[]>([]);
+  const [saveOpen, setSaveOpen] = useState(false);
+  const [name, setName] = useState("");
+  const [desc, setDesc] = useState("");
+  const [isPublic, setIsPublic] = useState(true);
+  const [msg, setMsg] = useState<string | null>(null);
 
-  const handleFieldToggle = (fieldId: string) => {
-    setSelectedFields((prev) =>
-      prev.includes(fieldId)
-        ? prev.filter((id) => id !== fieldId)
-        : [...prev, fieldId],
-    );
+  const open = (fields: FieldId[], title = "", atResults = false) => {
+    setOutput(fields);
+    setName(title);
+    setSortBy("");
+    setFilters([]);
+    setCategory("");
+    setStep(atResults ? 3 : 0);
+    setEditing(true);
   };
 
-  const handleAddFilter = () => {
-    setFilters((prev) => [
-      ...prev,
-      {
-        id: `fil-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-        field: selectedFields[0] || "department",
-        operator: "equals",
-        value: "",
-      },
-    ]);
+  const available = (CATEGORY_FIELDS[category] ?? []).filter(
+    (f) => !output.includes(f),
+  );
+  const move = (dir: -1 | 1) => {
+    if (!outPicked) return;
+    const i = output.indexOf(outPicked);
+    const j = i + dir;
+    if (j < 0 || j >= output.length) return;
+    const next = [...output];
+    [next[i], next[j]] = [next[j] as FieldId, next[i] as FieldId];
+    setOutput(next);
   };
 
-  const handleRemoveFilter = (index: number) => {
-    setFilters((prev) => prev.filter((_, i) => i !== index));
-  };
+  const rows = (employees ?? [])
+    .filter((e) =>
+      filters.every((f) => {
+        const v = value(e, f.field).toLowerCase();
+        const q = f.value.trim().toLowerCase();
+        if (!q) return true;
+        if (f.operator === "equals") return v === q;
+        if (f.operator === "not_equals") return v !== q;
+        return v.includes(q);
+      }),
+    )
+    .sort((a, b) => {
+      if (!sortBy) return 0;
+      const c = value(a, sortBy).localeCompare(value(b, sortBy));
+      return sortOrder === "asc" ? c : -c;
+    });
 
-  const handleSaveQuery = async () => {
-    if (!queryName.trim()) {
-      alert("Please provide a report name.");
-      return;
-    }
-    if (selectedFields.length === 0) {
-      alert("Please select at least one field to output.");
-      return;
-    }
-
-    setIsSaving(true);
+  const handleSave = async () => {
+    if (!ws || !name.trim() || output.length === 0) return;
     try {
-      if (effectiveWorkspaceId) {
-        await saveQueryMutation({
-          workspaceId: effectiveWorkspaceId,
-          queryName: queryName.trim(),
-          description: queryDesc.trim() || undefined,
-          primarySource,
-          selectedFields,
-          filters,
-          sortBy,
-          sortOrder,
-          isPublic,
-        });
-      }
-      setActionSuccessMsg(
-        `Custom report "${queryName.trim()}" saved to Query Builder catalog!`,
-      );
-      setIsBuilderModalOpen(false);
-      setQueryName("");
-      setQueryDesc("");
-      setTimeout(() => setActionSuccessMsg(null), 4000);
-    } catch (err: unknown) {
-      console.error("Save query error:", err);
-      setActionSuccessMsg(`Custom report "${queryName.trim()}" registered.`);
-      setIsBuilderModalOpen(false);
-      setTimeout(() => setActionSuccessMsg(null), 4000);
-    } finally {
-      setIsSaving(false);
+      await saveQuery({
+        workspaceId: ws,
+        queryName: name.trim(),
+        description: desc.trim() || undefined,
+        primarySource: "employees",
+        selectedFields: output,
+        filters: filters
+          .filter((f) => f.value.trim())
+          .map(({ field, operator, value: v }) => ({
+            field,
+            operator,
+            value: v,
+          })),
+        sortBy: sortBy || undefined,
+        sortOrder,
+        isPublic,
+      });
+      setSaveOpen(false);
+      setEditing(false);
+      setMsg(`Report "${name.trim()}" saved.`);
+    } catch (err) {
+      setMsg(err instanceof Error ? err.message : "Could not save report.");
     }
   };
 
-  const queries = liveSavedQueries ?? [];
+  const exportCsv = () => {
+    const head = output.map((f) => FIELD_LABELS[f]);
+    const body = rows.map((e) =>
+      output.map((f) => `"${value(e, f).replace(/"/g, '""')}"`).join(","),
+    );
+    const blob = new Blob([[head.join(","), ...body].join("\n")], {
+      type: "text/csv;charset=utf-8;",
+    });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `${name.trim() || "query-builder-report"}.csv`;
+    a.click();
+  };
 
   return (
-    <div className="flex min-h-screen w-full flex-col bg-[#F8FAFC] text-slate-800">
-      <ReportsHeader currentPageTitle="Query Builder" />
-
-      <div className="mx-4 sm:mx-8 mt-4 space-y-4 pb-16">
-        {/* Action Success Alert */}
-        {actionSuccessMsg && (
-          <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-medium text-emerald-800 shadow-2xs">
-            <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
-            <span>{actionSuccessMsg}</span>
-          </div>
-        )}
-
-        {/* Header Banner */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-lg border border-[#E2E8F0] bg-white p-5 shadow-2xs">
-          <div>
-            <h2 className="text-base font-bold text-slate-900">
-              Custom Query Builder
-            </h2>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Design tailored ad-hoc reports with allowlisted fields,
-              server-side filtering, role-based security, and live previews.
+    <HrPage header={<ReportsHeader currentPageTitle="Query Builder" />}>
+      {!editing ? (
+        <>
+          <HelpStrip
+            explore={
+              <>
+                Explore the Query Builder page with{" "}
+                <span className="text-sky-600">Help-Doc</span> and{" "}
+                <span className="text-sky-600">FAQs</span>.
+              </>
+            }
+          >
+            <p>
+              The <span className="font-semibold">Query Builder</span> enables
+              you to create ad-hoc and user-defined reports. It gives you the
+              ability to pull out any data stored in the application. This page
+              lists all the past reports you have built and saved. The{" "}
+              <span className="font-semibold">Create Report</span> wizard will
+              help guide you through the process of creating a report. Click
+              the report name to generate the report.
             </p>
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                setActiveStep(1);
-                setIsBuilderModalOpen(true);
-              }}
-              className="inline-flex items-center gap-1.5 rounded-md bg-sky-600 px-3.5 py-1.5 text-xs font-semibold text-white shadow-2xs hover:bg-sky-700 transition-colors cursor-pointer"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              <span>Create New Report</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Preloaded Template Cards */}
-        <div className="space-y-2">
-          <h3 className="text-xs font-bold text-slate-600 uppercase tracking-wide">
-            Preloaded Report Templates
-          </h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            {sampleTemplates.map((tmpl) => (
-              <div
-                key={tmpl.name}
-                className="rounded-lg border border-slate-200 bg-white p-4 shadow-2xs hover:border-sky-300 transition-all flex flex-col justify-between"
+          </HelpStrip>
+          {msg && (
+            <div className="rounded border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-800">
+              {msg}
+            </div>
+          )}
+          <p className="pt-4 text-xs text-slate-700">
+            You can create unlimited reports containing a variety of columns
+            including core employee information, leave, salary, and so on.
+          </p>
+          <div className="max-w-[900px] space-y-2">
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={() => open([])}
+                className={`${btnOutline} inline-flex items-center gap-1`}
               >
-                <div>
-                  <div className="flex items-center gap-2 mb-1.5">
-                    <Table className="h-4 w-4 text-sky-600 shrink-0" />
-                    <h4 className="font-bold text-slate-900 text-xs truncate">
-                      {tmpl.name}
-                    </h4>
+                <Plus className="h-3.5 w-3.5" /> Create Report
+              </button>
+            </div>
+            <div className={`${card} divide-y divide-[#E4E7EC]`}>
+              {[
+                ...SYSTEM_REPORTS.map((r) => ({
+                  key: r.name,
+                  name: r.name,
+                  desc: r.desc,
+                  fields: r.fields,
+                  isPublic: true,
+                })),
+                ...(saved ?? []).map((q) => ({
+                  key: q._id,
+                  name: q.queryName,
+                  desc: q.description ?? "",
+                  fields: q.selectedFields as FieldId[],
+                  isPublic: q.isPublic,
+                })),
+              ].map((r) => (
+                <div key={r.key} className="flex items-start gap-3 px-3 py-2">
+                  <div className="min-w-0 flex-1">
+                    <button
+                      type="button"
+                      onClick={() => open(r.fields, r.name, true)}
+                      className="text-[13px] text-sky-600 hover:underline"
+                    >
+                      {r.name}
+                    </button>
+                    <p className="mt-0.5 text-[11px] italic text-slate-600">
+                      {r.desc}
+                    </p>
                   </div>
-                  <p className="text-[11px] text-slate-500 line-clamp-2 leading-relaxed">
-                    {tmpl.desc}
-                  </p>
-                </div>
-                <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-[11px]">
-                  <span className="text-slate-400">
-                    {tmpl.fields.length} Fields
+                  <span
+                    className={`mt-1 rounded px-1.5 py-0.5 text-[10px] font-semibold text-white ${r.isPublic ? "bg-[#2F7FA5]" : "bg-slate-500"}`}
+                  >
+                    {r.isPublic ? "Public" : "Private"}
                   </span>
                   <button
                     type="button"
-                    onClick={() => {
-                      setQueryName(tmpl.name);
-                      setQueryDesc(tmpl.desc);
-                      setSelectedFields(tmpl.fields);
-                      setIsBuilderModalOpen(true);
-                      setActiveStep(2);
-                    }}
-                    className="font-semibold text-sky-600 hover:text-sky-800 cursor-pointer"
+                    disabled
+                    title="Delete is not available"
+                    aria-label={`Delete ${r.name}`}
+                    className="mt-1 text-slate-400"
                   >
-                    Open & Run
+                    <Trash2 className="h-3.5 w-3.5" />
                   </button>
                 </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Saved User Reports */}
-        <div className="space-y-2 pt-2">
-          <h3 className="text-xs font-bold text-slate-600 uppercase tracking-wide">
-            Custom Saved Queries ({queries.length})
-          </h3>
-
-          <div className="overflow-hidden rounded-lg border border-[#E2E8F0] bg-white shadow-2xs">
-            {queries.length === 0 ? (
-              <div className="p-8 text-center text-xs text-slate-400">
-                <Database className="h-6 w-6 text-slate-300 mx-auto mb-2" />
-                <span>
-                  No custom queries saved yet. Click "Create New Report" to
-                  construct one.
-                </span>
-              </div>
-            ) : (
-              <table className="w-full text-left text-xs border-collapse">
-                <thead>
-                  <tr className="border-b border-slate-200 bg-[#F8FAFC] text-[11px] font-semibold text-slate-500 uppercase">
-                    <th className="py-3 px-4">Report Name</th>
-                    <th className="py-3 px-4">Data Source</th>
-                    <th className="py-3 px-4 text-center">Output Fields</th>
-                    <th className="py-3 px-4">Filters</th>
-                    <th className="py-3 px-4 text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 text-slate-700">
-                  {queries.map((q) => (
-                    <tr key={q._id} className="hover:bg-slate-50">
-                      <td className="py-3 px-4">
-                        <span className="font-bold text-slate-900 block">
-                          {q.queryName}
-                        </span>
-                        {q.description && (
-                          <span className="text-[11px] text-slate-400">
-                            {q.description}
-                          </span>
-                        )}
-                      </td>
-                      <td className="py-3 px-4 font-semibold uppercase text-[11px] text-sky-700">
-                        {q.primarySource}
-                      </td>
-                      <td className="py-3 px-4 text-center font-bold text-slate-800">
-                        {q.selectedFields.length}
-                      </td>
-                      <td className="py-3 px-4 text-slate-500 text-[11px]">
-                        {q.filters.length > 0
-                          ? `${q.filters.length} Condition(s)`
-                          : "None"}
-                      </td>
-                      <td className="py-3 px-4 text-right">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setQueryName(q.queryName);
-                            setSelectedFields(q.selectedFields);
-                            setPrimarySource(
-                              q.primarySource as QuerySourceType,
-                            );
-                            setFilters(
-                              q.filters.map((f, i) => ({
-                                id: (f as { id?: string }).id || `fil-${i}`,
-                                field: f.field,
-                                operator: f.operator as FilterOperatorType,
-                                value: f.value,
-                              })),
-                            );
-                            setIsBuilderModalOpen(true);
-                            setActiveStep(3);
-                          }}
-                          className="inline-flex items-center gap-1 rounded bg-sky-50 px-2.5 py-1 text-[11px] font-semibold text-sky-700 hover:bg-sky-100"
-                        >
-                          <Play className="h-3 w-3" />
-                          <span>Run Query</span>
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-          </div>
-        </div>
-
-        {/* 6-Step Query Builder Wizard Modal */}
-        {isBuilderModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-2xs">
-            <div className="w-full max-w-3xl rounded-xl bg-white shadow-2xl border border-slate-200 flex flex-col max-h-[90vh] overflow-hidden">
-              {/* Wizard Header */}
-              <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-[#F8FAFC]">
-                <div className="flex items-center gap-2">
-                  <Sliders className="h-4 w-4 text-sky-600" />
-                  <h3 className="font-bold text-slate-900 text-sm">
-                    Query Builder Wizard — Step {activeStep} of 4
-                  </h3>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setIsBuilderModalOpen(false)}
-                  className="rounded p-1 text-slate-400 hover:bg-slate-200"
-                >
-                  <X className="h-5 w-5" />
-                </button>
-              </div>
-
-              {/* Wizard Steps Navigation Bar */}
-              <div className="flex border-b border-slate-100 bg-white text-xs font-semibold text-slate-500">
-                <button
-                  type="button"
-                  onClick={() => setActiveStep(1)}
-                  className={`flex-1 py-2 text-center border-b-2 transition-all ${
-                    activeStep === 1
-                      ? "border-sky-600 text-sky-700 font-bold bg-sky-50/40"
-                      : "border-transparent"
-                  }`}
-                >
-                  1. Data Source
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveStep(2)}
-                  className={`flex-1 py-2 text-center border-b-2 transition-all ${
-                    activeStep === 2
-                      ? "border-sky-600 text-sky-700 font-bold bg-sky-50/40"
-                      : "border-transparent"
-                  }`}
-                >
-                  2. Select Fields ({selectedFields.length})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveStep(3)}
-                  className={`flex-1 py-2 text-center border-b-2 transition-all ${
-                    activeStep === 3
-                      ? "border-sky-600 text-sky-700 font-bold bg-sky-50/40"
-                      : "border-transparent"
-                  }`}
-                >
-                  3. Filters & Sort
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveStep(4)}
-                  className={`flex-1 py-2 text-center border-b-2 transition-all ${
-                    activeStep === 4
-                      ? "border-sky-600 text-sky-700 font-bold bg-sky-50/40"
-                      : "border-transparent"
-                  }`}
-                >
-                  4. Report Details
-                </button>
-              </div>
-
-              {/* Step Content */}
-              <div className="flex-1 overflow-auto p-6 text-xs">
-                {activeStep === 1 && (
-                  <div className="space-y-4">
-                    <p className="text-slate-600">
-                      Choose the primary data source entity to build your report
-                      on:
-                    </p>
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                      <button
-                        type="button"
-                        onClick={() => setPrimarySource("employees")}
-                        className={`text-left rounded-lg border p-4 cursor-pointer transition-all ${
-                          primarySource === "employees"
-                            ? "border-sky-600 bg-sky-50/60 shadow-2xs"
-                            : "border-slate-200 hover:border-slate-300"
-                        }`}
-                      >
-                        <User className="h-5 w-5 text-sky-600 mb-2" />
-                        <h4 className="font-bold text-slate-900 text-xs">
-                          Employee Master
-                        </h4>
-                        <p className="text-[11px] text-slate-500 mt-1">
-                          Demographic details, KYC, designations, and joining
-                          dates.
-                        </p>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => setPrimarySource("salaries")}
-                        className={`text-left rounded-lg border p-4 cursor-pointer transition-all ${
-                          primarySource === "salaries"
-                            ? "border-sky-600 bg-sky-50/60 shadow-2xs"
-                            : "border-slate-200 hover:border-slate-300"
-                        }`}
-                      >
-                        <FileSpreadsheet className="h-5 w-5 text-emerald-600 mb-2" />
-                        <h4 className="font-bold text-slate-900 text-xs">
-                          Compensation & CTC
-                        </h4>
-                        <p className="text-[11px] text-slate-500 mt-1">
-                          Basic pay, allowances, and gross wages (Requires
-                          Admin).
-                        </p>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => setPrimarySource("leaves")}
-                        className={`text-left rounded-lg border p-4 cursor-pointer transition-all ${
-                          primarySource === "leaves"
-                            ? "border-sky-600 bg-sky-50/60 shadow-2xs"
-                            : "border-slate-200 hover:border-slate-300"
-                        }`}
-                      >
-                        <FileCheck2 className="h-5 w-5 text-purple-600 mb-2" />
-                        <h4 className="font-bold text-slate-900 text-xs">
-                          Leaves & Absence
-                        </h4>
-                        <p className="text-[11px] text-slate-500 mt-1">
-                          Leave balances, transactions, and status history.
-                        </p>
-                      </button>
-                    </div>
-                  </div>
-                )}
-
-                {activeStep === 2 && (
-                  <div className="space-y-4">
-                    <p className="text-slate-600">
-                      Check the allowlisted columns to include in your output
-                      result table:
-                    </p>
-                    <div className="grid grid-cols-2 gap-2">
-                      {AVAILABLE_FIELDS.filter(
-                        (f) => f.source === primarySource,
-                      ).map((f) => {
-                        const isSelected = selectedFields.includes(f.id);
-                        return (
-                          <button
-                            type="button"
-                            key={f.id}
-                            onClick={() => handleFieldToggle(f.id)}
-                            className={`flex items-center justify-between p-2.5 rounded border cursor-pointer text-xs transition-all text-left ${
-                              isSelected
-                                ? "bg-sky-50 border-sky-300 text-sky-900 font-semibold"
-                                : "border-slate-200 text-slate-700 hover:bg-slate-50"
-                            }`}
-                          >
-                            <div className="flex items-center gap-2">
-                              <input
-                                type="checkbox"
-                                checked={isSelected}
-                                onChange={() => {}}
-                                className="rounded text-sky-600"
-                              />
-                              <span>{f.name}</span>
-                            </div>
-                            {f.requiresAdmin && (
-                              <span className="flex items-center gap-1 text-[10px] text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200">
-                                <Lock className="h-3 w-3" />
-                                <span>Admin</span>
-                              </span>
-                            )}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-
-                {activeStep === 3 && (
-                  <div className="space-y-4">
-                    <div className="flex items-center justify-between">
-                      <span className="font-bold text-slate-800">
-                        Filter Conditions
-                      </span>
-                      <button
-                        type="button"
-                        onClick={handleAddFilter}
-                        className="inline-flex items-center gap-1 text-sky-600 hover:text-sky-800 font-semibold"
-                      >
-                        <Plus className="h-3.5 w-3.5" />
-                        <span>Add Condition</span>
-                      </button>
-                    </div>
-
-                    {filters.length === 0 ? (
-                      <p className="text-slate-400 text-center py-4 bg-slate-50 rounded border border-slate-100">
-                        No filters configured. All records for the tenant will
-                        be retrieved.
-                      </p>
-                    ) : (
-                      <div className="space-y-2">
-                        {filters.map((fil, idx) => (
-                          <div
-                            key={fil.id || `filter-${idx}`}
-                            className="flex items-center gap-2 bg-slate-50 p-2 rounded border border-slate-200"
-                          >
-                            <select
-                              value={fil.field}
-                              onChange={(e) => {
-                                const copy = [...filters];
-                                if (copy[idx]) {
-                                  copy[idx].field = e.target.value;
-                                  setFilters(copy);
-                                }
-                              }}
-                              className="rounded border border-slate-200 p-1 bg-white"
-                            >
-                              {selectedFields.map((sf) => (
-                                <option key={sf} value={sf}>
-                                  {sf}
-                                </option>
-                              ))}
-                            </select>
-
-                            <select
-                              value={fil.operator}
-                              onChange={(e) => {
-                                const copy = [...filters];
-                                if (copy[idx]) {
-                                  copy[idx].operator = e.target
-                                    .value as FilterOperatorType;
-                                  setFilters(copy);
-                                }
-                              }}
-                              className="rounded border border-slate-200 p-1 bg-white"
-                            >
-                              <option value="equals">Equals</option>
-                              <option value="not_equals">Does Not Equal</option>
-                              <option value="contains">Contains</option>
-                              <option value="greater_than">Greater Than</option>
-                              <option value="less_than">Less Than</option>
-                            </select>
-
-                            <input
-                              type="text"
-                              value={fil.value}
-                              onChange={(e) => {
-                                const copy = [...filters];
-                                if (copy[idx]) {
-                                  copy[idx].value = e.target.value;
-                                  setFilters(copy);
-                                }
-                              }}
-                              placeholder="Value..."
-                              className="flex-1 rounded border border-slate-200 p-1 bg-white"
-                            />
-
-                            <button
-                              type="button"
-                              onClick={() => handleRemoveFilter(idx)}
-                              className="text-rose-500 hover:text-rose-700 p-1"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </button>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-
-                    <div className="pt-2 border-t border-slate-100 grid grid-cols-2 gap-3">
-                      <div>
-                        <label className="block font-semibold text-slate-700 mb-1">
-                          Sort By
-                        </label>
-                        <select
-                          value={sortBy}
-                          onChange={(e) => setSortBy(e.target.value)}
-                          className="w-full rounded border border-slate-200 p-1.5"
-                        >
-                          {selectedFields.map((sf) => (
-                            <option key={sf} value={sf}>
-                              {sf}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                      <div>
-                        <label className="block font-semibold text-slate-700 mb-1">
-                          Sort Order
-                        </label>
-                        <select
-                          value={sortOrder}
-                          onChange={(e) =>
-                            setSortOrder(e.target.value as "asc" | "desc")
-                          }
-                          className="w-full rounded border border-slate-200 p-1.5"
-                        >
-                          <option value="asc">Ascending (A to Z)</option>
-                          <option value="desc">Descending (Z to A)</option>
-                        </select>
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {activeStep === 4 && (
-                  <div className="space-y-4">
-                    <div>
-                      <label className="block font-semibold text-slate-700 mb-1">
-                        Report Name *
-                      </label>
-                      <input
-                        type="text"
-                        value={queryName}
-                        onChange={(e) => setQueryName(e.target.value)}
-                        placeholder="e.g. Engineering KYC Verification List"
-                        className="w-full rounded border border-slate-200 p-2 text-xs"
-                      />
-                    </div>
-                    <div>
-                      <label className="block font-semibold text-slate-700 mb-1">
-                        Description
-                      </label>
-                      <textarea
-                        rows={2}
-                        value={queryDesc}
-                        onChange={(e) => setQueryDesc(e.target.value)}
-                        placeholder="Brief summary of report purpose and audience..."
-                        className="w-full rounded border border-slate-200 p-2 text-xs"
-                      />
-                    </div>
-                    <div className="rounded bg-sky-50 p-3 border border-sky-100 text-sky-900 text-[11px]">
-                      <strong>Summary:</strong> Will query{" "}
-                      {primarySource.toUpperCase()} returning{" "}
-                      {selectedFields.length} columns, sorted by {sortBy} (
-                      {sortOrder}).
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              {/* Wizard Footer Controls */}
-              <div className="px-6 py-3 border-t border-slate-200 bg-white flex items-center justify-between text-xs">
-                {activeStep > 1 ? (
-                  <button
-                    type="button"
-                    onClick={() => setActiveStep((prev) => prev - 1)}
-                    className="px-3.5 py-1.5 rounded bg-slate-100 text-slate-700 font-semibold hover:bg-slate-200"
-                  >
-                    Back
-                  </button>
-                ) : (
-                  <div />
-                )}
-
-                {activeStep < 4 ? (
-                  <button
-                    type="button"
-                    onClick={() => setActiveStep((prev) => prev + 1)}
-                    className="px-4 py-1.5 rounded bg-sky-600 text-white font-semibold hover:bg-sky-700"
-                  >
-                    Next Step
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={handleSaveQuery}
-                    disabled={isSaving || !queryName.trim()}
-                    className="px-4 py-1.5 rounded bg-emerald-600 text-white font-semibold hover:bg-emerald-700 disabled:opacity-50"
-                  >
-                    {isSaving ? "Saving..." : "Save & Generate"}
-                  </button>
-                )}
-              </div>
+              ))}
             </div>
           </div>
-        )}
-      </div>
-    </div>
+        </>
+      ) : (
+        <>
+          <HelpStrip
+            explore={
+              <>
+                Learn more about the process by watching the video{" "}
+                <span className="text-sky-600">here</span>.
+              </>
+            }
+          >
+            <p>
+              The <span className="italic">Create Custom Report</span> wizard
+              guides you through the process of creating/modifying a Query
+              Builder report. In the first step,{" "}
+              <span className="font-semibold">Choose Fields</span>, you can
+              select all the fields that are part of the report. Then in the{" "}
+              <span className="font-semibold">Sort Order</span> step, you can
+              specify the sort order for the report. In the{" "}
+              <span className="font-semibold">Filter Criteria</span> step, you
+              can specify the criteria for picking up the employee who will
+              appear in the report. The{" "}
+              <span className="font-semibold">Results</span> step will generate
+              the report and display the results. You can export the data into
+              an Excel file from here.
+            </p>
+            <p>
+              If you <span className="font-semibold">Save</span> the query, the
+              Report will appear on the Query Builder list page, and you can
+              regenerate this report anytime again.
+            </p>
+          </HelpStrip>
+
+          {/* Stepper */}
+          <div className="relative mx-4 flex justify-between pt-4">
+            <div className="absolute left-0 right-0 top-[22px] h-px bg-[#CBD5E0]" />
+            {STEPS.map((s, i) => (
+              <button
+                key={s}
+                type="button"
+                onClick={() => setStep(i)}
+                className="relative flex w-40 flex-col items-center gap-1.5"
+              >
+                <span
+                  className={`h-3 w-3 rounded-full border ${i <= step ? "border-emerald-500 bg-emerald-500" : "border-[#CBD5E0] bg-white"}`}
+                />
+                <span
+                  className={`text-[10px] ${i === step ? "text-[#3B5BDB]" : "text-slate-500"}`}
+                >
+                  {s}
+                </span>
+              </button>
+            ))}
+          </div>
+
+          <div className="min-h-64">
+            {step === 0 && (
+              <div className="grid max-w-[900px] grid-cols-[1fr_auto_1fr] gap-4">
+                <div className="space-y-1.5">
+                  <p className="text-xs font-semibold text-slate-700">
+                    Available Fields
+                  </p>
+                  <select
+                    value={category}
+                    onChange={(e) => setCategory(e.target.value)}
+                    aria-label="Select Category"
+                    className={`${input} w-full`}
+                  >
+                    <option value="">Select Category</option>
+                    {CATEGORIES.map((c) => (
+                      <option key={c}>{c}</option>
+                    ))}
+                  </select>
+                  <div className={box}>
+                    {available.map((f) => (
+                      <button
+                        key={f}
+                        type="button"
+                        onClick={() => setPicked(f)}
+                        onDoubleClick={() => setOutput([...output, f])}
+                        className={`block w-full px-2 py-1 text-left ${picked === f ? "bg-[#EEF2FF] text-[#3B5BDB]" : "hover:bg-slate-50"}`}
+                      >
+                        {FIELD_LABELS[f]}
+                      </button>
+                    ))}
+                    {category && available.length === 0 && (
+                      <p className="p-2 text-slate-400">No fields available</p>
+                    )}
+                  </div>
+                </div>
+                <div className="flex flex-col items-center justify-center gap-1.5 pt-6">
+                  {[
+                    {
+                      icon: ArrowRight,
+                      label: "Add field",
+                      run: () => {
+                        if (picked && available.includes(picked))
+                          setOutput([...output, picked]);
+                      },
+                    },
+                    {
+                      icon: ArrowLeft,
+                      label: "Remove field",
+                      run: () =>
+                        setOutput(output.filter((f) => f !== outPicked)),
+                    },
+                    { icon: ArrowUp, label: "Move up", run: () => move(-1) },
+                    { icon: ArrowDown, label: "Move down", run: () => move(1) },
+                  ].map(({ icon: Icon, label, run }) => (
+                    <button
+                      key={label}
+                      type="button"
+                      aria-label={label}
+                      onClick={run}
+                      className="rounded-full bg-slate-600 p-0.5 text-white hover:bg-slate-800"
+                    >
+                      <Icon className="h-3 w-3" />
+                    </button>
+                  ))}
+                </div>
+                <div className="space-y-1.5">
+                  <p className="text-xs font-semibold text-slate-700">
+                    Output Fields
+                  </p>
+                  <div className={`${box} h-[236px]`}>
+                    {output.map((f) => (
+                      <button
+                        key={f}
+                        type="button"
+                        onClick={() => setOutPicked(f)}
+                        className={`block w-full px-2 py-1 text-left ${outPicked === f ? "bg-[#EEF2FF] text-[#3B5BDB]" : "hover:bg-slate-50"}`}
+                      >
+                        {FIELD_LABELS[f]}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {step === 1 && (
+              <div className="flex max-w-xl items-center gap-3 text-xs">
+                <span className="w-20 text-right text-slate-600">Sort By</span>
+                <select
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value as FieldId | "")}
+                  aria-label="Sort By"
+                  className={`${input} w-56`}
+                >
+                  <option value="">None</option>
+                  {output.map((f) => (
+                    <option key={f} value={f}>
+                      {FIELD_LABELS[f]}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  value={sortOrder}
+                  onChange={(e) =>
+                    setSortOrder(e.target.value as "asc" | "desc")
+                  }
+                  aria-label="Sort Order"
+                  className={input}
+                >
+                  <option value="asc">Ascending</option>
+                  <option value="desc">Descending</option>
+                </select>
+              </div>
+            )}
+
+            {step === 2 && (
+              <div className="max-w-3xl space-y-2 text-xs">
+                {filters.map((f) => (
+                  <div key={f.id} className="flex items-center gap-2">
+                    <select
+                      value={f.field}
+                      aria-label="Filter field"
+                      onChange={(e) =>
+                        setFilters(
+                          filters.map((x) =>
+                            x.id === f.id
+                              ? { ...x, field: e.target.value as FieldId }
+                              : x,
+                          ),
+                        )
+                      }
+                      className={`${input} w-48`}
+                    >
+                      {(Object.keys(FIELD_LABELS) as FieldId[]).map((k) => (
+                        <option key={k} value={k}>
+                          {FIELD_LABELS[k]}
+                        </option>
+                      ))}
+                    </select>
+                    <select
+                      value={f.operator}
+                      aria-label="Operator"
+                      onChange={(e) =>
+                        setFilters(
+                          filters.map((x) =>
+                            x.id === f.id
+                              ? { ...x, operator: e.target.value as Operator }
+                              : x,
+                          ),
+                        )
+                      }
+                      className={input}
+                    >
+                      <option value="equals">Equals</option>
+                      <option value="not_equals">Not Equals</option>
+                      <option value="contains">Contains</option>
+                    </select>
+                    <input
+                      value={f.value}
+                      aria-label="Value"
+                      onChange={(e) =>
+                        setFilters(
+                          filters.map((x) =>
+                            x.id === f.id ? { ...x, value: e.target.value } : x,
+                          ),
+                        )
+                      }
+                      className={`${input} w-48`}
+                    />
+                    <button
+                      type="button"
+                      aria-label="Remove criteria"
+                      onClick={() =>
+                        setFilters(filters.filter((x) => x.id !== f.id))
+                      }
+                      className="text-slate-400 hover:text-rose-600"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  </div>
+                ))}
+                <button
+                  type="button"
+                  onClick={() =>
+                    setFilters([
+                      ...filters,
+                      {
+                        id: crypto.randomUUID(),
+                        field: "department",
+                        operator: "equals",
+                        value: "",
+                      },
+                    ])
+                  }
+                  className={btnOutline}
+                >
+                  Add Criteria
+                </button>
+              </div>
+            )}
+
+            {step === 3 && (
+              <div className="space-y-2">
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    disabled={rows.length === 0 || output.length === 0}
+                    onClick={exportCsv}
+                    className={btnOutline}
+                  >
+                    Export to Excel
+                  </button>
+                </div>
+                <div className={`${card} overflow-x-auto`}>
+                  {output.length === 0 || rows.length === 0 ? (
+                    <EmptyRows title="No records to view" />
+                  ) : (
+                    <table className="w-full text-left text-xs">
+                      <thead className={thRow}>
+                        <tr>
+                          {output.map((f) => (
+                            <th key={f} className="whitespace-nowrap px-3 py-2">
+                              {FIELD_LABELS[f]}
+                            </th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#E4E7EC]">
+                        {rows.map((e) => (
+                          <tr key={e._id}>
+                            {output.map((f) => (
+                              <td
+                                key={f}
+                                className="whitespace-nowrap px-3 py-1.5"
+                              >
+                                {value(e, f) || "-"}
+                              </td>
+                            ))}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className="flex gap-2 border-t border-[#CBD5E0] bg-[#EEF0F4] px-3 py-2">
+            <button
+              type="button"
+              disabled={step === 0}
+              onClick={() => setStep(step - 1)}
+              className={btnOutline}
+            >
+              ← Previous
+            </button>
+            <button
+              type="button"
+              disabled={step === 3}
+              onClick={() => setStep(step + 1)}
+              className={btnOutline}
+            >
+              Next →
+            </button>
+            <button
+              type="button"
+              disabled={output.length === 0}
+              onClick={() => setSaveOpen(true)}
+              className={btnOutline}
+            >
+              Save Report
+            </button>
+            <button
+              type="button"
+              onClick={() => setEditing(false)}
+              className={btnOutline}
+            >
+              Close
+            </button>
+          </div>
+
+          {saveOpen && (
+            <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/40 pt-32">
+              <div className="w-full max-w-md rounded bg-white shadow-xl">
+                <div className="flex items-center justify-between border-b border-[#E4E7EC] px-4 py-3">
+                  <h3 className="text-sm font-semibold text-slate-700">
+                    Save Report
+                  </h3>
+                  <button
+                    type="button"
+                    aria-label="Close"
+                    onClick={() => setSaveOpen(false)}
+                    className="text-slate-400 hover:text-slate-700"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+                <div className="space-y-3 px-4 py-4 text-xs">
+                  <label className="flex flex-col gap-1">
+                    Report Name
+                    <input
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      className={input}
+                    />
+                  </label>
+                  <label className="flex flex-col gap-1">
+                    Description
+                    <textarea
+                      value={desc}
+                      onChange={(e) => setDesc(e.target.value)}
+                      className={input}
+                    />
+                  </label>
+                  <label className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      checked={isPublic}
+                      onChange={(e) => setIsPublic(e.target.checked)}
+                    />
+                    Public
+                  </label>
+                </div>
+                <div className="flex justify-end gap-2 border-t border-[#E4E7EC] px-4 py-3">
+                  <button
+                    type="button"
+                    onClick={() => setSaveOpen(false)}
+                    className={btnOutline}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!name.trim()}
+                    onClick={handleSave}
+                    className={btnPrimary}
+                  >
+                    Save
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+        </>
+      )}
+    </HrPage>
   );
 }

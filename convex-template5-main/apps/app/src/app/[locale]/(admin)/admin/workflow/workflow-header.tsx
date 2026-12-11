@@ -1,8 +1,9 @@
 "use client";
 
-import { Calendar, ChevronDown, History, Users } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { ContextControls } from "../_hr-kit/hr-kit";
 import { AdminTopbar } from "../admin-topbar";
 
 export interface WorkflowHeaderProps {
@@ -27,8 +28,6 @@ export function WorkflowHeader({
   currentPageTitle = "Leave Workflow",
   breadcrumbSubTitle = "Leave Workflow Review",
 }: WorkflowHeaderProps) {
-  const [payrollMonth, setPayrollMonth] = useState("Nov'26");
-  const [employeeFilter, setEmployeeFilter] = useState("All");
   const [activeDropdown, setActiveDropdown] = useState<
     "modules" | "setup" | null
   >(null);
@@ -116,13 +115,13 @@ export function WorkflowHeader({
       {/* ── Level 1 Header: Single Horizontal Header matching greytHR ── */}
       <AdminTopbar>
         <div
-          className="flex items-center gap-1 sm:gap-1.5 min-w-0 shrink"
+          className="flex items-center gap-1 sm:gap-2 shrink-0"
           ref={menuRef}
         >
           {/* Workflow Module Highlight Pill */}
           <Link
             href="/admin/workflow/leave"
-            className="flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-[#E0F2FE] text-[#0369A1] hover:bg-[#BAE6FD] transition-colors shrink-0"
+            className="flex items-center px-2 py-1 text-xs text-slate-800 border-r border-slate-200 mr-1 shrink-0"
           >
             <span>Workflow</span>
           </Link>
@@ -143,9 +142,6 @@ export function WorkflowHeader({
               }`}
             >
               <span>Modules</span>
-              <span className="text-[11px] text-[#0369A1] font-semibold bg-sky-50 px-1.5 py-0.5 rounded ml-0.5 max-w-[110px] truncate">
-                {currentModuleName}
-              </span>
               <ChevronDown className="h-3 w-3 opacity-60" />
             </button>
 
@@ -221,64 +217,12 @@ export function WorkflowHeader({
             Home
           </Link>
           <span>&gt;</span>
-          <Link
-            href="/admin/leave/leave-calendar"
-            className="hover:text-slate-800 transition-colors"
-          >
-            Leave
-          </Link>
-          <span>&gt;</span>
           <span className="font-medium text-slate-700">
-            {breadcrumbSubTitle}
+            {currentModule === "setup" ? currentPageTitle : currentModuleName}
           </span>
         </div>
 
-        {/* Right: Payroll Month + Employee Filter + Recent Activity History Clock */}
-        <div className="flex items-center gap-2.5 sm:gap-3">
-          {/* Payroll Month Picker */}
-          <div className="flex items-center gap-1.5 rounded border border-[#CBD5E0] bg-white px-2.5 py-1 text-xs shadow-2xs hover:border-slate-400 transition-colors">
-            <Calendar className="h-3.5 w-3.5 text-slate-400" />
-            <span className="text-slate-500 font-normal">Payroll Month:</span>
-            <select
-              value={payrollMonth}
-              onChange={(e) => setPayrollMonth(e.target.value)}
-              aria-label="Payroll Month"
-              className="bg-transparent font-medium text-slate-800 outline-none cursor-pointer"
-            >
-              <option value="Nov'26">Nov&apos;26</option>
-              <option value="Oct'26">Oct&apos;26</option>
-              <option value="Sep'26">Sep&apos;26</option>
-            </select>
-            <ChevronDown className="h-3 w-3 text-slate-400 pointer-events-none" />
-          </div>
-
-          {/* Employee Filter */}
-          <div className="flex items-center gap-1.5 rounded border border-[#CBD5E0] bg-white px-2.5 py-1 text-xs shadow-2xs hover:border-slate-400 transition-colors">
-            <Users className="h-3.5 w-3.5 text-slate-400" />
-            <select
-              value={employeeFilter}
-              onChange={(e) => setEmployeeFilter(e.target.value)}
-              aria-label="Employee Filter"
-              className="bg-transparent font-medium text-slate-800 outline-none cursor-pointer"
-            >
-              <option value="All">All</option>
-              <option value="Engineering">Engineering</option>
-              <option value="HR">Human Resources</option>
-              <option value="Sales">Sales</option>
-            </select>
-            <ChevronDown className="h-3 w-3 text-slate-400 pointer-events-none" />
-          </div>
-
-          {/* Recent Activity History Clock */}
-          <button
-            type="button"
-            title="Recent Activity"
-            aria-label="Recent Activity"
-            className="flex h-7 w-7 items-center justify-center rounded border border-[#CBD5E0] bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition active:scale-95 shadow-2xs"
-          >
-            <History className="h-3.5 w-3.5 text-slate-600" />
-          </button>
-        </div>
+        <ContextControls />
       </div>
     </div>
   );

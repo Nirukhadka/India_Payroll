@@ -1,6 +1,6 @@
 "use client";
 
-import { Calendar, ChevronDown, Clock, History, Users } from "lucide-react";
+import { Calendar, ChevronDown, History, Users } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { AdminTopbar } from "../admin-topbar";
@@ -8,6 +8,7 @@ import { AdminTopbar } from "../admin-topbar";
 export interface PayrollHeaderProps {
   currentTab?: string; // "overview" | "info" | "inputs" | "process" | "verify" | "payout" | "publishedinfo" | "admin" | "setup"
   currentSubTitle?: string;
+  // Optional controlled filters (used by the payroll overview page)
   selectedMonth?: string;
   onMonthChange?: (monthValue: string) => void;
   monthOptions?: Array<{ label: string; value: string }>;
@@ -16,17 +17,31 @@ export interface PayrollHeaderProps {
   onRecentActivityClick?: () => void;
 }
 
+/** "Dec'26" style labels: current month first, then the previous 11. */
+function payrollMonthOptions(): string[] {
+  const now = new Date();
+  return Array.from({ length: 12 }, (_, i) => {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    return `${d.toLocaleString("en-US", { month: "short" })}'${String(d.getFullYear()).slice(-2)}`;
+  });
+}
+
 export function PayrollHeader({
   currentTab = "overview",
   currentSubTitle,
   selectedMonth,
   onMonthChange,
-  monthOptions,
+  monthOptions: monthOptionsProp,
   selectedDepartment,
   onDepartmentChange,
   onRecentActivityClick,
 }: PayrollHeaderProps) {
-  const [internalMonth, setInternalMonth] = useState("Nov'26");
+  const monthOptions =
+    monthOptionsProp ??
+    payrollMonthOptions().map((m) => ({ label: m, value: m }));
+  const [internalMonth, setInternalMonth] = useState(
+    monthOptions[0]?.value ?? "",
+  );
   const [internalFilter, setInternalFilter] = useState("All");
   const payrollMonth = selectedMonth ?? internalMonth;
   const employeeFilter = selectedDepartment ?? internalFilter;
@@ -53,7 +68,7 @@ export function PayrollHeader({
     };
   }, []);
 
-  // Exact 8 Categories extracted directly from greytHR shadow DOM
+  // greytHR Payroll top-menu (labels match greytHR exactly)
   const navCategories: Record<
     string,
     { label: string; items: { title: string; href: string }[] }
@@ -67,23 +82,30 @@ export function PayrollHeader({
         },
         {
           title: "Salary Revision Analytics",
-          href: "/admin/payroll/information",
+          href: "/admin/payroll/information/analytics",
         },
       ],
     },
     inputs: {
       label: "Payroll Inputs",
       items: [
-        { title: "Salary & Variable Inputs", href: "/admin/payroll/inputs" },
+        { title: "Salary", href: "/admin/payroll/inputs" },
         { title: "Loan", href: "/admin/payroll/loans" },
-        { title: "Salary Revisions", href: "/admin/payroll/salary-revisions" },
-        { title: "Income Tax", href: "/admin/payroll/income-tax" },
+        {
+          title: "Salary Revisions",
+          href: "/admin/payroll/salary-revisions",
+        },
+        { title: "Income Tax", href: "/admin/payroll/inputs/income-tax" },
         { title: "Reimbursement", href: "/admin/payroll/reimbursements" },
         { title: "Employee LOP Days", href: "/admin/payroll/lop-days" },
-        { title: "Stop Salary Processing", href: "/admin/payroll/stop-salary" },
+        {
+          title: "Stop Salary Processing",
+          href: "/admin/payroll/stop-salary",
+        },
         { title: "Arrears", href: "/admin/payroll/arrears" },
         { title: "Release Salary", href: "/admin/payroll/release-salary" },
         { title: "Final Settlement", href: "/admin/payroll/final-settlement" },
+        { title: "Resettlement", href: "/admin/payroll/inputs/resettlement" },
       ],
     },
     process: {
@@ -95,16 +117,13 @@ export function PayrollHeader({
       items: [
         {
           title: "Quick Salary Statement",
-          href: "/admin/payroll/quick-statement",
+          href: "/admin/payroll/verify/quick-statement",
         },
         {
           title: "Payroll Statement",
-          href: "/admin/payroll/statements",
+          href: "/admin/payroll/verify/payroll-statement",
         },
-        {
-          title: "Payroll Differences",
-          href: "/admin/payroll/differences",
-        },
+        { title: "Payroll Differences", href: "/admin/payroll/differences" },
       ],
     },
     payout: {
@@ -115,7 +134,7 @@ export function PayrollHeader({
         { title: "PayNow Bank Transfer", href: "/admin/payroll/payout/paynow" },
         {
           title: "Cheque / Cash Statement",
-          href: "/admin/payroll/payout/cash-statement",
+          href: "/admin/payroll/payout/cheque-cash",
         },
         { title: "Payslips", href: "/admin/payroll/payout/payslips" },
         {
@@ -127,13 +146,42 @@ export function PayrollHeader({
     publishedinfo: {
       label: "Published Info",
       items: [
+        { title: "Payslip", href: "/admin/payroll/published-info" },
         {
-          title: "Employee Payslip Release",
-          href: "/admin/payroll/published-info",
+          title: "CTC Payslip",
+          href: "/admin/payroll/published-info/ctc-payslip",
         },
         {
-          title: "Payroll Governance & Audit",
-          href: "/admin/payroll/governance",
+          title: "Reimbursement Payslip",
+          href: "/admin/payroll/published-info/reimb-payslip",
+        },
+        {
+          title: "YTD Summary",
+          href: "/admin/payroll/published-info/ytd-summary",
+        },
+        {
+          title: "PF YTD Statement",
+          href: "/admin/payroll/published-info/pf-ytd",
+        },
+        {
+          title: "Reimbursement Statement",
+          href: "/admin/payroll/published-info/reimb-statement",
+        },
+        {
+          title: "Loan Statement",
+          href: "/admin/payroll/published-info/loan-statement",
+        },
+        {
+          title: "IT Statement",
+          href: "/admin/payroll/published-info/it-statement",
+        },
+        {
+          title: "IT Declaration",
+          href: "/admin/payroll/published-info/it-declaration",
+        },
+        {
+          title: "FBP Declaration",
+          href: "/admin/payroll/published-info/fbp-declaration",
         },
       ],
     },
@@ -141,23 +189,41 @@ export function PayrollHeader({
       label: "Admin",
       items: [
         { title: "Form16", href: "/admin/payroll/admin/form16" },
-        { title: "Form 138 (Form 24Q)", href: "/admin/payroll" },
-        { title: "Employee IT Declaration", href: "/admin/payroll" },
-        { title: "PAN Status", href: "/admin/payroll" },
-        { title: "Revision Planner", href: "/admin/payroll" },
-        { title: "Remittances", href: "/admin/payroll" },
-        { title: "Payroll Release", href: "/admin/payroll" },
-        { title: "POI Overview", href: "/admin/payroll" },
-        { title: "PF KYC Mapping", href: "/admin/payroll" },
+        { title: "Form 138 (Form 24Q)", href: "/admin/payroll/admin/form24q" },
+        {
+          title: "Employee IT Declaration",
+          href: "/admin/payroll/admin/it-declaration",
+        },
+        { title: "PAN Status", href: "/admin/payroll/admin/pan-status" },
+        {
+          title: "Revision Planner",
+          href: "/admin/payroll/admin/revision-planner",
+        },
+        { title: "Remittances", href: "/admin/payroll/admin/remittances" },
+        {
+          title: "Payroll Release",
+          href: "/admin/payroll/admin/payroll-release",
+        },
+        { title: "POI Overview", href: "/admin/payroll/admin/poi-overview" },
+        { title: "PF KYC Mapping", href: "/admin/payroll/admin/pf-kyc" },
       ],
     },
     setup: {
       label: "Setup",
       items: [
-        { title: "Pay Item Group", href: "/admin/payroll" },
-        { title: "Payroll Repository", href: "/admin/payroll" },
-        { title: "Sort Order", href: "/admin/payroll" },
-        { title: "Payslip Gallery", href: "/admin/payroll" },
+        {
+          title: "Pay Item Group",
+          href: "/admin/payroll/setup/pay-item-group",
+        },
+        {
+          title: "Payroll Repository",
+          href: "/admin/payroll/setup/repository",
+        },
+        { title: "Sort Order", href: "/admin/payroll/setup/sort-order" },
+        {
+          title: "Payslip Gallery",
+          href: "/admin/payroll/setup/payslip-gallery",
+        },
       ],
     },
   };
@@ -167,7 +233,7 @@ export function PayrollHeader({
       {/* ── Level 1 Header: Single Horizontal Header matching greytHR ── */}
       <AdminTopbar>
         <div
-          className="flex flex-wrap items-center gap-0.5 sm:gap-1 min-w-0 flex-1"
+          className="flex items-center gap-0.5 sm:gap-1 shrink-0"
           ref={menuRef}
         >
           {/* Payroll Highlighted Module Pill */}
@@ -199,6 +265,7 @@ export function PayrollHeader({
                 {isOpen && (
                   <div
                     className="absolute left-0 mt-1.5 w-56 rounded-md border border-[#E2E8F0] bg-white py-1.5 shadow-lg z-50 text-xs animate-in fade-in-50 zoom-in-95 duration-100"
+                    onMouseLeave={() => setActiveDropdown(null)}
                   >
                     <div className="px-3 py-1 text-[11px] font-semibold text-slate-400 uppercase tracking-wider border-b border-slate-100 pb-1 mb-1">
                       {cat.label}
@@ -222,7 +289,7 @@ export function PayrollHeader({
       </AdminTopbar>
 
       {/* ── Level 2 Context Bar matching greytHR ── */}
-      <div className="flex min-h-11 flex-wrap items-center justify-between gap-2 py-1.5 px-4 sm:px-6 bg-white border-b border-[#E2E8F0]">
+      <div className="flex h-11 items-center justify-between px-4 sm:px-6 bg-white border-b border-[#E2E8F0]">
         {/* Left: Breadcrumb */}
         <div className="flex items-center gap-1.5 text-xs text-slate-500 font-normal">
           <Link
@@ -258,13 +325,9 @@ export function PayrollHeader({
               aria-label="Payroll Month"
               className="bg-transparent font-medium text-slate-800 outline-none cursor-pointer"
             >
-              {(monthOptions ?? [
-                { label: "Nov'26", value: "Nov'26" },
-                { label: "Oct'26", value: "Oct'26" },
-                { label: "Sep'26", value: "Sep'26" },
-              ]).map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
+              {monthOptions.map((m) => (
+                <option key={m.value} value={m.value}>
+                  {m.label}
                 </option>
               ))}
             </select>
@@ -284,9 +347,6 @@ export function PayrollHeader({
               className="bg-transparent font-medium text-slate-800 outline-none cursor-pointer"
             >
               <option value="All">All</option>
-              <option value="Engineering">Engineering</option>
-              <option value="HR">Human Resources</option>
-              <option value="Sales">Sales</option>
             </select>
             <ChevronDown className="h-3 w-3 text-slate-400 pointer-events-none" />
           </div>
@@ -294,9 +354,9 @@ export function PayrollHeader({
           {/* History / Recent Clock */}
           <button
             type="button"
-            onClick={() => onRecentActivityClick?.()}
             title="Recent Activity"
             aria-label="Recent Activity"
+            onClick={() => onRecentActivityClick?.()}
             className="flex h-7 w-7 items-center justify-center rounded border border-[#CBD5E0] bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition active:scale-95 shadow-2xs"
           >
             <History className="h-3.5 w-3.5 text-slate-600" />

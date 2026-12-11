@@ -6,31 +6,9 @@ export default function SalaryRevisionPage() {
   const { current: workspaceId } = useWorkspace();
 
   return (
-    <div className="flex h-full w-full flex-col bg-[#F9FAFB] dark:bg-black">
-      {/* Header */}
-      <div className="flex items-center justify-between border-b border-border/80 bg-card px-6 py-3.5">
-        <div className="flex items-center gap-3">
-          <div className="flex h-5 w-5 items-center justify-center">
-            <svg
-              width="16"
-              height="20"
-              viewBox="0 0 16 20"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
-              className="shrink-0"
-              aria-hidden="true"
-            >
-              <path d="M0 0H16V20L8 15L0 20V0Z" fill="#F59E0B" />
-            </svg>
-          </div>
-          <h1 className="text-base font-semibold text-primary">
-            Salary Revision
-          </h1>
-        </div>
-      </div>
-
+    <div className="flex h-full w-full flex-col">
       {/* Main Content Area */}
-      <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col p-6 md:p-8 space-y-4">
+      <div className="flex w-full flex-1 flex-col space-y-3 px-4 py-3">
         {/* Large Bordered Content Box */}
         <div className="flex min-h-[460px] flex-col items-center justify-center rounded-lg border border-gray-200 bg-white p-8 shadow-2xs md:p-12 dark:border-border dark:bg-card">
           <div className="flex flex-col items-center justify-center text-center">
