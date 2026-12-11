@@ -1,6 +1,5 @@
 "use client";
 
-import { GreytHRIcon } from "@/components/greythr-icon";
 import { useWorkspace } from "@/lib/useWorkspace";
 import { api } from "@v1/backend/convex/_generated/api";
 import { useQuery } from "convex/react";
@@ -10,22 +9,18 @@ import { useState } from "react";
 
 export default function LeaveBalancesPage() {
   const { current: workspaceId } = useWorkspace();
-  const [selectedYear, setSelectedYear] = useState<number>(2026);
+  const [selectedYear, setSelectedYear] = useState<number>(() => new Date().getFullYear());
   const [detailsModalType, setDetailsModalType] = useState<string | null>(null);
 
   const scoped = workspaceId ? { workspaceId, year: selectedYear } : "skip";
   const balances = useQuery(api.leaves.getLeaveBalances, scoped);
 
-  // Fallbacks closely matching the greytHR reference screenshot
-  // In Screenshot: Casual Leave Granted: 2, Balance: 01, 1 of 2 Consumed
-  // Sick Leave Granted: 0.5, Balance: 0.5, 0 of 0.5 Consumed
-  // Loss Of Pay Granted: 0, Balance: 0
-  const casualGranted = balances?.casual?.granted ?? 2;
-  const casualBalance = balances?.casual?.balance ?? 1;
-  const casualConsumed = balances?.casual?.consumed ?? 1;
+  const casualGranted = balances?.casual?.granted ?? 0;
+  const casualBalance = balances?.casual?.balance ?? 0;
+  const casualConsumed = balances?.casual?.consumed ?? 0;
 
-  const sickGranted = balances?.sick?.granted ?? 0.5;
-  const sickBalance = balances?.sick?.balance ?? 0.5;
+  const sickGranted = balances?.sick?.granted ?? 0;
+  const sickBalance = balances?.sick?.balance ?? 0;
   const sickConsumed = balances?.sick?.consumed ?? 0;
 
   const lopGranted = balances?.lop?.granted ?? 0;
@@ -42,17 +37,10 @@ export default function LeaveBalancesPage() {
       : 0;
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#0B0F17] px-6 py-6 flex flex-col justify-between">
-      <div className="mx-auto w-full max-w-6xl space-y-6">
-        {/* Top Header matching greytHR Screenshot 2 */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div className="flex items-center gap-2">
-            <GreytHRIcon />
-            <h1 className="text-lg font-semibold text-slate-800 dark:text-slate-100">
-              Leave Balances
-            </h1>
-          </div>
-
+    <div className="px-4 py-3">
+      <div className="w-full space-y-6">
+        {/* Action row */}
+        <div className="flex items-center justify-end">
           <div className="flex items-center gap-2.5">
             <Link
               href="/leave/apply"
@@ -74,9 +62,14 @@ export default function LeaveBalancesPage() {
               onChange={(e) => setSelectedYear(Number(e.target.value))}
               className="rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-xs text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-[#0091FF]"
             >
-              <option value={2026}>2026</option>
-              <option value={2025}>2025</option>
-              <option value={2024}>2024</option>
+              {[1, 0, -1, -2].map((offset) => {
+                const y = new Date().getFullYear() + offset;
+                return (
+                  <option key={y} value={y}>
+                    {y}
+                  </option>
+                );
+              })}
             </select>
           </div>
         </div>
@@ -256,11 +249,6 @@ export default function LeaveBalancesPage() {
           </div>
         )}
       </div>
-
-      {/* greytHR Signature Footer matching Screenshot 2 */}
-      <footer className="mt-16 text-center text-[11px] text-slate-400 dark:text-slate-500">
-        main-2544 | Privacy Policy | Terms Of Service
-      </footer>
     </div>
   );
 }

@@ -4,20 +4,23 @@ import { useWorkspace } from "@/lib/useWorkspace";
 import { api } from "@v1/backend/convex/_generated/api";
 import type { Id } from "@v1/backend/convex/_generated/dataModel";
 import { Button } from "@v1/ui/button";
-import { useMutation, useQuery } from "convex/react";
 import {
-  AlertCircle,
-  Calendar,
-  CheckCircle2,
-  GitFork,
-  Info,
-  Loader2,
-  PlusCircle,
-  ShieldAlert,
-  User,
-  Users,
-} from "lucide-react";
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@v1/ui/dialog";
+import { useMutation, useQuery } from "convex/react";
+import { AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
 import { useState } from "react";
+
+type WorkflowType = "leave_approvals" | "attendance_approvals" | "all";
+
+const WORKFLOW_LABELS: Record<WorkflowType, string> = {
+  leave_approvals: "Leave Approvals",
+  attendance_approvals: "Attendance Approvals",
+  all: "All Operational Approvals",
+};
 
 export default function DelegatesPage() {
   const { current: workspaceId } = useWorkspace();
@@ -44,6 +47,10 @@ export default function DelegatesPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitSuccess, setSubmitSuccess] = useState<string | null>(null);
+  const [addOpen, setAddOpen] = useState(false);
+  const [filter, setFilter] = useState<WorkflowType | "">("");
+  const [pageSize, setPageSize] = useState(10);
+  const [page, setPage] = useState(1);
 
   const handleSetDelegate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -96,240 +103,295 @@ export default function DelegatesPage() {
   // Filter out myself from delegate choices
   const eligiblePeers = employees?.filter((e) => !me || e._id !== me._id) ?? [];
 
+  const rows = (delegates ?? []).filter(
+    (d) => !filter || d.workflowType === filter,
+  );
+  const totalPages = Math.max(1, Math.ceil(rows.length / pageSize));
+  const currentPage = Math.min(page, totalPages);
+  const pageRows = rows.slice(
+    (currentPage - 1) * pageSize,
+    currentPage * pageSize,
+  );
+  const myName = me ? `${me.firstName} ${me.lastName}` : "";
+
   return (
-    <div className="flex h-full w-full bg-secondary px-4 py-6 md:px-8 dark:bg-black">
-      <div className="mx-auto w-full max-w-screen-xl space-y-6">
-        {/* Header */}
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between border-b border-border/80 pb-4">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="h-5 w-1 rounded-full bg-rose-600" />
-              <h1 className="text-xl font-bold tracking-tight text-primary">
-                Workflow Delegates
-              </h1>
-            </div>
-            <p className="text-xs text-primary/60 mt-1">
-              Assign a temporary peer delegate to act on operational leave
-              approvals or attendance reviews during your absence.
-            </p>
-          </div>
+    <div className="w-full space-y-3 px-4 py-3">
+      {/* Filter + action row */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <label
+            htmlFor="workflow-filter"
+            className="text-xs font-medium text-slate-600 dark:text-slate-300"
+          >
+            Work Flow :
+          </label>
+          <select
+            id="workflow-filter"
+            value={filter}
+            onChange={(e) => {
+              setFilter(e.target.value as WorkflowType | "");
+              setPage(1);
+            }}
+            className="h-8 min-w-[200px] rounded-[4px] border border-[#D0D5DD] bg-white px-2 text-xs focus:border-[#0091FF] focus:outline-none dark:border-border dark:bg-card"
+          >
+            <option value="">Show All Data</option>
+            {(Object.keys(WORKFLOW_LABELS) as WorkflowType[]).map((k) => (
+              <option key={k} value={k}>
+                {WORKFLOW_LABELS[k]}
+              </option>
+            ))}
+          </select>
         </div>
+        <Button
+          size="sm"
+          className="h-8 text-xs"
+          onClick={() => {
+            setSubmitError(null);
+            setSubmitSuccess(null);
+            setAddOpen(true);
+          }}
+        >
+          Add Delegates
+        </Button>
+      </div>
 
-        {/* Security & Access Restriction Notice */}
-        <div className="rounded-md border border-amber-300/40 bg-amber-50/60 p-4 text-xs text-amber-900 dark:border-amber-500/20 dark:bg-amber-950/20 dark:text-amber-200">
-          <div className="flex items-start gap-2.5">
-            <ShieldAlert className="h-4 w-4 shrink-0 text-amber-600 mt-0.5" />
-            <span>
-              <strong>Compliance Rule:</strong> Workflow delegation is
-              restricted exclusively to peer operational tasks (leave
-              authorizations and team attendance approvals). Employees are
-              strictly prohibited from delegating statutory payroll calculations
-              or administrative credentials.
-            </span>
-          </div>
+      {/* Table */}
+      <div className="overflow-hidden rounded-[4px] border border-[#E4E7EC] bg-white dark:border-border dark:bg-card">
+        <div className="border-b border-[#E4E7EC] px-4 py-2.5 text-sm font-semibold text-slate-700 dark:border-border dark:text-slate-200">
+          Workflow Delegates
         </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          {/* Form */}
-          <div className="lg:col-span-5 rounded-lg border border-border bg-card p-6 shadow-sm space-y-4">
-            <h2 className="text-base font-semibold text-primary">
-              Assign New Workflow Delegate
-            </h2>
-
-            <form onSubmit={handleSetDelegate} className="space-y-4">
-              <div>
-                <label className="block text-xs font-medium text-primary/80 mb-1.5">
-                  Select Colleague Delegate{" "}
-                  <span className="text-destructive">*</span>
-                </label>
-                <select
-                  required
-                  value={targetEmpId}
-                  onChange={(e) => setTargetEmpId(e.target.value)}
-                  className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm focus:border-primary focus:outline-none"
+        <table className="w-full text-left text-xs">
+          <thead className="bg-[#F5F6F8] text-slate-600 dark:bg-muted/50 dark:text-slate-300">
+            <tr>
+              <th className="px-4 py-2 font-semibold">User</th>
+              <th className="px-4 py-2 font-semibold">Work Flow</th>
+              <th className="px-4 py-2 font-semibold">From Date</th>
+              <th className="px-4 py-2 font-semibold">To date</th>
+              <th className="px-4 py-2 font-semibold">Delegates</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-[#EEF0F3] dark:divide-border/50">
+            {delegates === undefined ? (
+              <tr>
+                <td colSpan={5} className="py-10 text-center text-slate-400">
+                  <Loader2 className="mx-auto h-5 w-5 animate-spin" />
+                </td>
+              </tr>
+            ) : pageRows.length === 0 ? (
+              <tr>
+                <td colSpan={5} className="py-10 text-center text-slate-500">
+                  No records to view
+                </td>
+              </tr>
+            ) : (
+              pageRows.map((d) => (
+                <tr
+                  key={d._id}
+                  className="hover:bg-slate-50 dark:hover:bg-muted/30"
                 >
-                  <option value="">Choose a team member...</option>
-                  {eligiblePeers.map((p) => (
-                    <option key={p._id} value={p._id}>
-                      {p.firstName} {p.lastName} ({p.department || "General"})
-                    </option>
-                  ))}
-                </select>
-              </div>
+                  <td className="px-4 py-2.5 text-slate-700 dark:text-slate-200">
+                    {myName}
+                  </td>
+                  <td className="px-4 py-2.5 text-slate-700 dark:text-slate-200">
+                    {WORKFLOW_LABELS[d.workflowType as WorkflowType] ??
+                      d.workflowType}
+                  </td>
+                  <td className="px-4 py-2.5 text-slate-700 dark:text-slate-200">
+                    {d.startDate}
+                  </td>
+                  <td className="px-4 py-2.5 text-slate-700 dark:text-slate-200">
+                    {d.endDate}
+                  </td>
+                  <td className="px-4 py-2.5 text-slate-700 dark:text-slate-200">
+                    <div className="flex items-center gap-3">
+                      <span>
+                        {d.delegateName}
+                        {d.delegateEmpId ? ` (${d.delegateEmpId})` : ""}
+                      </span>
+                      {d.status === "active" ? (
+                        <button
+                          type="button"
+                          onClick={() => handleDeactivate(d._id)}
+                          className="text-[#0091FF] hover:underline"
+                        >
+                          Deactivate
+                        </button>
+                      ) : (
+                        <span className="capitalize text-slate-400">
+                          {d.status}
+                        </span>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
 
-              <div>
-                <label className="block text-xs font-medium text-primary/80 mb-1.5">
-                  Workflow Authorization{" "}
-                  <span className="text-destructive">*</span>
-                </label>
-                <select
-                  value={workflowType}
-                  onChange={(e) =>
-                    setWorkflowType(
-                      e.target.value as
-                        | "leave_approvals"
-                        | "attendance_approvals"
-                        | "all",
-                    )
-                  }
-                  className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm focus:border-primary focus:outline-none"
-                >
-                  <option value="leave_approvals">Leave Approvals Only</option>
-                  <option value="attendance_approvals">
-                    Attendance Approvals Only
+        {/* Pagination */}
+        <div className="flex items-center justify-end gap-3 border-t border-[#E4E7EC] px-4 py-2 text-xs text-slate-600 dark:border-border dark:text-slate-300">
+          <button
+            type="button"
+            disabled={currentPage <= 1}
+            onClick={() => setPage(currentPage - 1)}
+            className="px-1 disabled:opacity-40"
+            aria-label="Previous page"
+          >
+            &lsaquo;
+          </button>
+          <span>
+            Page {currentPage} of {totalPages}
+          </span>
+          <button
+            type="button"
+            disabled={currentPage >= totalPages}
+            onClick={() => setPage(currentPage + 1)}
+            className="px-1 disabled:opacity-40"
+            aria-label="Next page"
+          >
+            &rsaquo;
+          </button>
+          <select
+            value={pageSize}
+            onChange={(e) => {
+              setPageSize(Number(e.target.value));
+              setPage(1);
+            }}
+            className="h-7 rounded-[4px] border border-[#D0D5DD] bg-white px-1 dark:border-border dark:bg-card"
+            aria-label="Rows per page"
+          >
+            {[10, 20, 50].map((n) => (
+              <option key={n} value={n}>
+                {n}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      {/* Add Delegates dialog (existing form, unchanged logic) */}
+      <Dialog open={addOpen} onOpenChange={setAddOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Assign New Workflow Delegate</DialogTitle>
+          </DialogHeader>
+          <form onSubmit={handleSetDelegate} className="space-y-4">
+            <div>
+              <label className="block text-xs font-medium text-primary/80 mb-1.5">
+                Select Colleague Delegate{" "}
+                <span className="text-destructive">*</span>
+              </label>
+              <select
+                required
+                value={targetEmpId}
+                onChange={(e) => setTargetEmpId(e.target.value)}
+                className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm focus:border-primary focus:outline-none"
+              >
+                <option value="">Choose a team member...</option>
+                {eligiblePeers.map((p) => (
+                  <option key={p._id} value={p._id}>
+                    {p.firstName} {p.lastName} ({p.department || "General"})
                   </option>
-                  <option value="all">All Operational Approvals</option>
-                </select>
-              </div>
+                ))}
+              </select>
+            </div>
 
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-medium text-primary/80 mb-1.5">
-                    Start Date <span className="text-destructive">*</span>
-                  </label>
-                  <input
-                    type="date"
-                    required
-                    value={startDate}
-                    onChange={(e) => setStartDate(e.target.value)}
-                    className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm focus:border-primary focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-primary/80 mb-1.5">
-                    End Date <span className="text-destructive">*</span>
-                  </label>
-                  <input
-                    type="date"
-                    required
-                    value={endDate}
-                    onChange={(e) => setEndDate(e.target.value)}
-                    className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm focus:border-primary focus:outline-none"
-                  />
-                </div>
-              </div>
+            <div>
+              <label className="block text-xs font-medium text-primary/80 mb-1.5">
+                Workflow Authorization{" "}
+                <span className="text-destructive">*</span>
+              </label>
+              <select
+                value={workflowType}
+                onChange={(e) =>
+                  setWorkflowType(
+                    e.target.value as
+                      | "leave_approvals"
+                      | "attendance_approvals"
+                      | "all",
+                  )
+                }
+                className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm focus:border-primary focus:outline-none"
+              >
+                <option value="leave_approvals">Leave Approvals Only</option>
+                <option value="attendance_approvals">
+                  Attendance Approvals Only
+                </option>
+                <option value="all">All Operational Approvals</option>
+              </select>
+            </div>
 
+            <div className="grid grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-medium text-primary/80 mb-1.5">
-                  Handover Notes (Optional)
+                  Start Date <span className="text-destructive">*</span>
                 </label>
-                <textarea
-                  rows={3}
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  placeholder="Delegation instructions for planned vacation / out of office..."
+                <input
+                  type="date"
+                  required
+                  value={startDate}
+                  onChange={(e) => setStartDate(e.target.value)}
                   className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm focus:border-primary focus:outline-none"
                 />
               </div>
-
-              {submitError && (
-                <div className="flex items-center gap-2 rounded-md bg-destructive/10 p-3 text-xs text-destructive">
-                  <AlertCircle className="h-4 w-4 shrink-0" />
-                  <span>{submitError}</span>
-                </div>
-              )}
-
-              {submitSuccess && (
-                <div className="flex items-center gap-2 rounded-md bg-emerald-500/10 p-3 text-xs text-emerald-500">
-                  <CheckCircle2 className="h-4 w-4 shrink-0" />
-                  <span>{submitSuccess}</span>
-                </div>
-              )}
-
-              <Button
-                type="submit"
-                disabled={isSubmitting}
-                className="w-full bg-rose-600 hover:bg-rose-700 text-white text-xs"
-              >
-                {isSubmitting ? (
-                  <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Saving…
-                  </>
-                ) : (
-                  "Confirm Delegation"
-                )}
-              </Button>
-            </form>
-          </div>
-
-          {/* List of Active / Past Delegations */}
-          <div className="lg:col-span-7 rounded-lg border border-border bg-card overflow-hidden shadow-sm">
-            <div className="border-b border-border px-6 py-4">
-              <h2 className="text-base font-semibold text-primary">
-                Assigned Delegations
-              </h2>
-              <p className="text-xs text-primary/60">
-                Active and historical workflow handovers configured by you.
-              </p>
+              <div>
+                <label className="block text-xs font-medium text-primary/80 mb-1.5">
+                  End Date <span className="text-destructive">*</span>
+                </label>
+                <input
+                  type="date"
+                  required
+                  value={endDate}
+                  onChange={(e) => setEndDate(e.target.value)}
+                  className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm focus:border-primary focus:outline-none"
+                />
+              </div>
             </div>
 
-            {delegates === undefined ? (
-              <div className="flex h-48 items-center justify-center text-primary/40">
-                <Loader2 className="h-6 w-6 animate-spin" />
+            <div>
+              <label className="block text-xs font-medium text-primary/80 mb-1.5">
+                Handover Notes (Optional)
+              </label>
+              <textarea
+                rows={3}
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                placeholder="Delegation instructions for planned vacation / out of office..."
+                className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm focus:border-primary focus:outline-none"
+              />
+            </div>
+
+            {submitError && (
+              <div className="flex items-center gap-2 rounded-md bg-destructive/10 p-3 text-xs text-destructive">
+                <AlertCircle className="h-4 w-4 shrink-0" />
+                <span>{submitError}</span>
               </div>
-            ) : delegates.length === 0 ? (
-              <div className="p-12 text-center text-sm text-primary/50">
-                No active delegates configured.
-              </div>
-            ) : (
-              <table className="w-full text-left text-sm">
-                <thead className="bg-muted/50 text-xs text-primary/60 uppercase">
-                  <tr>
-                    <th className="px-6 py-3 font-medium">Delegate</th>
-                    <th className="px-6 py-3 font-medium">Scope</th>
-                    <th className="px-6 py-3 font-medium">Period</th>
-                    <th className="px-6 py-3 font-medium">Status</th>
-                    <th className="px-6 py-3 text-right font-medium">Action</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border/50">
-                  {delegates.map((d) => (
-                    <tr key={d._id} className="hover:bg-muted/30 transition">
-                      <td className="px-6 py-3.5">
-                        <p className="font-semibold text-xs text-primary">
-                          {d.delegateName}
-                        </p>
-                        <p className="text-[10px] text-primary/50 font-mono">
-                          #{d.delegateEmpId || "EMP"}
-                        </p>
-                      </td>
-                      <td className="px-6 py-3.5 text-xs text-primary/70 capitalize">
-                        {d.workflowType.replace("_", " ")}
-                      </td>
-                      <td className="px-6 py-3.5 text-xs text-primary/70 font-mono">
-                        {d.startDate} to {d.endDate}
-                      </td>
-                      <td className="px-6 py-3.5 text-xs">
-                        <span
-                          className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold capitalize ${
-                            d.status === "active"
-                              ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-                              : "bg-muted text-muted-foreground"
-                          }`}
-                        >
-                          {d.status}
-                        </span>
-                      </td>
-                      <td className="px-6 py-3.5 text-right">
-                        {d.status === "active" && (
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => handleDeactivate(d._id)}
-                            className="text-xs text-destructive hover:bg-destructive/10"
-                          >
-                            Deactivate
-                          </Button>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
             )}
-          </div>
-        </div>
-      </div>
+
+            {submitSuccess && (
+              <div className="flex items-center gap-2 rounded-md bg-emerald-500/10 p-3 text-xs text-emerald-500">
+                <CheckCircle2 className="h-4 w-4 shrink-0" />
+                <span>{submitSuccess}</span>
+              </div>
+            )}
+
+            <Button
+              type="submit"
+              disabled={isSubmitting}
+              className="w-full text-xs"
+            >
+              {isSubmitting ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Saving…
+                </>
+              ) : (
+                "Confirm Delegation"
+              )}
+            </Button>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

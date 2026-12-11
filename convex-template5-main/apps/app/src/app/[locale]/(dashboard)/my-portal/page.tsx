@@ -15,7 +15,6 @@ import {
   CreditCard,
   Eye,
   EyeOff,
-  FolderOpen,
   Info,
   Loader2,
   MapPin,
@@ -132,7 +131,7 @@ export default function MyPortal() {
 
   if (me === null) {
     return (
-      <div className="flex h-full w-full bg-[#f8fafc] px-6 py-8 dark:bg-black">
+      <div className="flex h-full w-full px-4 py-3">
         <div className="mx-auto w-full max-w-screen-md space-y-6">
           <div className="rounded-xl border border-slate-200 bg-white p-8 text-center shadow-sm dark:border-border dark:bg-card">
             <UserCircle className="mx-auto h-12 w-12 text-muted-foreground opacity-50 mb-4" />
@@ -211,18 +210,9 @@ export default function MyPortal() {
   };
 
   return (
-    <div className="min-h-screen w-full bg-[#f8fafc] p-4 sm:p-6 lg:p-8 dark:bg-black font-sans text-slate-800 dark:text-slate-100">
-      {/* 1. Header Bar matching greytHR Screenshot */}
-      <div className="mx-auto max-w-7xl pb-4 border-b border-slate-200 dark:border-border flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <div className="h-5 w-5 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
-            <FolderOpen className="h-3.5 w-3.5" />
-          </div>
-          <h1 className="text-sm font-semibold text-slate-800 dark:text-slate-100 tracking-tight">
-            Employee Information
-          </h1>
-        </div>
-
+    <div className="w-full px-4 py-3 font-sans text-slate-800 dark:text-slate-100">
+      {/* 1. Action row */}
+      <div className="flex items-center justify-end">
         <div className="text-xs text-slate-400">
           <span className="hover:text-slate-600 cursor-pointer">
             Quick Links ▾
@@ -231,7 +221,7 @@ export default function MyPortal() {
       </div>
 
       {/* 2. Main Two-Column Layout */}
-      <div className="mx-auto max-w-7xl pt-6 flex flex-col md:flex-row gap-6 items-start">
+      <div className="pt-4 flex flex-col md:flex-row gap-6 items-start">
         {/* Left Secondary Navigation Column */}
         <div className="w-full md:w-56 shrink-0 bg-white dark:bg-card border border-slate-200 dark:border-border rounded-md shadow-2xs p-2">
           <nav className="flex flex-col space-y-1">

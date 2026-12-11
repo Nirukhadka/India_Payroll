@@ -1,13 +1,7 @@
 "use client";
 
-import { GenericWorkflowTemplate } from "../generic-workflow-template";
+import { LeaveTypeInbox } from "../leave-type-inbox";
 
 export default function LeaveCompOffWorkflowPage() {
-  return (
-    <GenericWorkflowTemplate
-      moduleName="Leave Comp Off"
-      moduleId="leave-comp-off"
-      description="Compensatory off grant and approval workflow"
-    />
-  );
+  return <LeaveTypeInbox moduleId="leave-comp-off" moduleName="Leave Comp Off" leaveType="comp_off" />;
 }

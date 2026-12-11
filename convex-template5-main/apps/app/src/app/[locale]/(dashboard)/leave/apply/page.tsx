@@ -1,6 +1,5 @@
 "use client";
 
-import { GreytHRIcon } from "@/components/greythr-icon";
 import { useWorkspace } from "@/lib/useWorkspace";
 import { api } from "@v1/backend/convex/_generated/api";
 import type { Id } from "@v1/backend/convex/_generated/dataModel";
@@ -286,18 +285,10 @@ export default function LeaveApplyPage() {
   }, [employees, me]);
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#0B0F17] px-6 py-6">
-      <div className="mx-auto max-w-6xl space-y-5">
-        {/* Top Header & greytHR Segmented Pill Tabs */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div className="flex items-center gap-2">
-            <GreytHRIcon />
-            <h1 className="text-lg font-semibold text-slate-800 dark:text-slate-100">
-              Leave Apply
-            </h1>
-          </div>
-
-          {/* Segmented control matching greytHR Screenshot 1 */}
+    <div className="px-4 py-3">
+      <div className="space-y-5">
+        {/* greytHR segmented switch: Apply | Pending | History */}
+        <div className="flex justify-center">
           <div className="flex items-center rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-0.5 shadow-sm">
             <button
               type="button"
@@ -338,56 +329,56 @@ export default function LeaveApplyPage() {
         {/* ── TAB 1: APPLY (TWO-COLUMN GREYTHR REFERENCE) ──────────────────── */}
         {activeTab === "apply" && (
           <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
-            {/* Left Sub-Menu Column */}
-            <div className="md:col-span-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-2 shadow-sm space-y-1">
+            {/* Left Sub-Menu (plain list, no card) */}
+            <div className="md:col-span-2 space-y-1">
               <button
                 type="button"
                 onClick={() => setActiveSubMenu("leave")}
-                className={`w-full text-left px-3 py-2 text-xs font-medium rounded transition flex items-center justify-between ${
+                className={`w-full text-left px-3 py-2 text-xs transition border-l-2 ${
                   activeSubMenu === "leave"
-                    ? "border-l-4 border-[#0091FF] text-[#0091FF] bg-blue-50/50 dark:bg-blue-950/20 font-semibold pl-2"
-                    : "text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/50"
+                    ? "border-slate-800 dark:border-slate-200 font-semibold text-slate-800 dark:text-slate-100"
+                    : "border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
                 }`}
               >
-                <span>Leave</span>
+                Leave
               </button>
               <button
                 type="button"
                 onClick={() => setActiveSubMenu("restricted")}
-                className={`w-full text-left px-3 py-2 text-xs font-medium rounded transition flex items-center justify-between ${
+                className={`w-full text-left px-3 py-2 text-xs transition border-l-2 ${
                   activeSubMenu === "restricted"
-                    ? "border-l-4 border-[#0091FF] text-[#0091FF] bg-blue-50/50 dark:bg-blue-950/20 font-semibold pl-2"
-                    : "text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/50"
+                    ? "border-slate-800 dark:border-slate-200 font-semibold text-slate-800 dark:text-slate-100"
+                    : "border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
                 }`}
               >
-                <span>Restricted Holiday</span>
+                Restricted Holiday
               </button>
               <button
                 type="button"
                 onClick={() => setActiveSubMenu("cancel")}
-                className={`w-full text-left px-3 py-2 text-xs font-medium rounded transition flex items-center justify-between ${
+                className={`w-full text-left px-3 py-2 text-xs transition border-l-2 ${
                   activeSubMenu === "cancel"
-                    ? "border-l-4 border-[#0091FF] text-[#0091FF] bg-blue-50/50 dark:bg-blue-950/20 font-semibold pl-2"
-                    : "text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/50"
+                    ? "border-slate-800 dark:border-slate-200 font-semibold text-slate-800 dark:text-slate-100"
+                    : "border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
                 }`}
               >
-                <span>Leave Cancel</span>
+                Leave Cancel
               </button>
               <button
                 type="button"
                 onClick={() => setActiveSubMenu("compoff")}
-                className={`w-full text-left px-3 py-2 text-xs font-medium rounded transition flex items-center justify-between ${
+                className={`w-full text-left px-3 py-2 text-xs transition border-l-2 ${
                   activeSubMenu === "compoff"
-                    ? "border-l-4 border-[#0091FF] text-[#0091FF] bg-blue-50/50 dark:bg-blue-950/20 font-semibold pl-2"
-                    : "text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/50"
+                    ? "border-slate-800 dark:border-slate-200 font-semibold text-slate-800 dark:text-slate-100"
+                    : "border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
                 }`}
               >
-                <span>Comp Off Grant</span>
+                Comp Off Grant
               </button>
             </div>
 
             {/* Right Main Form Area */}
-            <div className="md:col-span-9 space-y-4">
+            <div className="md:col-span-10 space-y-4">
               {/* Yellow Policy Banner */}
               {showInfoBanner && (
                 <div className="rounded-md border border-amber-200 bg-amber-50/80 dark:border-amber-900/30 dark:bg-amber-950/30 p-3 text-xs text-amber-900 dark:text-amber-200 flex items-start justify-between gap-3 shadow-xs">

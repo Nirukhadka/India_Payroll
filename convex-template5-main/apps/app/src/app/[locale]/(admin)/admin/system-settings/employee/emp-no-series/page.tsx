@@ -34,12 +34,24 @@ export default function EmployeeNoSeriesPage() {
   const [errorMessage, setErrorMessage] = useState("");
 
   let seriesData: any = undefined;
-  try { seriesData = useQuery(api.systemSettings.getEmployeeNoSeries, {}); } catch (e) { seriesData = undefined; }
+  try {
+    seriesData = useQuery(api.systemSettings.getEmployeeNoSeries, {});
+  } catch (e) {
+    seriesData = undefined;
+  }
   const seriesList: any[] = seriesData || [];
   let saveSeries: any = null;
-  try { saveSeries = useMutation(api.systemSettings.saveEmployeeNoSeries); } catch (e) { saveSeries = null; }
+  try {
+    saveSeries = useMutation(api.systemSettings.saveEmployeeNoSeries);
+  } catch (e) {
+    saveSeries = null;
+  }
   let deleteSeries: any = null;
-  try { deleteSeries = useMutation(api.systemSettings.deleteEmployeeNoSeries); } catch (e) { deleteSeries = null; }
+  try {
+    deleteSeries = useMutation(api.systemSettings.deleteEmployeeNoSeries);
+  } catch (e) {
+    deleteSeries = null;
+  }
 
   const previewFormat = `${prefix}${String(startingNumber).padStart(digitCount, "0")}`;
 
@@ -89,10 +101,17 @@ export default function EmployeeNoSeriesPage() {
 
   const handleDelete = async (id: any, isDef: boolean) => {
     if (isDef) {
-      alert("Cannot delete the default active employee number series. Assign another default series first.");
+      alert(
+        "Cannot delete the default active employee number series. Assign another default series first.",
+      );
       return;
     }
-    if (!confirm("Are you sure you want to delete this employee number series? Existing employees with numbers generated from this series will remain unaffected.")) return;
+    if (
+      !confirm(
+        "Are you sure you want to delete this employee number series? Existing employees with numbers generated from this series will remain unaffected.",
+      )
+    )
+      return;
     try {
       await deleteSeries({ id });
     } catch (err: any) {
@@ -104,18 +123,24 @@ export default function EmployeeNoSeriesPage() {
     (s) =>
       s.seriesName.toLowerCase().includes(searchTerm.toLowerCase()) ||
       s.prefix.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      s.format.toLowerCase().includes(searchTerm.toLowerCase())
+      s.format.toLowerCase().includes(searchTerm.toLowerCase()),
   );
 
   return (
     <div className="space-y-6">
       {/* Breadcrumb */}
       <div className="flex items-center gap-1.5 text-xs text-slate-500 font-medium">
-        <Link href="/admin/system-settings/general/company-info" className="hover:text-blue-600">
+        <Link
+          href="/admin/system-settings/general/company-info"
+          className="hover:text-blue-600"
+        >
           Settings
         </Link>
         <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
-        <Link href="/admin/system-settings/employee/preferences" className="hover:text-blue-600">
+        <Link
+          href="/admin/system-settings/employee/preferences"
+          className="hover:text-blue-600"
+        >
           Employee
         </Link>
         <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
@@ -130,7 +155,10 @@ export default function EmployeeNoSeriesPage() {
             Employee Number Series Management
           </p>
           <p className="text-slate-600 leading-relaxed">
-            The Employee No Series page enables you to set up and manage the sequential numbering schemes used to auto-generate employee IDs during onboarding. When a new hire is added to IndiaPay, an employee number is assigned based on the active series.
+            The Employee No Series page enables you to set up and manage the
+            sequential numbering schemes used to auto-generate employee IDs
+            during onboarding. When a new hire is added to IndiaPay, an employee
+            number is assigned based on the active series.
           </p>
         </div>
       </div>
@@ -180,36 +208,54 @@ export default function EmployeeNoSeriesPage() {
             <tbody className="divide-y divide-slate-100">
               {filteredList.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-10 text-center text-slate-400 font-medium">
-                    No series configured. Click &quot;Add New Series&quot; to create one.
+                  <td
+                    colSpan={8}
+                    className="py-10 text-center text-slate-400 font-medium"
+                  >
+                    No series configured. Click &quot;Add New Series&quot; to
+                    create one.
                   </td>
                 </tr>
               ) : (
                 filteredList.map((item, idx) => (
-                  <tr key={item._id || item.seriesName} className="hover:bg-slate-50/75 transition">
-                    <td className="py-3 px-5 text-slate-500 font-semibold">{idx + 1}</td>
+                  <tr
+                    key={item._id || item.seriesName}
+                    className="hover:bg-slate-50/75 transition"
+                  >
+                    <td className="py-3 px-5 text-slate-500 font-semibold">
+                      {idx + 1}
+                    </td>
                     <td className="py-3 px-5 font-bold text-slate-900 flex items-center gap-2">
                       <Hash className="h-3.5 w-3.5 text-blue-600 shrink-0" />
                       <span>{item.seriesName}</span>
                     </td>
-                    <td className="py-3 px-5 font-mono font-bold text-slate-700">{item.currentSerial || item.startingNumber}</td>
+                    <td className="py-3 px-5 font-mono font-bold text-slate-700">
+                      {item.currentSerial || item.startingNumber}
+                    </td>
                     <td className="py-3 px-5 font-mono font-bold text-blue-700 bg-blue-50/30 px-2 rounded">
                       {item.format}
                     </td>
                     <td className="py-3 px-5">
                       {item.isDefault ? (
                         <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
-                          <Star className="h-2.5 w-2.5 fill-emerald-500 text-emerald-500" /> Default Series
+                          <Star className="h-2.5 w-2.5 fill-emerald-500 text-emerald-500" />{" "}
+                          Default Series
                         </span>
                       ) : (
-                        <span className="text-slate-500 font-medium text-[10px]">Alternative</span>
+                        <span className="text-slate-500 font-medium text-[10px]">
+                          Alternative
+                        </span>
                       )}
                     </td>
                     <td className="py-3 px-5 text-slate-600">
                       {item.isManualEntryAllowed ? (
-                        <span className="text-blue-600 font-semibold text-[10px]">Permitted</span>
+                        <span className="text-blue-600 font-semibold text-[10px]">
+                          Permitted
+                        </span>
                       ) : (
-                        <span className="text-slate-400 text-[10px]">System Generated Only</span>
+                        <span className="text-slate-400 text-[10px]">
+                          System Generated Only
+                        </span>
                       )}
                     </td>
                     <td className="py-3 px-5">
@@ -234,7 +280,9 @@ export default function EmployeeNoSeriesPage() {
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
                       ) : (
-                        <span className="text-[10px] text-slate-400 font-semibold italic">Standard</span>
+                        <span className="text-[10px] text-slate-400 font-semibold italic">
+                          Standard
+                        </span>
                       )}
                     </td>
                   </tr>
@@ -249,7 +297,8 @@ export default function EmployeeNoSeriesPage() {
           <span>Configured series: {filteredList.length}</span>
           {saveSuccess && (
             <span className="flex items-center gap-1 text-emerald-600 font-bold">
-              <CheckCircle className="h-3.5 w-3.5" /> Series configuration saved successfully
+              <CheckCircle className="h-3.5 w-3.5" /> Series configuration saved
+              successfully
             </span>
           )}
         </div>
@@ -259,9 +308,12 @@ export default function EmployeeNoSeriesPage() {
       {showAddModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4">
           <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95 duration-150">
-            <h3 className="text-sm font-black text-slate-900 mb-1">Add Employee No Series</h3>
+            <h3 className="text-sm font-black text-slate-900 mb-1">
+              Add Employee No Series
+            </h3>
             <p className="text-xs text-slate-500 mb-4">
-              Configure prefix, starting serial index, and zero padding for employee ID generation.
+              Configure prefix, starting serial index, and zero padding for
+              employee ID generation.
             </p>
 
             {errorMessage && (
@@ -287,7 +339,9 @@ export default function EmployeeNoSeriesPage() {
 
               <div className="grid grid-cols-3 gap-4">
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Prefix</label>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Prefix
+                  </label>
                   <input
                     type="text"
                     value={prefix}
@@ -297,7 +351,9 @@ export default function EmployeeNoSeriesPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Starting Number</label>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Starting Number
+                  </label>
                   <input
                     type="number"
                     min="1"
@@ -307,7 +363,9 @@ export default function EmployeeNoSeriesPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Digit Padding</label>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Digit Padding
+                  </label>
                   <input
                     type="number"
                     min="1"
@@ -321,8 +379,12 @@ export default function EmployeeNoSeriesPage() {
 
               {/* Format Preview */}
               <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-3 flex items-center justify-between text-xs">
-                <span className="font-semibold text-blue-900">Format Preview:</span>
-                <span className="font-mono font-black text-sm text-blue-700">{previewFormat}</span>
+                <span className="font-semibold text-blue-900">
+                  Format Preview:
+                </span>
+                <span className="font-mono font-black text-sm text-blue-700">
+                  {previewFormat}
+                </span>
               </div>
 
               <div className="space-y-2 pt-2 border-t border-slate-100">
@@ -334,7 +396,10 @@ export default function EmployeeNoSeriesPage() {
                     onChange={(e) => setIsDefault(e.target.checked)}
                     className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
                   />
-                  <label htmlFor="defSeriesCheck" className="text-xs font-bold text-slate-700">
+                  <label
+                    htmlFor="defSeriesCheck"
+                    className="text-xs font-bold text-slate-700"
+                  >
                     Set as Default Active Series
                   </label>
                 </div>
@@ -346,7 +411,10 @@ export default function EmployeeNoSeriesPage() {
                     onChange={(e) => setIsManualEntryAllowed(e.target.checked)}
                     className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
                   />
-                  <label htmlFor="manualCheck" className="text-xs font-bold text-slate-700">
+                  <label
+                    htmlFor="manualCheck"
+                    className="text-xs font-bold text-slate-700"
+                  >
                     Allow Manual Employee ID Entry Override
                   </label>
                 </div>
@@ -365,7 +433,9 @@ export default function EmployeeNoSeriesPage() {
                   disabled={isSaving}
                   className="flex items-center gap-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg shadow-sm transition disabled:opacity-50"
                 >
-                  {isSaving ? <RefreshCw className="h-3.5 w-3.5 animate-spin" /> : null}
+                  {isSaving ? (
+                    <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+                  ) : null}
                   <span>Save Series</span>
                 </button>
               </div>

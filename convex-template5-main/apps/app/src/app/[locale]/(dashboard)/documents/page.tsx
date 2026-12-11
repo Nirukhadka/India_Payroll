@@ -389,14 +389,7 @@ export default function DocumentCenterPage() {
   }
 
   return (
-    <div className="flex h-full w-full flex-col bg-gray-50 px-6 py-6 md:px-10">
-      <div className="flex items-center gap-2 mb-6">
-        <span
-          className="inline-block rounded-sm shrink-0"
-          style={{ width: 4, height: 22, background: "#F59E0B" }}
-        />
-        <h1 className="text-xl font-semibold text-gray-800">Document Center</h1>
-      </div>
+    <div className="flex h-full w-full flex-col px-4 py-3">
 
       <div
         className="relative flex items-center justify-between rounded-lg border border-gray-200 bg-white px-8 py-6 mb-6 overflow-hidden"

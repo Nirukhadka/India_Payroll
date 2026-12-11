@@ -1,15 +1,8 @@
 "use client";
 
-import {
-  cleanClientSessionStorage,
-  performLogout,
-  setupBfcacheLogoutProtection,
-} from "@/lib/logout";
+import { setupBfcacheLogoutProtection } from "@/lib/logout";
 import { useWorkspace } from "@/lib/useWorkspace";
-import { useAuthActions } from "@convex-dev/auth/react";
 import { api } from "@v1/backend/convex/_generated/api";
-import type { Id } from "@v1/backend/convex/_generated/dataModel";
-import { Logo } from "@v1/ui/logo";
 import { useQuery } from "convex/react";
 import {
   Banknote,
@@ -42,50 +35,20 @@ import { useEffect, useMemo, useState } from "react";
 
 export function Sidebar() {
   const pathname = usePathname();
-  const { signOut } = useAuthActions();
   const user = useQuery(api.users.getUser);
-  const { workspaces, current, select, isLoading: wsLoading } = useWorkspace();
+  const { workspaces, current } = useWorkspace();
   const [open, setOpen] = useState(false);
-  const [isLoggingOut, setIsLoggingOut] = useState(false);
-  const [logoutError, setLogoutError] = useState<string | null>(null);
-  const [expandedNav, setExpandedNav] = useState<Record<string, boolean>>({});
+  // null = follow the active route; "" = all collapsed; otherwise the open section's href
+  const [openSection, setOpenSection] = useState<string | null>(null);
 
   useEffect(() => {
     return setupBfcacheLogoutProtection();
   }, []);
 
-  const handleLogout = async () => {
-    if (isLoggingOut) return;
-    setIsLoggingOut(true);
-    setLogoutError(null);
-    try {
-      await performLogout({
-        signOut,
-        timeoutMs: 3500,
-        redirectTo: "/",
-        onError: () => {
-          setLogoutError("Sign out error, redirecting...");
-        },
-        onTimeout: () => {
-          setLogoutError("Sign out timed out, redirecting...");
-        },
-      });
-    } catch {
-      cleanClientSessionStorage();
-      if (typeof window !== "undefined") {
-        window.location.replace("/login");
-      }
-    } finally {
-      setIsLoggingOut(false);
-    }
-  };
-
-  const handleForceLogout = () => {
-    cleanClientSessionStorage();
-    if (typeof window !== "undefined") {
-      window.location.replace("/login");
-    }
-  };
+  // Re-sync the accordion to the active section on navigation
+  useEffect(() => {
+    setOpenSection(null);
+  }, [pathname]);
 
   const currentRole = workspaces.find((w) => w._id === current)?.role;
   const isHR = currentRole === "owner" || currentRole === "admin";
@@ -181,7 +144,6 @@ export function Sidebar() {
           { href: "/salary/reimbursement", label: "Reimbursement" },
           { href: "/salary/proof-of-investment", label: "Proof Of Investment" },
           { href: "/salary/salary-revision", label: "Salary Revision" },
-          { href: "/salary/final-settlement", label: "Final Settlement" },
         ],
       },
       {
@@ -202,22 +164,21 @@ export function Sidebar() {
     ];
   }, [isHR]);
 
-  const activeWorkspaceName =
-    workspaces.find((w) => w._id === current)?.name ?? "IndiaPay";
-
   const Body = (
-    <div className="flex h-full w-60 flex-col border-r border-border bg-card">
-      <div className="flex h-14 items-center gap-2 border-b border-border px-4">
-        <Link href="/" className="flex items-center gap-2 min-w-0">
-          <Logo width={26} height={26} />
-          <span className="truncate text-sm font-bold tracking-tight text-slate-900 dark:text-zinc-100">
-            {activeWorkspaceName}
-          </span>
+    <div className="flex h-full w-[200px] flex-col bg-white dark:bg-card">
+      <div className="flex items-center px-4 pt-3 pb-2">
+        <Link href="/employee" className="flex items-center">
+          <img
+            src="/victor-chasex-logo.jpg"
+            alt="Company logo"
+            className="h-[34px] w-auto object-contain"
+            style={{ aspectRatio: "661 / 211" }}
+          />
         </Link>
       </div>
 
-      {/* greytHR Profile & Info Section (Matching exact screenshot) */}
-      <div className="px-4 py-3.5 flex items-center justify-between border-b border-slate-100 dark:border-zinc-800">
+      {/* Profile & View My Info */}
+      <div className="px-4 py-3 flex items-center justify-between">
         <div className="flex items-center gap-3 min-w-0">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-900 text-white dark:bg-zinc-800">
             <User className="h-5 w-5" />
@@ -246,13 +207,12 @@ export function Sidebar() {
         </Link>
       </div>
 
-      <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-1">
+      <nav className="flex-1 overflow-y-auto py-1">
         {NAV.map((item) => {
           const hasSub = "subItems" in item && Array.isArray(item.subItems);
           const Icon = item.icon;
 
           if (hasSub) {
-            const isExpanded = expandedNav[item.href] ?? true;
             const isParentActive =
               (item.href === "/worklife/kudos" &&
                 pathname.includes("/worklife")) ||
@@ -260,50 +220,37 @@ export function Sidebar() {
               (item.href === "/salary" && pathname.includes("/salary")) ||
               (item.href.startsWith("/leave") && pathname.includes("/leave")) ||
               pathname.startsWith(item.href);
+            // greytHR accordion: one section open at a time; defaults to the active section
+            const isExpanded =
+              openSection === null ? isParentActive : openSection === item.href;
             return (
-              <div key={item.href} className="space-y-0.5">
-                <div
-                  className={`flex items-center justify-between rounded-md px-3 py-2 text-sm transition select-none ${
+              <div key={item.href}>
+                <button
+                  type="button"
+                  aria-expanded={isExpanded}
+                  onClick={() => setOpenSection(isExpanded ? "" : item.href)}
+                  className={`relative flex w-full items-center justify-between px-4 py-2 text-[13px] transition select-none ${
                     isParentActive
-                      ? "font-semibold text-primary"
-                      : "text-primary/70 hover:bg-primary/5 hover:text-primary"
+                      ? "text-[#1C2A3A] font-medium"
+                      : "text-[#4A5A6A] hover:bg-slate-50"
                   }`}
                 >
-                  <Link
-                    href={item.href}
-                    onClick={() => {
-                      setExpandedNav((prev) => ({
-                        ...prev,
-                        [item.href]: true,
-                      }));
-                      setOpen(false);
-                    }}
-                    className="flex items-center gap-3 min-w-0 flex-1"
-                  >
-                    <Icon className="h-4 w-4 shrink-0" />
+                  {isParentActive && (
+                    <span className="absolute left-0 top-1 bottom-1 w-[3px] rounded-r bg-[#3B5BDB]" />
+                  )}
+                  <span className="flex items-center gap-3 min-w-0">
+                    <Icon className="h-4 w-4 shrink-0 text-[#6B7A8C]" />
                     <span className="truncate">{item.label}</span>
-                  </Link>
-                  <button
-                    type="button"
-                    aria-label={`Toggle ${item.label} submenu`}
-                    className="p-1 text-primary/50 hover:text-primary transition rounded"
-                    onClick={() =>
-                      setExpandedNav((prev) => ({
-                        ...prev,
-                        [item.href]: !isExpanded,
-                      }))
-                    }
-                  >
-                    {isExpanded ? (
-                      <ChevronUp className="h-3.5 w-3.5" />
-                    ) : (
-                      <ChevronDown className="h-3.5 w-3.5" />
-                    )}
-                  </button>
-                </div>
+                  </span>
+                  {isExpanded ? (
+                    <ChevronUp className="h-3.5 w-3.5 text-[#8A97A6]" />
+                  ) : (
+                    <ChevronDown className="h-3.5 w-3.5 text-[#8A97A6]" />
+                  )}
+                </button>
 
                 {isExpanded && (
-                  <div className="space-y-0.5 pl-7">
+                  <div className="pb-1 pl-11">
                     {item.subItems?.map((sub) => {
                       const isSubActive =
                         sub.href === "/worklife/kudos"
@@ -327,10 +274,10 @@ export function Sidebar() {
                           key={sub.href}
                           href={sub.href}
                           onClick={() => setOpen(false)}
-                          className={`block rounded-md px-3 py-1.5 text-xs transition ${
+                          className={`block py-1.5 text-[12px] transition ${
                             isSubActive
-                              ? "bg-[#E8F3FC] dark:bg-blue-950/40 text-[#0091FF] dark:text-blue-400 font-semibold"
-                              : "text-primary/70 hover:bg-primary/5 hover:text-primary"
+                              ? "text-[#3B5BDB] font-medium"
+                              : "text-[#5A6A7C] hover:text-[#1C2A3A]"
                           }`}
                         >
                           {sub.label}
@@ -348,67 +295,25 @@ export function Sidebar() {
             <Link
               key={item.href}
               href={item.href}
-              onClick={() => setOpen(false)}
-              className={`flex items-center gap-3 rounded-md px-3 py-2 text-sm transition ${
+              onClick={() => {
+                setOpenSection("");
+                setOpen(false);
+              }}
+              className={`relative flex items-center gap-3 px-4 py-2 text-[13px] transition ${
                 active
-                  ? "bg-primary/10 font-semibold text-primary"
-                  : "text-primary/70 hover:bg-primary/5 hover:text-primary"
+                  ? "text-[#1C2A3A] font-medium"
+                  : "text-[#4A5A6A] hover:bg-slate-50"
               }`}
             >
-              <Icon className="h-4 w-4 shrink-0" />
+              {active && (
+                <span className="absolute left-0 top-1 bottom-1 w-[3px] rounded-r bg-[#3B5BDB]" />
+              )}
+              <Icon className="h-4 w-4 shrink-0 text-[#6B7A8C]" />
               {item.label}
             </Link>
           );
         })}
       </nav>
-
-      <div className="border-t border-border p-3">
-        <div className="mb-2 flex items-center gap-2">
-          {user?.avatarUrl ? (
-            <img
-              src={user.avatarUrl}
-              alt=""
-              className="h-8 w-8 rounded-full object-cover"
-            />
-          ) : (
-            <span className="h-8 w-8 shrink-0 rounded-full bg-gradient-to-br from-lime-400 via-cyan-300 to-blue-500" />
-          )}
-          <div className="min-w-0">
-            <p className="truncate text-sm font-medium text-primary/80">
-              {user?.name || "—"}
-            </p>
-            <p className="truncate text-xs text-primary/50">{user?.email}</p>
-          </div>
-        </div>
-        <div className="flex flex-col gap-2">
-          {logoutError && (
-            <div className="flex items-center justify-between gap-1 rounded bg-destructive/10 px-2 py-1 text-[11px] text-destructive">
-              <span>{logoutError}</span>
-              <button
-                type="button"
-                onClick={handleForceLogout}
-                className="underline font-medium hover:text-destructive/80"
-              >
-                Force
-              </button>
-            </div>
-          )}
-          <div className="flex items-center justify-end">
-            <button
-              type="button"
-              disabled={isLoggingOut}
-              aria-busy={isLoggingOut}
-              onClick={handleLogout}
-              className="flex items-center gap-1.5 rounded-md px-2 py-1 text-xs text-primary/60 hover:bg-primary/5 hover:text-primary disabled:opacity-50"
-            >
-              <LogOut
-                className={`h-4 w-4 ${isLoggingOut ? "animate-spin" : ""}`}
-              />
-              {isLoggingOut ? "Logging out…" : "Log out"}
-            </button>
-          </div>
-        </div>
-      </div>
     </div>
   );
 

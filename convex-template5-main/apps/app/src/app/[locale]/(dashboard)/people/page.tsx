@@ -115,16 +115,10 @@ export default function PeoplePage() {
   }
 
   return (
-    <div className="flex h-full w-full bg-secondary px-4 py-6 md:px-8 dark:bg-black">
-      <div className="mx-auto w-full max-w-screen-xl space-y-6">
-        {/* Top Header Bar with Directory / Org Chart Toggle matching Screenshot 3 */}
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between border-b border-border/80 pb-4">
-          <div className="flex items-center gap-2">
-            <span className="h-5 w-1 rounded-full bg-blue-600" />
-            <h1 className="text-xl font-bold tracking-tight text-primary">
-              People
-            </h1>
-          </div>
+    <div className="flex h-full w-full px-4 py-3">
+      <div className="w-full space-y-6">
+        {/* Directory / Org Chart switch (centered) */}
+        <div className="flex justify-center">
 
           <div className="flex items-center rounded-lg border border-border bg-card p-1 shadow-sm">
             <button

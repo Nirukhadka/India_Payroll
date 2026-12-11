@@ -1969,10 +1969,40 @@ export const REPORTS_REGISTRY: ReportCategoryDefinition[] = [
         isDraftStatutory: false
       },
       {
+        id: "form_13_register_of_wages_overtime_fine_deduction",
+        name: "Form 13 - Register of Wages, Overtime, Fine, Deduction for Damage and Loss",
+        category: "Labour Reports",
+        description: "Form 13 - Register of Wages, Overtime, Fine, Deduction for Damage and Loss - comprehensive reporting, compliance audit, and operational tracking.",
+        supportedFormats: ["PDF","XLSX","CSV"],
+        status: "VERIFIED",
+        parameters: ["statutoryState","payrollMonth","establishmentCode"],
+        isDraftStatutory: false
+      },
+      {
+        id: "form_no_14_attendance_register_muster_roll",
+        name: "Form No. 14 - Attendance Register (Muster Roll)",
+        category: "Labour Reports",
+        description: "Form No. 14 - Attendance Register (Muster Roll) - comprehensive reporting, compliance audit, and operational tracking.",
+        supportedFormats: ["PDF","XLSX","CSV"],
+        status: "VERIFIED",
+        parameters: ["statutoryState","payrollMonth","establishmentCode"],
+        isDraftStatutory: false
+      },
+      {
         id: "form_vi_contract_labour_regulation_abolition_central_rules",
         name: "Form VI Contract Labour (Regulation & Abolition) Central Rules",
         category: "Labour Reports",
         description: "Form VI Contract Labour (Regulation & Abolition) Central Rules - comprehensive reporting, compliance audit, and operational tracking.",
+        supportedFormats: ["PDF","XLSX","CSV"],
+        status: "VERIFIED",
+        parameters: ["statutoryState","payrollMonth","establishmentCode"],
+        isDraftStatutory: false
+      },
+      {
+        id: "form_xvi_wage_slip",
+        name: "Form XVI - Wage Slip",
+        category: "Labour Reports",
+        description: "Form XVI - Wage Slip - comprehensive reporting, compliance audit, and operational tracking.",
         supportedFormats: ["PDF","XLSX","CSV"],
         status: "VERIFIED",
         parameters: ["statutoryState","payrollMonth","establishmentCode"],

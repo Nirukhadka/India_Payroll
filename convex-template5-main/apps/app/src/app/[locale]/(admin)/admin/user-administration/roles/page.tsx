@@ -14,7 +14,6 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import Link from "next/link";
 import { useState } from "react";
 
 type PermissionMatrix = {
@@ -148,14 +147,6 @@ export default function UserRolesPage() {
 
   return (
     <div className="space-y-6">
-      {/* Breadcrumb matching greytHR */}
-      <div className="flex items-center gap-2 text-xs font-semibold text-slate-500">
-        <Link href="/admin" className="hover:text-slate-700">
-          Home
-        </Link>
-        <span className="text-slate-400">&gt;</span>
-        <span className="text-slate-800">User Roles</span>
-      </div>
 
       {/* Help Banner matching greytHR */}
       {showHelp && (

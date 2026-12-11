@@ -1,6 +1,6 @@
 "use client";
 
-import { Calendar, ChevronDown, Clock, History, Users } from "lucide-react";
+import { Calendar, ChevronDown, History, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -12,6 +12,15 @@ export interface ReportsHeaderProps {
   isHelpOpen?: boolean;
 }
 
+/** "Dec'26" style labels: current month first, then the previous 11. */
+function payrollMonthOptions(): string[] {
+  const now = new Date();
+  return Array.from({ length: 12 }, (_, i) => {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    return `${d.toLocaleString("en-US", { month: "short" })}'${String(d.getFullYear()).slice(-2)}`;
+  });
+}
+
 export function ReportsHeader({
   currentPageTitle = "Reports Gallery",
   onHelpToggle,
@@ -19,7 +28,8 @@ export function ReportsHeader({
 }: ReportsHeaderProps) {
   const pathname = usePathname();
   const [reportsDropdownOpen, setReportsDropdownOpen] = useState(false);
-  const [payrollMonth, setPayrollMonth] = useState("Nov'26");
+  const monthOptions = payrollMonthOptions();
+  const [payrollMonth, setPayrollMonth] = useState(monthOptions[0] ?? "");
   const [employeeFilter, setEmployeeFilter] = useState("All");
 
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -47,9 +57,7 @@ export function ReportsHeader({
   }, []);
 
   const isReportsActive =
-    pathname === "/admin/reports" ||
-    pathname === "/admin/reports/gallery" ||
-    pathname === "/reports";
+    !pathname?.includes("/querybuilder") && !pathname?.includes("/analytics");
   const isQueryBuilderActive = pathname?.includes("/querybuilder");
   const isAnalyticsActive = pathname?.includes("/analytics");
 
@@ -75,8 +83,8 @@ export function ReportsHeader({
               type="button"
               onClick={() => setReportsDropdownOpen((prev) => !prev)}
               className={`flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${
-                reportsDropdownOpen
-                  ? "bg-slate-100 text-slate-900"
+                reportsDropdownOpen || isReportsActive
+                  ? "bg-[#EEF2FF] text-[#3B5BDB]"
                   : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
               }`}
             >
@@ -100,16 +108,7 @@ export function ReportsHeader({
                   onClick={() => setReportsDropdownOpen(false)}
                   className="flex items-center gap-2 px-3 py-2 text-slate-700 hover:bg-sky-50 hover:text-sky-700 transition-colors"
                 >
-                  <History className="h-3.5 w-3.5 text-slate-400" />
                   <span>Recent Reports</span>
-                </Link>
-                <Link
-                  href="/reports/payroll-history"
-                  onClick={() => setReportsDropdownOpen(false)}
-                  className="flex items-center gap-2 px-3 py-2 text-slate-700 hover:bg-sky-50 hover:text-sky-700 transition-colors"
-                >
-                  <Clock className="h-3.5 w-3.5 text-slate-400" />
-                  <span>Payroll History</span>
                 </Link>
               </div>
             )}
@@ -120,7 +119,7 @@ export function ReportsHeader({
             href="/admin/reports/querybuilder"
             className={`flex items-center px-2.5 py-1 rounded-md text-xs font-medium transition-colors shrink-0 ${
               isQueryBuilderActive
-                ? "bg-slate-100 text-slate-900 font-semibold"
+                ? "bg-[#EEF2FF] text-[#3B5BDB]"
                 : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
             }`}
           >
@@ -132,7 +131,7 @@ export function ReportsHeader({
             href="/admin/reports/analytics"
             className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium transition-colors shrink-0 ${
               isAnalyticsActive
-                ? "bg-slate-100 text-slate-900 font-semibold"
+                ? "bg-[#EEF2FF] text-[#3B5BDB]"
                 : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
             }`}
           >
@@ -170,9 +169,11 @@ export function ReportsHeader({
               aria-label="Payroll Month"
               className="bg-transparent font-medium text-slate-800 outline-none cursor-pointer"
             >
-              <option value="Nov'26">Nov&apos;26</option>
-              <option value="Oct'26">Oct&apos;26</option>
-              <option value="Sep'26">Sep&apos;26</option>
+              {monthOptions.map((m) => (
+                <option key={m} value={m}>
+                  {m}
+                </option>
+              ))}
             </select>
             <ChevronDown className="h-3 w-3 text-slate-400 pointer-events-none" />
           </div>

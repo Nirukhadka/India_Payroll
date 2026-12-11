@@ -7,7 +7,6 @@ import {
   AlertCircle,
   Calendar,
   CheckCircle2,
-  ChevronRight,
   Filter,
   HelpCircle,
   Lock,
@@ -18,7 +17,6 @@ import {
   UserX,
   X,
 } from "lucide-react";
-import Link from "next/link";
 import { useState } from "react";
 
 export default function UserListingPage() {
@@ -119,16 +117,6 @@ export default function UserListingPage() {
 
   return (
     <div className="space-y-5">
-      {/* Breadcrumb matching greytHR */}
-      <div className="flex items-center gap-1.5 text-xs text-slate-500 font-medium">
-        <Link href="/admin" className="hover:text-blue-600 transition">
-          Home
-        </Link>
-        <ChevronRight className="h-3 w-3 text-slate-400" />
-        <span>User Administration</span>
-        <ChevronRight className="h-3 w-3 text-slate-400" />
-        <span className="text-slate-800 font-semibold">User Listing</span>
-      </div>
 
       {/* Help Banner matching greytHR */}
       {showHelp && (

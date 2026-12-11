@@ -1,40 +1,23 @@
 "use client";
 
 import { useWorkspace } from "@/lib/useWorkspace";
-import { ChevronDown, ChevronUp, Info } from "lucide-react";
 import { useState } from "react";
 
 export default function ProofOfInvestmentPage() {
   const { current: workspaceId } = useWorkspace();
-  const [financialYear, setFinancialYear] = useState("Apr 2026 - Mar 2027");
-  const [isNoticeExpanded, setIsNoticeExpanded] = useState(true);
+  // Indian financial year runs April–March
+  const now = new Date();
+  const fyStart =
+    now.getMonth() >= 3 ? now.getFullYear() : now.getFullYear() - 1;
+  const [financialYear, setFinancialYear] = useState(
+    `${fyStart}-${fyStart + 1}`,
+  );
+  const [isNoticeVisible, setIsNoticeVisible] = useState(true);
 
   return (
-    <div className="flex h-full w-full flex-col bg-[#F9FAFB] dark:bg-black">
-      {/* Header */}
-      <div className="flex items-center justify-between border-b border-border/80 bg-card px-6 py-3.5">
-        <div className="flex items-center gap-3">
-          <div className="flex h-5 w-5 items-center justify-center">
-            <svg
-              width="16"
-              height="20"
-              viewBox="0 0 16 20"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
-              className="shrink-0"
-              aria-hidden="true"
-            >
-              <path d="M0 0H16V20L8 15L0 20V0Z" fill="#F59E0B" />
-            </svg>
-          </div>
-          <h1 className="text-base font-semibold text-primary">
-            Proof Of Investment
-          </h1>
-        </div>
-      </div>
-
+    <div className="flex h-full w-full flex-col">
       {/* Main Content Area */}
-      <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col p-6 md:p-8 space-y-4">
+      <div className="flex w-full flex-1 flex-col space-y-3 px-4 py-3">
         {/* Top Control: Financial Year Selector */}
         <div className="flex justify-end">
           <select
@@ -42,39 +25,38 @@ export default function ProofOfInvestmentPage() {
             onChange={(e) => setFinancialYear(e.target.value)}
             className="rounded border border-gray-200 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 shadow-2xs focus:outline-none focus:ring-1 focus:ring-[#0091FF] dark:border-border dark:bg-card dark:text-gray-200"
           >
-            <option value="Apr 2026 - Mar 2027">Apr 2026 - Mar 2027</option>
-            <option value="Apr 2025 - Mar 2026">Apr 2025 - Mar 2026</option>
+            {[0, 1].map((back) => {
+              const y = fyStart - back;
+              return (
+                <option key={y} value={`${y}-${y + 1}`}>
+                  {`${y}-${y + 1}`}
+                </option>
+              );
+            })}
           </select>
         </div>
 
-        {/* POI Status Notice Banner with Expand / Collapse Control */}
-        <div className="overflow-hidden rounded-md border border-amber-200 bg-amber-50/60 dark:border-amber-900/40 dark:bg-amber-950/20">
-          <button
-            type="button"
-            onClick={() => setIsNoticeExpanded(!isNoticeExpanded)}
-            className="flex w-full items-center justify-between px-4 py-3 text-left transition hover:bg-amber-100/40 dark:hover:bg-amber-900/30"
-          >
-            <div className="flex items-center gap-2">
-              <Info className="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0" />
-              <span className="text-xs font-semibold uppercase tracking-wider text-amber-800 dark:text-amber-300">
-                POI Status 2026-2027: NOT YET RELEASED
-              </span>
+        {/* POI Status Notice (greytHR info strip with Hide) */}
+        {isNoticeVisible && (
+          <div className="flex items-start justify-between gap-4 rounded-sm border-l-[3px] border-[#3B5BDB] bg-white px-4 py-2.5 dark:bg-card">
+            <div>
+              <p className="text-xs font-medium text-[#3B5BDB]">
+                POI Status {financialYear} : NOT YET RELEASED
+              </p>
+              <p className="mt-1 text-[11px] text-gray-500">
+                Proof of Investment is an yearly process, where you have to
+                provide necessary document as a proof for your investments.
+              </p>
             </div>
-            {isNoticeExpanded ? (
-              <ChevronUp className="h-4 w-4 text-amber-600 dark:text-amber-400" />
-            ) : (
-              <ChevronDown className="h-4 w-4 text-amber-600 dark:text-amber-400" />
-            )}
-          </button>
-
-          {isNoticeExpanded && (
-            <div className="border-t border-amber-200/60 px-4 py-2.5 text-xs text-amber-800/90 dark:border-amber-900/30 dark:text-amber-300/80">
-              The Proof of Investment (POI) submission window for this financial
-              year is not released by the administrator. Submission will open
-              once authorized by HR.
-            </div>
-          )}
-        </div>
+            <button
+              type="button"
+              onClick={() => setIsNoticeVisible(false)}
+              className="text-xs font-medium text-[#3B5BDB] hover:underline"
+            >
+              Hide
+            </button>
+          </div>
+        )}
 
         {/* Large Bordered Content Box */}
         <div className="flex min-h-[440px] flex-col items-center justify-center rounded-lg border border-gray-200 bg-white p-8 shadow-2xs md:p-12 dark:border-border dark:bg-card">

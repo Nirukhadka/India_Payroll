@@ -1136,7 +1136,20 @@ export const processPunchesForShiftCycle = internalMutation({
 
     if (debouncedPunches.length === 0) {
       const dayOfWeek = new Date(args.shiftDate + "T00:00:00.000Z").getUTCDay();
-      const isSunday = dayOfWeek === 0;
+      // Weekend Policy (System Settings > Leave): Off/Working per week of month; default Sunday off.
+      const policy = (
+        await ctx.db
+          .query("parityConfig")
+          .withIndex("by_ws_key", (q) =>
+            q.eq("workspaceId", args.workspaceId).eq("key", "settings.leave.weekend-policy"),
+          )
+          .unique()
+      )?.value as { sat?: string[]; sun?: string[] } | undefined;
+      const week = Math.ceil(Number(args.shiftDate.slice(8, 10)) / 7) - 1;
+      const isWeekOff =
+        dayOfWeek === 0
+          ? (policy?.sun?.[week] ?? "Off") === "Off"
+          : dayOfWeek === 6 && policy?.sat?.[week] === "Off";
 
       const leave = await ctx.db
         .query("leaveRequests")
@@ -1162,7 +1175,7 @@ export const processPunchesForShiftCycle = internalMutation({
         autoStatus = "paid_leave";
       } else if (holiday) {
         autoStatus = "holiday";
-      } else if (isSunday) {
+      } else if (isWeekOff) {
         autoStatus = "weekly_off";
       }
 

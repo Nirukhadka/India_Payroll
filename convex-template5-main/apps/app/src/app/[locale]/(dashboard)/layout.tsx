@@ -95,11 +95,16 @@ export default async function Layout({
 
   return (
     <WorkspaceProvider>
-      <div className="min-h-screen w-full bg-secondary dark:bg-black md:flex">
+      <div className="min-h-screen w-full bg-[#F5F6F8] dark:bg-black md:flex">
         <Sidebar />
         <main className="flex min-w-0 flex-1 flex-col">
           <Topbar />
           <div className="min-h-0 flex-1">{children}</div>
+          <footer className="py-6 text-center text-[11px] text-[#6B7A8C]">
+            <span>Privacy Policy</span>
+            <span className="mx-2">|</span>
+            <span>Terms Of Service</span>
+          </footer>
         </main>
       </div>
       <Toaster richColors position="top-right" />

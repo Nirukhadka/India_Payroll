@@ -27,15 +27,21 @@ export default function CategoryGroupPage() {
   const [selectedScreen, setSelectedScreen] = useState("eim-profile-category");
   const [availableList, setAvailableList] = useState<string[]>([]);
   const [selectedList, setSelectedList] = useState<string[]>([]);
-  const [selectedAvailableItem, setSelectedAvailableItem] = useState<string | null>(null);
-  const [selectedChosenItem, setSelectedChosenItem] = useState<string | null>(null);
+  const [selectedAvailableItem, setSelectedAvailableItem] = useState<
+    string | null
+  >(null);
+  const [selectedChosenItem, setSelectedChosenItem] = useState<string | null>(
+    null,
+  );
   const [isSaving, setIsSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
 
   // Safe query handling with fallback
   let groups: any = undefined;
   try {
-    groups = useQuery(api.systemSettings.getTransitionGroups, { screenKey: selectedScreen });
+    groups = useQuery(api.systemSettings.getTransitionGroups, {
+      screenKey: selectedScreen,
+    });
   } catch (err) {
     groups = undefined;
   }
@@ -76,7 +82,9 @@ export default function CategoryGroupPage() {
   const handleSave = async () => {
     try {
       setIsSaving(true);
-      const screenLabel = SCREEN_OPTIONS.find((s) => s.value === selectedScreen)?.label || selectedScreen;
+      const screenLabel =
+        SCREEN_OPTIONS.find((s) => s.value === selectedScreen)?.label ||
+        selectedScreen;
       if (saveTransitionGroup) {
         await saveTransitionGroup({
           screenKey: selectedScreen,
@@ -98,11 +106,17 @@ export default function CategoryGroupPage() {
     <div className="space-y-6">
       {/* Breadcrumb */}
       <div className="flex items-center gap-1.5 text-xs text-slate-500 font-medium">
-        <Link href="/admin/system-settings/general/company-info" className="hover:text-blue-600">
+        <Link
+          href="/admin/system-settings/general/company-info"
+          className="hover:text-blue-600"
+        >
           Settings
         </Link>
         <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
-        <Link href="/admin/system-settings/employee/preferences" className="hover:text-blue-600">
+        <Link
+          href="/admin/system-settings/employee/preferences"
+          className="hover:text-blue-600"
+        >
           Employee
         </Link>
         <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
@@ -117,7 +131,10 @@ export default function CategoryGroupPage() {
             Screen Category Group Configuration
           </p>
           <p className="text-slate-600 leading-relaxed">
-            Throughout the application, there are many screens where one or more employee categories are used for filtering or displaying related employee information. From here, you can configure which employee dimensions are displayed for each module.
+            Throughout the application, there are many screens where one or more
+            employee categories are used for filtering or displaying related
+            employee information. From here, you can configure which employee
+            dimensions are displayed for each module.
           </p>
         </div>
       </div>
@@ -148,7 +165,9 @@ export default function CategoryGroupPage() {
             disabled={isSaving}
             className="flex items-center gap-1.5 px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg shadow-sm transition disabled:opacity-50"
           >
-            {isSaving ? <RefreshCw className="h-3.5 w-3.5 animate-spin" /> : null}
+            {isSaving ? (
+              <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+            ) : null}
             <span>Save Configuration</span>
           </button>
         </div>
@@ -160,7 +179,9 @@ export default function CategoryGroupPage() {
             <div className="md:col-span-2 space-y-2">
               <label className="text-xs font-bold text-slate-700 flex items-center justify-between">
                 <span>Available Categories</span>
-                <span className="text-slate-400 font-normal">({availableList.length})</span>
+                <span className="text-slate-400 font-normal">
+                  ({availableList.length})
+                </span>
               </label>
               <div className="h-64 border border-slate-200 rounded-xl bg-slate-50/50 p-2 overflow-y-auto space-y-1 shadow-inner">
                 {availableList.length === 0 ? (
@@ -212,7 +233,9 @@ export default function CategoryGroupPage() {
             <div className="md:col-span-2 space-y-2">
               <label className="text-xs font-bold text-slate-700 flex items-center justify-between">
                 <span>Selected Categories</span>
-                <span className="text-blue-600 font-bold">({selectedList.length})</span>
+                <span className="text-blue-600 font-bold">
+                  ({selectedList.length})
+                </span>
               </label>
               <div className="h-64 border border-blue-200 rounded-xl bg-blue-50/20 p-2 overflow-y-auto space-y-1 shadow-inner">
                 {selectedList.length === 0 ? (
@@ -242,7 +265,10 @@ export default function CategoryGroupPage() {
 
         {/* Footer */}
         <div className="p-4 border-t border-slate-100 bg-slate-50/30 flex items-center justify-between text-xs text-slate-500">
-          <span>Active filter dimensions for {SCREEN_OPTIONS.find((s) => s.value === selectedScreen)?.label}</span>
+          <span>
+            Active filter dimensions for{" "}
+            {SCREEN_OPTIONS.find((s) => s.value === selectedScreen)?.label}
+          </span>
           {saveSuccess && (
             <span className="flex items-center gap-1 text-emerald-600 font-bold">
               <CheckCircle className="h-3.5 w-3.5" /> Changes saved to workspace
