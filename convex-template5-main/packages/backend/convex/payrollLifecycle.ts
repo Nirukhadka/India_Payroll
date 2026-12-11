@@ -4,6 +4,7 @@ import { mutation, query } from "./_generated/server";
 import { audit } from "./auditLog";
 import { maskAccountNumber } from "./employees";
 import { requireRole } from "./orgs";
+import { requireActiveSession } from "./sessions";
 
 // ── 1. Persistent Payroll Controls ──────────────────────────────────────────
 
@@ -1274,5 +1275,139 @@ export const lockPeriodAndRolloverToNextMonth = mutation({
       nextPayrollRunId: nextRun?._id,
       eligibleHeadcount: eligibleEmployees.length,
     };
+  },
+});
+
+function isValidIsoCalendarDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const [y, m, d] = value.split("-").map(Number);
+  if (!y || !m || !d) return false;
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return (
+    dt.getUTCFullYear() === y &&
+    dt.getUTCMonth() === m - 1 &&
+    dt.getUTCDate() === d
+  );
+}
+
+export const getPayrollCutoff = query({
+  args: { workspaceId: v.id("workspaces"), periodMonth: v.string() },
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) return null;
+    await requireActiveSession(ctx);
+    await requireRole(ctx, userId, args.workspaceId, ["admin"]);
+
+    return await ctx.db
+      .query("payrollCutoffs")
+      .withIndex("by_workspace_period", (q) =>
+        q
+          .eq("workspaceId", args.workspaceId)
+          .eq("periodMonth", args.periodMonth),
+      )
+      .first();
+  },
+});
+
+export const updatePayrollCutoff = mutation({
+  args: {
+    workspaceId: v.id("workspaces"),
+    periodMonth: v.string(),
+    cutoffStartDate: v.string(),
+    cutoffEndDate: v.string(),
+  },
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new ConvexError("Not authenticated");
+    await requireActiveSession(ctx);
+    await requireRole(ctx, userId, args.workspaceId, ["admin"]);
+
+    if (!/^\d{4}-\d{2}$/.test(args.periodMonth)) {
+      throw new ConvexError("Invalid periodMonth format (expected YYYY-MM)");
+    }
+    const start = args.cutoffStartDate.trim();
+    const end = args.cutoffEndDate.trim();
+    if (!isValidIsoCalendarDate(start) || !isValidIsoCalendarDate(end)) {
+      throw new ConvexError(
+        "Cutoff Start Date and End Date must be valid YYYY-MM-DD dates",
+      );
+    }
+    if (end < start) {
+      throw new ConvexError(
+        "Cutoff End Date must be on or after Cutoff Start Date",
+      );
+    }
+
+    const existing = await ctx.db
+      .query("payrollCutoffs")
+      .withIndex("by_workspace_period", (q) =>
+        q
+          .eq("workspaceId", args.workspaceId)
+          .eq("periodMonth", args.periodMonth),
+      )
+      .first();
+
+    const now = Date.now();
+    if (existing) {
+      await ctx.db.patch(existing._id, {
+        cutoffStartDate: start,
+        cutoffEndDate: end,
+        updatedBy: userId,
+        updatedAt: now,
+      });
+    } else {
+      await ctx.db.insert("payrollCutoffs", {
+        workspaceId: args.workspaceId,
+        periodMonth: args.periodMonth,
+        cutoffStartDate: start,
+        cutoffEndDate: end,
+        updatedBy: userId,
+        updatedAt: now,
+      });
+    }
+
+    await audit(ctx, args.workspaceId, userId, "payroll.cutoff_updated", {
+      periodMonth: args.periodMonth,
+      cutoffStartDate: start,
+      cutoffEndDate: end,
+    });
+
+    return { success: true, cutoffStartDate: start, cutoffEndDate: end };
+  },
+});
+
+export const getPayrollActivityLogs = query({
+  args: { workspaceId: v.id("workspaces") },
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) return [];
+    await requireActiveSession(ctx);
+    await requireRole(ctx, userId, args.workspaceId, ["admin"]);
+
+    const logs = await ctx.db
+      .query("auditLogs")
+      .withIndex("by_workspace", (q) => q.eq("workspaceId", args.workspaceId))
+      .order("desc")
+      .take(40);
+
+    const payrollLogs = logs.filter(
+      (l) =>
+        l.action.startsWith("payroll.") ||
+        l.action.startsWith("employee.") ||
+        l.action.startsWith("salary."),
+    );
+
+    const results = [];
+    for (const log of payrollLogs.slice(0, 25)) {
+      const actor = log.userId ? await ctx.db.get(log.userId) : null;
+      results.push({
+        _id: log._id,
+        action: log.action,
+        metadata: log.meta ?? null,
+        createdAt: log.at,
+        actorName: actor?.name || actor?.email || "Admin",
+      });
+    }
+    return results;
   },
 });

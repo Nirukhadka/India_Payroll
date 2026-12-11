@@ -494,10 +494,18 @@ describe("Owner Dashboard Executive Intelligence & Security", () => {
     });
 
     // Submitter has full admin access to approve directly
-    await t.withIdentity(as(admin)).mutation(api.payroll.approveRun, {
-      workspaceId: ws,
-      payrollRunId: runId,
-    });
+    const adminSessionId = await t.run(async (ctx: any) =>
+      ctx.db.insert("authSessions", {
+        userId: admin,
+        expirationTime: Date.now() + 86400_000,
+      }),
+    );
+    await t
+      .withIdentity({ subject: `${admin}|${adminSessionId}` })
+      .mutation(api.payroll.approveRun, {
+        workspaceId: ws,
+        payrollRunId: runId,
+      });
 
     const run = await t.run(async (ctx: any) => ctx.db.get(runId));
     expect(run.status).toBe("approved");

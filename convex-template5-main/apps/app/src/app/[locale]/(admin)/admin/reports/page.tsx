@@ -481,11 +481,11 @@ export default function ReportsGalleryPage() {
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 items-start">
+          <div className="columns-1 md:columns-2 lg:columns-3 gap-5 space-y-5">
             {filteredCategories.map((catGroup) => (
               <div
                 key={catGroup.category}
-                className="rounded border border-[#BFDBFE] bg-white shadow-2xs overflow-hidden transition-all hover:border-sky-300"
+                className="break-inside-avoid rounded border border-[#BFDBFE] bg-white shadow-2xs overflow-hidden transition-all hover:border-sky-300"
               >
                 {/* Category Card Header with teal/blue background and stacked document icon */}
                 <div className="bg-[#0284C7] px-3.5 py-2.5 flex items-center justify-between text-white">

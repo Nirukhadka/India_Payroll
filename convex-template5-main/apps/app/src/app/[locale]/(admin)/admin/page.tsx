@@ -9,22 +9,26 @@ import {
   Building2,
   Calendar,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   ExternalLink,
   FileText,
   History,
   Layers,
   Loader2,
+  Plus,
   RefreshCw,
   ShieldAlert,
   UserCheck,
   UserMinus,
   Users,
+  X,
   XCircle,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AdminDashboardView } from "./admin-dashboard-view";
 import { AdminTopbar } from "./admin-topbar";
 
@@ -61,6 +65,14 @@ export default function AdminPage() {
 
   const reviewLeaveMutation = useMutation(api.leaves.review);
   const reviewCompOffMutation = useMutation(api.leaves.reviewCompOffRequest);
+  const addFavouriteMutation = useMutation(api.adminHomepage.addFavourite);
+  const removeFavouriteMutation = useMutation(api.adminHomepage.removeFavourite);
+  const reorderFavouritesMutation = useMutation(
+    api.adminHomepage.reorderFavourites,
+  );
+  const favScrollRef = useRef<HTMLDivElement | null>(null);
+  const [showAddFavModal, setShowAddFavModal] = useState(false);
+  const [draggedFavKey, setDraggedFavKey] = useState<string | null>(null);
 
   useEffect(() => {
     const now = new Date();
@@ -91,6 +103,10 @@ export default function AdminPage() {
   }, []);
 
   const { current, workspaces, isLoading } = useWorkspace();
+  const favourites = useQuery(
+    api.adminHomepage.getFavourites,
+    current ? { workspaceId: current } : "skip",
+  );
   const effectiveWorkspaceId = current ?? workspaces[0]?._id;
   const currentWorkspace = workspaces.find(
     (w) => w._id === effectiveWorkspaceId,
@@ -293,139 +309,6 @@ export default function AdminPage() {
                 />
               </div>
 
-              {/* 2. Four-Card Operational KPI Ribbon */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-                {/* Card 1: Active Workforce Headcount */}
-                <Link
-                  href="/admin/employee/main/directory"
-                  className="group relative flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white p-4 shadow-2xs hover:border-blue-400 hover:shadow-xs transition"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                      Workforce
-                    </span>
-                    <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-50 text-blue-600 group-hover:bg-blue-600 group-hover:text-white transition">
-                      <Users className="h-4 w-4" />
-                    </span>
-                  </div>
-                  <div className="mt-3">
-                    <div className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
-                      {adminData ? activeCount : "..."}
-                    </div>
-                    <div className="mt-1 flex items-center justify-between text-xs text-slate-500">
-                      <span>Active Employees</span>
-                      <span className="text-blue-600 font-medium group-hover:underline flex items-center gap-0.5">
-                        Directory <ExternalLink className="h-3 w-3" />
-                      </span>
-                    </div>
-                  </div>
-                </Link>
-
-                {/* Card 2: Today's Attendance Summary */}
-                <Link
-                  href="/admin/attendance"
-                  className="group relative flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white p-4 shadow-2xs hover:border-emerald-400 hover:shadow-xs transition"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                      Today&apos;s Attendance
-                    </span>
-                    <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600 group-hover:bg-emerald-600 group-hover:text-white transition">
-                      <UserCheck className="h-4 w-4" />
-                    </span>
-                  </div>
-                  <div className="mt-3">
-                    <div className="flex items-baseline gap-2">
-                      <span className="text-2xl sm:text-3xl font-bold text-emerald-600 tracking-tight">
-                        {todayAttendance?.present ?? 0}
-                      </span>
-                      <span className="text-xs font-medium text-slate-500">
-                        Present
-                      </span>
-                    </div>
-                    <div className="mt-1 flex items-center gap-3 text-xs text-slate-500">
-                      <span className="text-amber-600 font-medium">
-                        {todayAttendance?.onLeave ?? 0} on leave
-                      </span>
-                      <span>•</span>
-                      <span className="text-rose-600 font-medium">
-                        {todayAttendance?.absent ?? 0} absent
-                      </span>
-                    </div>
-                  </div>
-                </Link>
-
-                {/* Card 3: Pending Approvals */}
-                <Link
-                  href="/admin/workflow/leave"
-                  className="group relative flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white p-4 shadow-2xs hover:border-amber-400 hover:shadow-xs transition"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                      Pending Approvals
-                    </span>
-                    <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-50 text-amber-600 group-hover:bg-amber-600 group-hover:text-white transition">
-                      <Clock className="h-4 w-4" />
-                    </span>
-                  </div>
-                  <div className="mt-3">
-                    <div className="text-2xl sm:text-3xl font-bold text-amber-600 tracking-tight">
-                      {adminData ? totalPendingApprovals : "..."}
-                    </div>
-                    <div className="mt-1 flex items-center justify-between text-xs text-slate-500">
-                      <span>
-                        {pendingLeaves.length} leaves, {pendingCompOffs.length}{" "}
-                        comp-off
-                      </span>
-                      <span className="text-amber-600 font-medium group-hover:underline flex items-center gap-0.5">
-                        Review <ExternalLink className="h-3 w-3" />
-                      </span>
-                    </div>
-                  </div>
-                </Link>
-
-                {/* Card 4: Active Payroll Status */}
-                <Link
-                  href="/admin/payroll"
-                  className="group relative flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white p-4 shadow-2xs hover:border-indigo-400 hover:shadow-xs transition"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                      Payroll Cycle
-                    </span>
-                    <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600 group-hover:bg-indigo-600 group-hover:text-white transition">
-                      <Layers className="h-4 w-4" />
-                    </span>
-                  </div>
-                  <div className="mt-3">
-                    <div className="flex items-center gap-2">
-                      <span className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-                        {activeRun?.periodMonth ?? "Nov 2026"}
-                      </span>
-                      <span
-                        className={`text-[10px] uppercase font-bold px-2 py-0.5 rounded-full ${
-                          activeRun?.status === "processed"
-                            ? "bg-emerald-100 text-emerald-800"
-                            : activeRun?.status === "approved"
-                              ? "bg-blue-100 text-blue-800"
-                              : "bg-amber-100 text-amber-800"
-                        }`}
-                      >
-                        {activeRun?.status ?? "active"}
-                      </span>
-                    </div>
-                    <div className="mt-1 flex items-center justify-between text-xs text-slate-500">
-                      <span>
-                        {activeRun?.totalEmployees ?? activeCount} employees
-                      </span>
-                      <span className="text-indigo-600 font-medium group-hover:underline flex items-center gap-0.5">
-                        Manage <ExternalLink className="h-3 w-3" />
-                      </span>
-                    </div>
-                  </div>
-                </Link>
-              </div>
-
               {/* 3. Main Operational Sections (Split 2-Column: Left 2/3, Right 1/3) */}
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
                 {/* ── Left Column (8 cols): My Favourites & My Tasks ── */}
@@ -439,64 +322,218 @@ export default function AdminPage() {
                       <h2 className="text-[16px] font-semibold text-[#3B4452]">
                         My Favourites
                       </h2>
-                      <span className="text-xs text-slate-500">
-                        Quick Actions
-                      </span>
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          aria-label="Scroll favourites left"
+                          onClick={() =>
+                            favScrollRef.current?.scrollBy({
+                              left: -160,
+                              behavior: "smooth",
+                            })
+                          }
+                          className="p-1 rounded hover:bg-slate-200/60 text-slate-500 transition"
+                        >
+                          <ChevronLeft className="h-4 w-4" />
+                        </button>
+                        <button
+                          type="button"
+                          aria-label="Scroll favourites right"
+                          onClick={() =>
+                            favScrollRef.current?.scrollBy({
+                              left: 160,
+                              behavior: "smooth",
+                            })
+                          }
+                          className="p-1 rounded hover:bg-slate-200/60 text-slate-500 transition"
+                        >
+                          <ChevronRight className="h-4 w-4" />
+                        </button>
+                      </div>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-3">
-                      {/* Add Employee Card */}
-                      <Link
-                        href="/admin/employee/main/directory"
-                        className="group flex h-[120px] w-[130px] flex-col justify-between rounded-xl bg-[#DBE3FF] p-3 hover:shadow-md hover:scale-[1.02] transition shrink-0"
+                    <div className="flex items-center gap-3">
+                      <button
+                        type="button"
+                        aria-label="Add Favourite"
+                        onClick={() => setShowAddFavModal((v) => !v)}
+                        className="flex h-[138px] w-[40px] items-center justify-center rounded-[9px] bg-[#DBE3FF] text-[#3E5ECA] hover:bg-[#C7D4FF] transition shrink-0"
+                        title="Add Favourite"
                       >
-                        <div className="flex items-center justify-between">
-                          <Users className="h-5 w-5 text-blue-700" />
-                        </div>
-                        <span className="text-xs font-semibold text-[#171E25] leading-tight">
-                          Employee Directory
-                        </span>
-                      </Link>
+                        <Plus className="h-5 w-5" />
+                      </button>
 
-                      {/* Process Payroll Card */}
-                      <Link
-                        href="/admin/payroll"
-                        className="group flex h-[120px] w-[130px] flex-col justify-between rounded-xl bg-[#FFF0DE] p-3 hover:shadow-md hover:scale-[1.02] transition shrink-0"
+                      <div
+                        ref={favScrollRef}
+                        className="flex items-center gap-3 overflow-x-auto pb-1 no-scrollbar"
                       >
-                        <div className="flex items-center justify-between">
-                          <Layers className="h-5 w-5 text-amber-700" />
-                        </div>
-                        <span className="text-xs font-semibold text-[#171E25] leading-tight">
-                          Process Payroll
-                        </span>
-                      </Link>
-
-                      {/* Final Settlement F&F Card */}
-                      <Link
-                        href="/admin/payroll/final-settlement"
-                        className="group flex h-[120px] w-[130px] flex-col justify-between rounded-xl bg-[#E0F2FE] p-3 hover:shadow-md hover:scale-[1.02] transition shrink-0"
-                      >
-                        <div className="flex items-center justify-between">
-                          <UserMinus className="h-5 w-5 text-sky-700" />
-                        </div>
-                        <span className="text-xs font-semibold text-[#171E25] leading-tight">
-                          Full & Final (F&F)
-                        </span>
-                      </Link>
-
-                      {/* Statutory Reports Card */}
-                      <Link
-                        href="/admin/reports"
-                        className="group flex h-[120px] w-[130px] flex-col justify-between rounded-xl bg-[#F3E8FF] p-3 hover:shadow-md hover:scale-[1.02] transition shrink-0"
-                      >
-                        <div className="flex items-center justify-between">
-                          <FileText className="h-5 w-5 text-purple-700" />
-                        </div>
-                        <span className="text-xs font-semibold text-[#171E25] leading-tight">
-                          Statutory Reports
-                        </span>
-                      </Link>
+                        {(favourites ?? []).map((fav) => {
+                          const styleMap: Record<
+                            string,
+                            { bg: string; badge: string; iconColor: string }
+                          > = {
+                            employee: {
+                              bg: "bg-[#EEF2FF] border-[#DBE3FF]",
+                              badge: "bg-[#DBE3FF]",
+                              iconColor: "text-[#3E5ECA]",
+                            },
+                            payroll: {
+                              bg: "bg-[#FFF3E6] border-[#FFE0BF]",
+                              badge: "bg-[#FFE0BF]",
+                              iconColor: "text-amber-700",
+                            },
+                            leave: {
+                              bg: "bg-[#ECFDF5] border-[#D1FAE5]",
+                              badge: "bg-[#D1FAE5]",
+                              iconColor: "text-emerald-700",
+                            },
+                            attendance: {
+                              bg: "bg-[#E0F2FE] border-[#BAE6FD]",
+                              badge: "bg-[#BAE6FD]",
+                              iconColor: "text-sky-700",
+                            },
+                            reports: {
+                              bg: "bg-[#F3E8FF] border-[#E9D5FF]",
+                              badge: "bg-[#E9D5FF]",
+                              iconColor: "text-purple-700",
+                            },
+                            engage: {
+                              bg: "bg-[#FCE7F3] border-[#FBCFE8]",
+                              badge: "bg-[#FBCFE8]",
+                              iconColor: "text-pink-700",
+                            },
+                          };
+                          const st =
+                            styleMap[fav.category] ?? styleMap.employee!;
+                          return (
+                            <div
+                              key={fav.key}
+                              draggable={Boolean(current)}
+                              onDragStart={() => setDraggedFavKey(fav.key)}
+                              onDragOver={(e) => e.preventDefault()}
+                              onDrop={() => {
+                                if (
+                                  !current ||
+                                  !draggedFavKey ||
+                                  draggedFavKey === fav.key ||
+                                  !favourites
+                                ) {
+                                  return;
+                                }
+                                const keys: string[] = favourites.map((f) => f.key);
+                                const fromIdx = keys.indexOf(draggedFavKey);
+                                const toIdx = keys.indexOf(fav.key);
+                                if (fromIdx === -1 || toIdx === -1) return;
+                                keys.splice(fromIdx, 1);
+                                keys.splice(toIdx, 0, draggedFavKey);
+                                setDraggedFavKey(null);
+                                void reorderFavouritesMutation({
+                                  workspaceId: current,
+                                  orderedKeys: keys,
+                                });
+                              }}
+                              className={`group relative flex h-[138px] w-[131px] flex-col justify-between rounded-xl border p-3 hover:shadow-md transition shrink-0 cursor-grab active:cursor-grabbing ${st.bg}`}
+                            >
+                              {current && (
+                                <button
+                                  type="button"
+                                  aria-label={`Remove ${fav.label}`}
+                                  onClick={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    void removeFavouriteMutation({
+                                      workspaceId: current,
+                                      moduleKey: fav.key,
+                                    });
+                                  }}
+                                  className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 rounded-full p-0.5 bg-white/80 text-slate-500 hover:text-red-600 transition"
+                                >
+                                  <X className="h-3.5 w-3.5" />
+                                </button>
+                              )}
+                              <Link
+                                href={fav.href}
+                                className="flex h-full flex-col justify-between"
+                              >
+                                <div
+                                  className={`flex h-10 w-10 items-center justify-center rounded-lg ${st.badge}`}
+                                >
+                                  {fav.category === "employee" ? (
+                                    <Users className={`h-5 w-5 ${st.iconColor}`} />
+                                  ) : fav.category === "payroll" ? (
+                                    <Layers className={`h-5 w-5 ${st.iconColor}`} />
+                                  ) : fav.category === "leave" ? (
+                                    <Calendar className={`h-5 w-5 ${st.iconColor}`} />
+                                  ) : fav.category === "attendance" ? (
+                                    <Clock className={`h-5 w-5 ${st.iconColor}`} />
+                                  ) : (
+                                    <FileText className={`h-5 w-5 ${st.iconColor}`} />
+                                  )}
+                                </div>
+                                <span className="text-xs font-semibold text-[#171E25] leading-tight line-clamp-2">
+                                  {fav.label}
+                                </span>
+                              </Link>
+                            </div>
+                          );
+                        })}
+                      </div>
                     </div>
+
+                    {showAddFavModal && current && (
+                      <div className="mt-3 rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
+                        <div className="flex items-center justify-between mb-2">
+                          <span className="text-xs font-semibold text-slate-700">
+                            Add Admin Module to Favourites
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setShowAddFavModal(false)}
+                            className="text-slate-400 hover:text-slate-600"
+                          >
+                            <X className="h-4 w-4" />
+                          </button>
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                          {[
+                            { key: "add-employee", label: "Add Employee" },
+                            { key: "employee-directory", label: "Employee Directory" },
+                            { key: "process-payroll", label: "Process Payroll" },
+                            { key: "payroll-inputs", label: "Update Payroll Data" },
+                            { key: "fnf-settlement", label: "Full & Final (F&F)" },
+                            { key: "leave-management", label: "Leave Management" },
+                            { key: "attendance", label: "Attendance" },
+                            { key: "reports", label: "Statutory Reports" },
+                            { key: "engage", label: "Engage" },
+                          ].map((mod) => {
+                            const alreadyAdded = (favourites ?? []).some(
+                              (f) => f.key === mod.key,
+                            );
+                            return (
+                              <button
+                                key={mod.key}
+                                type="button"
+                                disabled={alreadyAdded}
+                                onClick={async () => {
+                                  await addFavouriteMutation({
+                                    workspaceId: current,
+                                    moduleKey: mod.key,
+                                  });
+                                  setShowAddFavModal(false);
+                                }}
+                                className={`rounded-lg px-2.5 py-1 text-xs font-medium border transition ${
+                                  alreadyAdded
+                                    ? "bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed"
+                                    : "bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100"
+                                }`}
+                              >
+                                + {mod.label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
                   </div>
 
                   {/* B. My Tasks & Direct Action Approvals */}

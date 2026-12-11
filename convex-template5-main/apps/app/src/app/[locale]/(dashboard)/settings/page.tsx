@@ -64,7 +64,7 @@ export default function DashboardSettings() {
     await performLogout({
       signOut,
       timeoutMs: 3500,
-      redirectTo: "/",
+      redirectTo: "/login",
     });
   };
 

@@ -16,6 +16,19 @@ const modules: Record<string, () => Promise<unknown>> = {
   "./_generated/server.js": () => import("./_generated/server.js"),
 };
 
+async function withSession(
+  t: ReturnType<typeof convexTest>,
+  userId: any,
+) {
+  const sessionId = await t.run(async (ctx) =>
+    ctx.db.insert("authSessions", {
+      userId,
+      expirationTime: Date.now() + 86400_000,
+    }),
+  );
+  return t.withIdentity({ subject: `${userId}|${sessionId}` });
+}
+
 describe("P2 Batch 1: Maker-Checker & Salary Validation (SEC-009 & NEW-011)", () => {
   it("SEC-009: enforces workspace-policy single-admin exception, strict multi-admin separation, and explicit historical reconciliation", async () => {
     const t = convexTest(schema, modules);
@@ -109,11 +122,11 @@ describe("P2 Batch 1: Maker-Checker & Salary Validation (SEC-009 & NEW-011)", ()
         };
       });
 
-    const asAdmin1 = t.withIdentity({ subject: admin1 });
-    const asAdmin2 = t.withIdentity({ subject: admin2 });
-    const asEmpA = t.withIdentity({ subject: empA });
-    const asAdminB = t.withIdentity({ subject: adminB });
-    const asSolo = t.withIdentity({ subject: soloAdmin });
+    const asAdmin1 = await withSession(t, admin1);
+    const asAdmin2 = await withSession(t, admin2);
+    const asEmpA = await withSession(t, empA);
+    const asAdminB = await withSession(t, adminB);
+    const asSolo = await withSession(t, soloAdmin);
 
     // Negative: Employee & Cross-tenant Admin B cannot approve or change policy
     await expect(
@@ -242,10 +255,10 @@ describe("P2 Batch 1: Maker-Checker & Salary Validation (SEC-009 & NEW-011)", ()
         };
       });
 
-    const asAdmin1 = t.withIdentity({ subject: admin1 });
-    const asAdmin2 = t.withIdentity({ subject: admin2 });
-    const asAdminB = t.withIdentity({ subject: adminB });
-    const asSolo = t.withIdentity({ subject: soloAdmin });
+    const asAdmin1 = await withSession(t, admin1);
+    const asAdmin2 = await withSession(t, admin2);
+    const asAdminB = await withSession(t, adminB);
+    const asSolo = await withSession(t, soloAdmin);
 
     // Negative: Invalid gross, negative basic, and reconciliation mismatch
     await expect(

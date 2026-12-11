@@ -62,7 +62,7 @@ export function Sidebar() {
       await performLogout({
         signOut,
         timeoutMs: 3500,
-        redirectTo: "/",
+        redirectTo: "/login",
         onError: () => {
           setLogoutError("Sign out error, redirecting...");
         },

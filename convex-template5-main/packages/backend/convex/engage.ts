@@ -341,7 +341,10 @@ export const listKudos = query({
 
     return kudosList.map((k) => ({
       ...k,
-      senderName: empMap.get(k.senderEmployeeId) || "Colleague",
+      senderName:
+        (k.senderEmployeeId ? empMap.get(k.senderEmployeeId) : undefined) ||
+        k.senderName ||
+        "Workspace Admin",
       receiverName: empMap.get(k.receiverEmployeeId) || "Colleague",
     }));
   },
@@ -357,7 +360,7 @@ export const sendKudos = mutation({
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
     if (!userId) throw new ConvexError("Not authenticated");
-    await requireMember(ctx, userId, args.workspaceId);
+    const member = await requireMember(ctx, userId, args.workspaceId);
 
     const me = await ctx.db
       .query("employees")
@@ -366,11 +369,14 @@ export const sendKudos = mutation({
       )
       .first();
 
-    if (!me) {
+    const isAdminOrOwner =
+      member.role === "admin" || member.role === "owner";
+
+    if (!me && !isAdminOrOwner) {
       throw new ConvexError("You must have an employee profile to give kudos.");
     }
 
-    if (me._id === args.receiverEmployeeId) {
+    if (me && me._id === args.receiverEmployeeId) {
       throw new ConvexError("You cannot give kudos to yourself.");
     }
 
@@ -383,10 +389,15 @@ export const sendKudos = mutation({
       throw new ConvexError("Recognition message cannot be empty.");
     }
 
+    const senderUser = !me ? await ctx.db.get(userId) : null;
     const now = Date.now();
     const id = await ctx.db.insert("kudos", {
       workspaceId: args.workspaceId,
-      senderEmployeeId: me._id,
+      senderEmployeeId: me?._id,
+      senderUserId: !me ? userId : undefined,
+      senderName: !me
+        ? senderUser?.name || senderUser?.email || "Workspace Admin"
+        : undefined,
       receiverEmployeeId: args.receiverEmployeeId,
       message: args.message.trim(),
       badge: args.badge || "Team Player",

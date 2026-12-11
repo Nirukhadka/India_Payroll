@@ -1,0 +1,574 @@
+{
+  "url": "https://victorchasex.greythr.com/ngapp/employee/v2/admin/addemployee/v2/admin/addemployee/basic-info",
+  "title": "greytHR",
+  "fields": [
+    {
+      "tag": "input",
+      "text": "",
+      "name": "",
+      "type": "text",
+      "placeholder": "Search here",
+      "required": false
+    },
+    {
+      "tag": "label",
+      "text": "Employee Number Series",
+      "name": "",
+      "type": "",
+      "placeholder": "",
+      "required": false
+    },
+    {
+      "tag": "select",
+      "text": "---Select--- Manual EntryPermanent EmployeesTemporary Employees",
+      "name": "series",
+      "type": "",
+      "placeholder": "",
+      "required": true
+    },
+    {
+      "tag": "input",
+      "text": "",
+      "name": "",
+      "type": "text",
+      "placeholder": "",
+      "required": false
+    },
+    {
+      "tag": "label",
+      "text": "Please select valid employee series.",
+      "name": "",
+      "type": "",
+      "placeholder": "",
+      "required": false
+    },
+    {
+      "tag": "label",
+      "text": "Employee No",
+      "name": "",
+      "type": "",
+      "placeholder": "",
+      "required": false
+    },
+    {
+      "tag": "input",
+      "text": "",
+      "name": "employeeNo",
+      "type": "text",
+      "placeholder": "",
+      "required": true
+    },
+    {
+      "tag": "label",
+      "text": "Please enter valid employee no.",
+      "name": "",
+      "type": "",
+      "placeholder": "",
+      "required": false
+    },
+    {
+      "tag": "label",
+      "text": "Name",
+      "name": "",
+      "type": "",
+      "placeholder": "",
+      "required": false
+    },
+    {
+      "tag": "input",
+      "text": "",
+      "name": "name",
+      "type": "text",
+      "placeholder": "",
+      "required": true
+    },
+    {
+      "tag": "label",
+      "text": "Please enter the employee name.",
+      "name": "",
+      "type": "",
+      "placeholder": "",
+      "required": false
+    },
+    {
+      "tag": "label",
+      "text": "Date Of Birth",
+      "name": "",
+      "type": "",
+      "placeholder": "",
+      "required": false
+    },
+    {
+      "tag": "input",
+      "text": "",
+      "name": "dob",
+      "type": "text",
+      "placeholder": "",
+      "required": false
+    },
+    {
+      "tag": "label",
+      "text": "",
+      "name": "",
+      "type": "",
+      "placeholder": "",
+      "required": false
+    },
+    {
+      "tag": "label",
+      "text": "Aadhaar Number",
+      "name": "",
+      "type": "",
+      "placeholder": "",
+      "required": false
+    },
+    {
+      "tag": "input",
+      "text": "",
+      "name": "aadhaar",
+      "type": "text",
+      "placeholder": "",
+      "required": false
+    },
+    {
+      "tag": "label",
+      "text": "",
+      "name": "",
+      "type": "",
+      "placeholder": "",
+      "required": false
+    },
+    {
+      "tag": "label",
+      "text": "Gender",
+      "name": "",
+      "type": "",
+      "placeholder": "",
+      "required": false
+    },
+    {
+      "tag": "label",
+      "text": "Male",
+      "name": "",
+      "type": "",
+      "placeholder": "",
+      "required": false
+    },
+    {
+      "tag": "input",
+      "text": "",
+      "name": "sex",
+      "type": "radio",
+      "placeholder": "",
+      "required": true
+    },
+    {
+      "tag": "label",
+      "text": "Female",
+      "name": "",
+      "type": "",
+      "placeholder": "",
+      "required": false
+    },
+    {
+      "tag": "input",
+      "text": "",
+      "name": "sex",
+      "type": "radio",
+      "placeholder": "",
+      "required": true
+    },
+    {
+      "tag": "label",
+      "text": "Others",
+      "name": "",
+      "type": "",
+      "placeholder": "",
+      "required": false
+    },
+    {
+      "tag": "input",
+      "text": "",
+      "name": "sex",
+      "type": "radio",
+      "placeholder": "",
+      "required": true
+    },
+    {
+      "tag": "label",
+      "text": "Reporting Manager",
+      "name": "",
+      "type": "",
+      "placeholder": "",
+      "required": false
+    },
+    {
+      "tag": "input",
+      "text": "",
+      "name": "manager",
+      "type": "hidden",
+      "placeholder": "",
+      "required": false
+    },
+    {
+      "tag": "input",
+      "text": "",
+      "name": "",
+      "type": "text",
+      "placeholder": "",
+      "required": false
+    },
+    {
+      "tag": "label",
+      "text": "",
+      "name": "",
+      "type": "",
+      "placeholder": "",
+      "required": false
+    },
+    {
+      "tag": "label",
+      "text": "Status",
+      "name": "",
+      "type": "",
+      "placeholder": "",
+      "required": false
+    },
+    {
+      "tag": "select",
+      "text": "---Select--- ConfirmedConsultantProbation",
+      "name": "status",
+      "type": "",
+      "placeholder": "",
+      "required": false
+    },
+    {
+      "tag": "input",
+      "text": "",
+      "name": "",
+      "type": "text",
+      "placeholder": "",
+      "required": false
+    },
+    {
+      "tag": "label",
+      "text": "",
+      "name": "",
+      "type": "",
+      "placeholder": "",
+      "required": false
+    },
+    {
+      "tag": "label",
+      "text": "Date Of Joining",
+      "name": "",
+      "type": "",
+      "placeholder": "",
+      "required": false
+    },
+    {
+      "tag": "input",
+      "text": "",
+      "name": "doj",
+      "type": "text",
+      "placeholder": "",
+      "required": true
+    },
+    {
+      "tag": "label",
+      "text": "Please enter join date.",
+      "name": "",
+      "type": "",
+      "placeholder": "",
+      "required": false
+    },
+    {
+      "tag": "label",
+      "text": "Referred By",
+      "name": "",
+      "type": "",
+      "placeholder": "",
+      "required": false
+    },
+    {
+      "tag": "input",
+      "text": "",
+      "name": "referredByEmployee",
+      "type": "hidden",
+      "placeholder": "",
+      "required": false
+    },
+    {
+      "tag": "input",
+      "text": "",
+      "name": "",
+      "type": "text",
+      "placeholder": "",
+      "required": false
+    },
+    {
+      "tag": "label",
+      "text": "",
+      "name": "",
+      "type": "",
+      "placeholder": "",
+      "required": false
+    },
+    {
+      "tag": "label",
+      "text": "",
+      "name": "",
+      "type": "",
+      "placeholder": "",
+      "required": false
+    },
+    {
+      "tag": "label",
+      "text": "Allow the employee to fill in their information",
+      "name": "",
+      "type": "",
+      "placeholder": "",
+      "required": false
+    },
+    {
+      "tag": "input",
+      "text": "",
+      "name": "onboardingStatus",
+      "type": "checkbox",
+      "placeholder": "",
+      "required": false
+    },
+    {
+      "tag": "label",
+      "text": "Probation Period",
+      "name": "",
+      "type": "",
+      "placeholder": "",
+      "required": false
+    },
+    {
+      "tag": "input",
+      "text": "",
+      "name": "probationPeriods",
+      "type": "number",
+      "placeholder": "",
+      "required": false
+    },
+    {
+      "tag": "label",
+      "text": "",
+      "name": "",
+      "type": "",
+      "placeholder": "",
+      "required": false
+    },
+    {
+      "tag": "label",
+      "text": "Confirmation Date",
+      "name": "",
+      "type": "",
+      "placeholder": "",
+      "required": false
+    },
+    {
+      "tag": "input",
+      "text": "",
+      "name": "doc",
+      "type": "text",
+      "placeholder": "",
+      "required": false
+    },
+    {
+      "tag": "label",
+      "text": "",
+      "name": "",
+      "type": "",
+      "placeholder": "",
+      "required": false
+    },
+    {
+      "tag": "label",
+      "text": "Email",
+      "name": "",
+      "type": "",
+      "placeholder": "",
+      "required": false
+    },
+    {
+      "tag": "input",
+      "text": "",
+      "name": "email",
+      "type": "email",
+      "placeholder": "",
+      "required": false
+    },
+    {
+      "tag": "label",
+      "text": "",
+      "name": "",
+      "type": "",
+      "placeholder": "",
+      "required": false
+    },
+    {
+      "tag": "label",
+      "text": "Mobile Number",
+      "name": "",
+      "type": "",
+      "placeholder": "",
+      "required": false
+    },
+    {
+      "tag": "input",
+      "text": "",
+      "name": "contactNo",
+      "type": "text",
+      "placeholder": "",
+      "required": false
+    },
+    {
+      "tag": "label",
+      "text": "",
+      "name": "",
+      "type": "",
+      "placeholder": "",
+      "required": false
+    },
+    {
+      "tag": "label",
+      "text": "Emergency Contact Name",
+      "name": "",
+      "type": "",
+      "placeholder": "",
+      "required": false
+    },
+    {
+      "tag": "input",
+      "text": "",
+      "name": "emergencyContactName",
+      "type": "text",
+      "placeholder": "",
+      "required": false
+    },
+    {
+      "tag": "label",
+      "text": "",
+      "name": "",
+      "type": "",
+      "placeholder": "",
+      "required": false
+    },
+    {
+      "tag": "label",
+      "text": "Emergency Contact Number",
+      "name": "",
+      "type": "",
+      "placeholder": "",
+      "required": false
+    },
+    {
+      "tag": "input",
+      "text": "",
+      "name": "emergencyContactNo",
+      "type": "text",
+      "placeholder": "",
+      "required": false
+    },
+    {
+      "tag": "label",
+      "text": "",
+      "name": "",
+      "type": "",
+      "placeholder": "",
+      "required": false
+    },
+    {
+      "tag": "label",
+      "text": "Father's name",
+      "name": "",
+      "type": "",
+      "placeholder": "",
+      "required": false
+    },
+    {
+      "tag": "input",
+      "text": "",
+      "name": "fatherName",
+      "type": "text",
+      "placeholder": "",
+      "required": false
+    },
+    {
+      "tag": "label",
+      "text": "",
+      "name": "",
+      "type": "",
+      "placeholder": "",
+      "required": false
+    },
+    {
+      "tag": "label",
+      "text": "Spouse Name",
+      "name": "",
+      "type": "",
+      "placeholder": "",
+      "required": false
+    },
+    {
+      "tag": "input",
+      "text": "",
+      "name": "spouseName",
+      "type": "text",
+      "placeholder": "",
+      "required": false
+    },
+    {
+      "tag": "label",
+      "text": "",
+      "name": "",
+      "type": "",
+      "placeholder": "",
+      "required": false
+    },
+    {
+      "tag": "select",
+      "text": "JanFebMarAprMayJunJulAugSepOctNovDec",
+      "name": "",
+      "type": "",
+      "placeholder": "",
+      "required": false
+    },
+    {
+      "tag": "select",
+      "text": "201620172018201920202021202220232024202520262027202820292030203120322033203420352036",
+      "name": "",
+      "type": "",
+      "placeholder": "",
+      "required": false
+    },
+    {
+      "tag": "input",
+      "text": "",
+      "name": "",
+      "type": "",
+      "placeholder": "",
+      "required": false
+    }
+  ],
+  "buttons": [
+    "Previous",
+    "Next",
+    "Cancel",
+    "OK",
+    "Confirm",
+    "Apps",
+    "Main",
+    "Information",
+    "Admin",
+    "Setup",
+    "Settings",
+    "Log Out",
+    "Payroll Month: Dec'26",
+    "search"
+  ]
+}

@@ -23,7 +23,7 @@ import {
   X,
 } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { WorkflowHeader } from "../workflow-header";
 
 interface TicketRecord {
@@ -54,6 +54,17 @@ export default function HelpDeskWorkflowPage() {
   const [resolutionRemarks, setResolutionRemarks] = useState("");
   const [actionSuccessMsg, setActionSuccessMsg] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        if (selectedTicket) setSelectedTicket(null);
+        if (resolveModalTicket) setResolveModalTicket(null);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [selectedTicket, resolveModalTicket]);
 
   // Live queries & mutations
   const liveTickets = useQuery(

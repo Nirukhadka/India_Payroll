@@ -34,8 +34,11 @@ const modules: ModuleLoader =
         "./_generated/server.js": () => import("./_generated/server.js"),
       };
 
+const sessionByUser = new Map<string, string>();
 const as = (userId: Id<"users">) => ({
-  subject: userId,
+  subject: sessionByUser.has(userId)
+    ? `${userId}|${sessionByUser.get(userId)}`
+    : userId,
   issuer: "https://auth.indiapaypayroll.com",
 });
 
@@ -49,6 +52,13 @@ async function setupSyntheticWorkspace(t: TestHarness) {
       email: "synth-admin@indiapay.test",
       emailVerificationTime: now,
     });
+    sessionByUser.set(
+      adminUser,
+      await ctx.db.insert("authSessions", {
+        userId: adminUser,
+        expirationTime: now + 86400_000,
+      }),
+    );
     const empAUser = await ctx.db.insert("users", {
       name: "Aarav Revision",
       email: "aarav@indiapay.test",

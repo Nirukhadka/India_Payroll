@@ -39,7 +39,7 @@ export const ResendOTP = Email({
       });
       if (res.ok) return;
       const errorText = await res.text();
-      if (process.env.SMTP_HOST) {
+      if (process.env.SMTP_HOST || process.env.OLLASTACK_API_KEY || process.env.OLLASTACK_API_TOKEN) {
         await ctx?.runAction(internal.email.sendEmail, {
           to: email,
           subject: "Your sign-in code",

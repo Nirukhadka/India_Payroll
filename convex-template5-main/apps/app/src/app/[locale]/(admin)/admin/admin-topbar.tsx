@@ -180,7 +180,7 @@ export function AdminTopbar({
       await performLogout({
         signOut,
         timeoutMs: 3500,
-        redirectTo: "/",
+        redirectTo: "/login",
       });
     } catch {
       cleanClientSessionStorage();
@@ -226,7 +226,7 @@ export function AdminTopbar({
     <>
       <header className="relative flex h-[58px] w-full shrink-0 items-center justify-between bg-white px-3 sm:px-5 z-40 select-none border-b border-[#E2E8F0]">
         {/* Left: 9-Dot App Launcher + Company Identity Pill + Module Selector / Children */}
-        <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+        <div className="flex items-center gap-2 sm:gap-4 min-w-0 flex-1 mr-2">
           {/* 9-Dot App Launcher Button */}
           <button
             type="button"
@@ -297,114 +297,7 @@ export function AdminTopbar({
           {/* Custom Module Navigation Children (Single Row Header matching greytHR) */}
           {children ? (
             <div className="flex items-center">{children}</div>
-          ) : (
-            <>
-              {/* Default Module Navigation if no custom children passed */}
-              {!isWelcomePage && (
-                <div
-                  className="relative"
-                  ref={moreMenuRef}
-                  onMouseEnter={() => setMoreMenuOpen(true)}
-                  onMouseLeave={() => setMoreMenuOpen(false)}
-                >
-                  <button
-                    type="button"
-                    onClick={() => setMoreMenuOpen((prev) => !prev)}
-                    aria-expanded={moreMenuOpen}
-                    className={`flex items-center gap-1.5 rounded-[6px] px-2.5 py-1 text-xs font-medium transition ${
-                      moreMenuOpen
-                        ? "bg-[#EDF2F7] text-[#1A202C]"
-                        : "text-[#4A5568] hover:bg-[#F7FAFC] hover:text-[#1A202C]"
-                    }`}
-                  >
-                    <span>More</span>
-                    <ChevronDown
-                      className={`h-3.5 w-3.5 text-[#718096] transition-transform duration-150 ${
-                        moreMenuOpen ? "rotate-180 text-[#1A202C]" : ""
-                      }`}
-                    />
-                  </button>
-
-                  {/* Multi-Level Flyout Navigation Popover */}
-                  {moreMenuOpen && (
-                    <div
-                      className="absolute left-0 top-full mt-1.5 z-50 flex rounded-[8px] border border-[#E2E8F0] bg-white shadow-[0_4px_12px_rgba(0,0,0,0.1)]"
-                      style={{ minHeight: "220px" }}
-                    >
-                      {/* Level 1: Categories Menu (Main, Information, Admin, Setup) */}
-                      <div className="w-[170px] border-r border-[#E2E8F0] py-2 bg-white rounded-l-[8px]">
-                        {Object.entries(MORE_CATEGORIES).map(
-                          ([catKey, cat]) => {
-                            const isSelected = hoveredCategory === catKey;
-                            return (
-                              <div
-                                key={catKey}
-                                onMouseEnter={() => setHoveredCategory(catKey)}
-                                className={`group flex items-center justify-between px-3.5 py-2 cursor-pointer transition select-none ${
-                                  isSelected
-                                    ? "bg-[#F7FAFC] text-[#1A202C] font-semibold"
-                                    : "text-[#4A5568] hover:bg-[#F7FAFC] hover:text-[#1A202C]"
-                                }`}
-                              >
-                                <div className="flex items-center gap-2">
-                                  <div
-                                    className={`w-1 h-3.5 rounded-full transition-all ${
-                                      isSelected
-                                        ? "bg-[#00A389]"
-                                        : "bg-transparent"
-                                    }`}
-                                  />
-                                  <span className="text-[14px]">
-                                    {cat.label}
-                                  </span>
-                                </div>
-                                <ChevronRight
-                                  className={`h-3.5 w-3.5 text-[#A0AEC0] group-hover:text-[#4A5568] group-hover:translate-x-0.5 transition-all ${
-                                    isSelected
-                                      ? "text-[#4A5568] translate-x-0.5"
-                                      : ""
-                                  }`}
-                                />
-                              </div>
-                            );
-                          },
-                        )}
-                      </div>
-
-                      {/* Level 2: Submenu Flyout (Items for Selected Category) */}
-                      <div
-                        className="w-[220px] py-2 bg-white rounded-r-[8px] max-h-[380px] overflow-y-auto"
-                        style={{
-                          scrollbarWidth: "thin",
-                          scrollbarColor: "#CBD5E0 #F7FAFC",
-                        }}
-                      >
-                        {hoveredCategory && MORE_CATEGORIES[hoveredCategory] ? (
-                          <div className="space-y-0.5">
-                            {MORE_CATEGORIES[hoveredCategory].items.map(
-                              (item) => (
-                                <Link
-                                  key={item.label}
-                                  href={item.href}
-                                  onClick={() => setMoreMenuOpen(false)}
-                                  className="flex items-center gap-2.5 px-3.5 py-2 text-[14px] text-[#4A5568] hover:bg-[#F7FAFC] hover:text-[#1A202C] transition select-none group"
-                                >
-                                  <div className="w-1 h-1 rounded-full bg-[#00A389] shrink-0 group-hover:scale-125 transition-transform" />
-                                  <span className="truncate group-hover:translate-x-0.5 transition-transform">
-                                    {item.label}
-                                  </span>
-                                </Link>
-                              ),
-                            )}
-                          </div>
-                        ) : null}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )}
-            </>
-          )}
+          ) : null}
         </div>
 
         {/* Right: Global Search Anything + Keyboard Indicator + AI Quick Action + Settings Dropdown + Logout */}

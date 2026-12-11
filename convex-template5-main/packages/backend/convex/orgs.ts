@@ -36,7 +36,7 @@ export async function requireRole(
   if (m.status === "suspended") {
     throw new ConvexError("Forbidden: Member is suspended in this workspace");
   }
-  const user = await ctx.db.get(userId);
+  const user = (await ctx.db.get(userId)) as Record<string, unknown> | null;
   if (
     !user ||
     user.deletedAt ||

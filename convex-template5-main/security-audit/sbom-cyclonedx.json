@@ -1,0 +1,470 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.5",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-02T13:38:10.998Z",
+    "component": {
+      "type": "application",
+      "name": "indiapay-monorepo",
+      "version": "0.1.0"
+    }
+  },
+  "components": [
+    {
+      "type": "library",
+      "name": "@auth/core",
+      "version": "0.37.0",
+      "scope": "optional",
+      "purl": "pkg:npm/%40auth/core@0.37.0"
+    },
+    {
+      "type": "library",
+      "name": "@biomejs/biome",
+      "version": "1.8.3",
+      "scope": "optional",
+      "purl": "pkg:npm/%40biomejs/biome@1.8.3"
+    },
+    {
+      "type": "library",
+      "name": "@t3-oss/env-nextjs",
+      "version": "^0.11.1",
+      "scope": "optional",
+      "purl": "pkg:npm/%40t3-oss/env-nextjs@0.11.1"
+    },
+    {
+      "type": "library",
+      "name": "chalk",
+      "version": "^4.1.2",
+      "scope": "optional",
+      "purl": "pkg:npm/chalk@4.1.2"
+    },
+    {
+      "type": "library",
+      "name": "dotenv",
+      "version": "^16.4.5",
+      "scope": "optional",
+      "purl": "pkg:npm/dotenv@16.4.5"
+    },
+    {
+      "type": "library",
+      "name": "ora",
+      "version": "^5.4.1",
+      "scope": "optional",
+      "purl": "pkg:npm/ora@5.4.1"
+    },
+    {
+      "type": "library",
+      "name": "ts-node",
+      "version": "^10.9.2",
+      "scope": "optional",
+      "purl": "pkg:npm/ts-node@10.9.2"
+    },
+    {
+      "type": "library",
+      "name": "tsx",
+      "version": "^4.19.1",
+      "scope": "optional",
+      "purl": "pkg:npm/tsx@4.19.1"
+    },
+    {
+      "type": "library",
+      "name": "turbo",
+      "version": "2.1.1",
+      "scope": "optional",
+      "purl": "pkg:npm/turbo@2.1.1"
+    },
+    {
+      "type": "library",
+      "name": "typescript",
+      "version": "^5.5.4",
+      "scope": "optional",
+      "purl": "pkg:npm/typescript@5.5.4"
+    },
+    {
+      "type": "library",
+      "name": "@convex-dev/auth",
+      "version": "^0.0.80",
+      "scope": "required",
+      "purl": "pkg:npm/%40convex-dev/auth@0.0.80"
+    },
+    {
+      "type": "library",
+      "name": "@convex-dev/polar",
+      "version": "npm:@erquhart/convex-polar@0.2.0-alpha.5",
+      "scope": "required",
+      "purl": "pkg:npm/%40convex-dev/polar@npm:@erquhart/convex-polar@0.2.0-alpha.5"
+    },
+    {
+      "type": "library",
+      "name": "@google/genai",
+      "version": "^3.2.0",
+      "scope": "required",
+      "purl": "pkg:npm/%40google/genai@3.2.0"
+    },
+    {
+      "type": "library",
+      "name": "@polar-sh/sdk",
+      "version": "^0.26.1",
+      "scope": "required",
+      "purl": "pkg:npm/%40polar-sh/sdk@0.26.1"
+    },
+    {
+      "type": "library",
+      "name": "@tanstack/react-form",
+      "version": "^0.33.0",
+      "scope": "required",
+      "purl": "pkg:npm/%40tanstack/react-form@0.33.0"
+    },
+    {
+      "type": "library",
+      "name": "@tanstack/zod-form-adapter",
+      "version": "^0.33.0",
+      "scope": "required",
+      "purl": "pkg:npm/%40tanstack/zod-form-adapter@0.33.0"
+    },
+    {
+      "type": "library",
+      "name": "@v1/analytics",
+      "version": "workspace:*",
+      "scope": "required",
+      "purl": "pkg:npm/%40v1/analytics@workspace:*"
+    },
+    {
+      "type": "library",
+      "name": "@v1/backend",
+      "version": "workspace:*",
+      "scope": "required",
+      "purl": "pkg:npm/%40v1/backend@workspace:*"
+    },
+    {
+      "type": "library",
+      "name": "@v1/ui",
+      "version": "workspace:*",
+      "scope": "required",
+      "purl": "pkg:npm/%40v1/ui@workspace:*"
+    },
+    {
+      "type": "library",
+      "name": "@xixixao/uploadstuff",
+      "version": "^0.0.5",
+      "scope": "required",
+      "purl": "pkg:npm/%40xixixao/uploadstuff@0.0.5"
+    },
+    {
+      "type": "library",
+      "name": "convex",
+      "version": "^1.19.2",
+      "scope": "required",
+      "purl": "pkg:npm/convex@1.19.2"
+    },
+    {
+      "type": "library",
+      "name": "dub",
+      "version": "^0.36.5",
+      "scope": "required",
+      "purl": "pkg:npm/dub@0.36.5"
+    },
+    {
+      "type": "library",
+      "name": "geist",
+      "version": "^1.3.1",
+      "scope": "required",
+      "purl": "pkg:npm/geist@1.3.1"
+    },
+    {
+      "type": "library",
+      "name": "next",
+      "version": "^14.2.35",
+      "scope": "required",
+      "purl": "pkg:npm/next@14.2.35"
+    },
+    {
+      "type": "library",
+      "name": "next-international",
+      "version": "^1.2.4",
+      "scope": "required",
+      "purl": "pkg:npm/next-international@1.2.4"
+    },
+    {
+      "type": "library",
+      "name": "next-safe-action",
+      "version": "^7.9.0",
+      "scope": "required",
+      "purl": "pkg:npm/next-safe-action@7.9.0"
+    },
+    {
+      "type": "library",
+      "name": "next-themes",
+      "version": "^0.3.0",
+      "scope": "required",
+      "purl": "pkg:npm/next-themes@0.3.0"
+    },
+    {
+      "type": "library",
+      "name": "nuqs",
+      "version": "^1.18.0",
+      "scope": "required",
+      "purl": "pkg:npm/nuqs@1.18.0"
+    },
+    {
+      "type": "library",
+      "name": "react",
+      "version": "^18.3.1",
+      "scope": "required",
+      "purl": "pkg:npm/react@18.3.1"
+    },
+    {
+      "type": "library",
+      "name": "react-dom",
+      "version": "^18.3.1",
+      "scope": "required",
+      "purl": "pkg:npm/react-dom@18.3.1"
+    },
+    {
+      "type": "library",
+      "name": "remeda",
+      "version": "^2.14.0",
+      "scope": "required",
+      "purl": "pkg:npm/remeda@2.14.0"
+    },
+    {
+      "type": "library",
+      "name": "sonner",
+      "version": "^2.0.7",
+      "scope": "required",
+      "purl": "pkg:npm/sonner@2.0.7"
+    },
+    {
+      "type": "library",
+      "name": "xlsx",
+      "version": "^0.18.5",
+      "scope": "required",
+      "purl": "pkg:npm/xlsx@0.18.5"
+    },
+    {
+      "type": "library",
+      "name": "zod",
+      "version": "^3.23.8",
+      "scope": "required",
+      "purl": "pkg:npm/zod@3.23.8"
+    },
+    {
+      "type": "library",
+      "name": "@opennextjs/cloudflare",
+      "version": "0.5.10",
+      "scope": "optional",
+      "purl": "pkg:npm/%40opennextjs/cloudflare@0.5.10"
+    },
+    {
+      "type": "library",
+      "name": "@sentry/nextjs",
+      "version": "^8",
+      "scope": "optional",
+      "purl": "pkg:npm/%40sentry/nextjs@8"
+    },
+    {
+      "type": "library",
+      "name": "@types/node",
+      "version": "^22",
+      "scope": "optional",
+      "purl": "pkg:npm/%40types/node@22"
+    },
+    {
+      "type": "library",
+      "name": "@types/react",
+      "version": "^18",
+      "scope": "optional",
+      "purl": "pkg:npm/%40types/react@18"
+    },
+    {
+      "type": "library",
+      "name": "@types/react-dom",
+      "version": "^18",
+      "scope": "optional",
+      "purl": "pkg:npm/%40types/react-dom@18"
+    },
+    {
+      "type": "library",
+      "name": "wrangler",
+      "version": "3.114.15",
+      "scope": "optional",
+      "purl": "pkg:npm/wrangler@3.114.15"
+    },
+    {
+      "type": "library",
+      "name": "@calcom/embed-react",
+      "version": "^1.5.0",
+      "scope": "required",
+      "purl": "pkg:npm/%40calcom/embed-react@1.5.0"
+    },
+    {
+      "type": "library",
+      "name": "@convex-dev/polar",
+      "version": "npm:@erquhart/convex-polar@0.2.0-alpha.3",
+      "scope": "required",
+      "purl": "pkg:npm/%40convex-dev/polar@npm:@erquhart/convex-polar@0.2.0-alpha.3"
+    },
+    {
+      "type": "library",
+      "name": "lucide-react",
+      "version": "^0.438.0",
+      "scope": "required",
+      "purl": "pkg:npm/lucide-react@0.438.0"
+    },
+    {
+      "type": "library",
+      "name": "usehooks-ts",
+      "version": "^3.1.0",
+      "scope": "required",
+      "purl": "pkg:npm/usehooks-ts@3.1.0"
+    },
+    {
+      "type": "library",
+      "name": "convex-helpers",
+      "version": "^0.1.63",
+      "scope": "required",
+      "purl": "pkg:npm/convex-helpers@0.1.63"
+    },
+    {
+      "type": "library",
+      "name": "nodemailer",
+      "version": "^8.0.11",
+      "scope": "required",
+      "purl": "pkg:npm/nodemailer@8.0.11"
+    },
+    {
+      "type": "library",
+      "name": "openai",
+      "version": "^4.61.1",
+      "scope": "required",
+      "purl": "pkg:npm/openai@4.61.1"
+    },
+    {
+      "type": "library",
+      "name": "standardwebhooks",
+      "version": "^1.0.0",
+      "scope": "required",
+      "purl": "pkg:npm/standardwebhooks@1.0.0"
+    },
+    {
+      "type": "library",
+      "name": "@types/nodemailer",
+      "version": "^8.0.1",
+      "scope": "optional",
+      "purl": "pkg:npm/%40types/nodemailer@8.0.1"
+    },
+    {
+      "type": "library",
+      "name": "convex-test",
+      "version": "0.0.37",
+      "scope": "optional",
+      "purl": "pkg:npm/convex-test@0.0.37"
+    },
+    {
+      "type": "library",
+      "name": "@radix-ui/react-avatar",
+      "version": "^1.1.0",
+      "scope": "required",
+      "purl": "pkg:npm/%40radix-ui/react-avatar@1.1.0"
+    },
+    {
+      "type": "library",
+      "name": "@radix-ui/react-dialog",
+      "version": "^1.1.1",
+      "scope": "required",
+      "purl": "pkg:npm/%40radix-ui/react-dialog@1.1.1"
+    },
+    {
+      "type": "library",
+      "name": "@radix-ui/react-dropdown-menu",
+      "version": "^2.1.1",
+      "scope": "required",
+      "purl": "pkg:npm/%40radix-ui/react-dropdown-menu@2.1.1"
+    },
+    {
+      "type": "library",
+      "name": "@radix-ui/react-icons",
+      "version": "^1.3.0",
+      "scope": "required",
+      "purl": "pkg:npm/%40radix-ui/react-icons@1.3.0"
+    },
+    {
+      "type": "library",
+      "name": "@radix-ui/react-scroll-area",
+      "version": "^1.1.0",
+      "scope": "required",
+      "purl": "pkg:npm/%40radix-ui/react-scroll-area@1.1.0"
+    },
+    {
+      "type": "library",
+      "name": "@radix-ui/react-select",
+      "version": "^2.1.1",
+      "scope": "required",
+      "purl": "pkg:npm/%40radix-ui/react-select@2.1.1"
+    },
+    {
+      "type": "library",
+      "name": "@radix-ui/react-slot",
+      "version": "^1.1.0",
+      "scope": "required",
+      "purl": "pkg:npm/%40radix-ui/react-slot@1.1.0"
+    },
+    {
+      "type": "library",
+      "name": "@radix-ui/react-switch",
+      "version": "^1.1.0",
+      "scope": "required",
+      "purl": "pkg:npm/%40radix-ui/react-switch@1.1.0"
+    },
+    {
+      "type": "library",
+      "name": "@radix-ui/react-tooltip",
+      "version": "^1.1.2",
+      "scope": "required",
+      "purl": "pkg:npm/%40radix-ui/react-tooltip@1.1.2"
+    },
+    {
+      "type": "library",
+      "name": "class-variance-authority",
+      "version": "^0.7.0",
+      "scope": "required",
+      "purl": "pkg:npm/class-variance-authority@0.7.0"
+    },
+    {
+      "type": "library",
+      "name": "tailwind-merge",
+      "version": "^2.5.2",
+      "scope": "required",
+      "purl": "pkg:npm/tailwind-merge@2.5.2"
+    },
+    {
+      "type": "library",
+      "name": "tailwindcss-animate",
+      "version": "^1.0.7",
+      "scope": "required",
+      "purl": "pkg:npm/tailwindcss-animate@1.0.7"
+    },
+    {
+      "type": "library",
+      "name": "autoprefixer",
+      "version": "^10.4.20",
+      "scope": "optional",
+      "purl": "pkg:npm/autoprefixer@10.4.20"
+    },
+    {
+      "type": "library",
+      "name": "postcss",
+      "version": "^8.4.43",
+      "scope": "optional",
+      "purl": "pkg:npm/postcss@8.4.43"
+    },
+    {
+      "type": "library",
+      "name": "tailwindcss",
+      "version": "^3.4.10",
+      "scope": "optional",
+      "purl": "pkg:npm/tailwindcss@3.4.10"
+    }
+  ]
+}

@@ -2,7 +2,8 @@
 
 import { useWorkspace } from "@/lib/useWorkspace";
 import { api } from "@v1/backend/convex/_generated/api";
-import { useQuery } from "convex/react";
+import { useMutation, useQuery } from "convex/react";
+import type { Id } from "@v1/backend/convex/_generated/dataModel";
 import {
   CalendarDays,
   ChevronRight,
@@ -35,6 +36,18 @@ export default function PayrollInformationPage() {
     "calendar" | "profiles" | "structures"
   >("calendar");
   const [searchTerm, setSearchTerm] = useState("");
+  const [assignOpen, setAssignOpen] = useState(false);
+  const [assignEmpId, setAssignEmpId] = useState("");
+  const [basicSalary, setBasicSalary] = useState("17500");
+  const [hra, setHra] = useState("7500");
+  const [specialAllowance, setSpecialAllowance] = useState("5000");
+  const [pfDeduction, setPfDeduction] = useState("1800");
+  const [ptDeduction, setPtDeduction] = useState("200");
+  const [effectiveDate, setEffectiveDate] = useState("2026-11-01");
+  const [assignSaving, setAssignSaving] = useState(false);
+  const [assignMsg, setAssignMsg] = useState<string | null>(null);
+
+  const addSalary = useMutation(api.salaries.add);
 
   const payrollCalendar = [
     {
@@ -125,6 +138,16 @@ export default function PayrollInformationPage() {
             }`}
           >
             Salary Structures & Rules
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setAssignMsg(null);
+              setAssignOpen(true);
+            }}
+            className="ml-auto rounded-full bg-emerald-600 px-4 py-1.5 font-semibold text-white hover:bg-emerald-700 cursor-pointer"
+          >
+            + Assign Salary Structure
           </button>
         </div>
 
@@ -327,6 +350,155 @@ export default function PayrollInformationPage() {
           What&apos;s New!
         </button>
       </div>
+
+      {assignOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4">
+          <div className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl space-y-4 text-xs">
+            <h3 className="text-sm font-bold text-slate-900">
+              Assign Salary Structure
+            </h3>
+            {assignMsg && (
+              <div className="rounded border border-emerald-200 bg-emerald-50 px-3 py-2 text-emerald-700">
+                {assignMsg}
+              </div>
+            )}
+            <div className="space-y-3">
+              <div>
+                <label className="block font-medium text-slate-700 mb-1">
+                  Employee *
+                </label>
+                <select
+                  value={assignEmpId}
+                  onChange={(e) => setAssignEmpId(e.target.value)}
+                  className="w-full rounded border border-slate-300 px-3 py-2 outline-none"
+                >
+                  <option value="">Select Employee</option>
+                  {(employees ?? []).map((emp) => (
+                    <option key={emp._id} value={emp._id}>
+                      {emp.firstName} {emp.lastName}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                <div>
+                  <label className="block font-medium text-slate-700 mb-1">
+                    Basic (INR)
+                  </label>
+                  <input
+                    type="number"
+                    value={basicSalary}
+                    onChange={(e) => setBasicSalary(e.target.value)}
+                    className="w-full rounded border border-slate-300 px-2.5 py-1.5 outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block font-medium text-slate-700 mb-1">
+                    HRA (INR)
+                  </label>
+                  <input
+                    type="number"
+                    value={hra}
+                    onChange={(e) => setHra(e.target.value)}
+                    className="w-full rounded border border-slate-300 px-2.5 py-1.5 outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block font-medium text-slate-700 mb-1">
+                    Special (INR)
+                  </label>
+                  <input
+                    type="number"
+                    value={specialAllowance}
+                    onChange={(e) => setSpecialAllowance(e.target.value)}
+                    className="w-full rounded border border-slate-300 px-2.5 py-1.5 outline-none"
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                <div>
+                  <label className="block font-medium text-slate-700 mb-1">
+                    Emp PF (INR)
+                  </label>
+                  <input
+                    type="number"
+                    value={pfDeduction}
+                    onChange={(e) => setPfDeduction(e.target.value)}
+                    className="w-full rounded border border-slate-300 px-2.5 py-1.5 outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block font-medium text-slate-700 mb-1">
+                    Prof Tax (INR)
+                  </label>
+                  <input
+                    type="number"
+                    value={ptDeduction}
+                    onChange={(e) => setPtDeduction(e.target.value)}
+                    className="w-full rounded border border-slate-300 px-2.5 py-1.5 outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block font-medium text-slate-700 mb-1">
+                    Effective From
+                  </label>
+                  <input
+                    type="date"
+                    value={effectiveDate}
+                    onChange={(e) => setEffectiveDate(e.target.value)}
+                    className="w-full rounded border border-slate-300 px-2 py-1.5 outline-none"
+                  />
+                </div>
+              </div>
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setAssignOpen(false)}
+                className="rounded border border-slate-300 px-4 py-1.5 font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={assignSaving || !assignEmpId}
+                onClick={async () => {
+                  if (!effectiveWorkspaceId || !assignEmpId) return;
+                  setAssignSaving(true);
+                  try {
+                    const b = Number(basicSalary) || 0;
+                    const h = Number(hra) || 0;
+                    const s = Number(specialAllowance) || 0;
+                    const pf = Number(pfDeduction) || 0;
+                    const pt = Number(ptDeduction) || 0;
+                    await addSalary({
+                      workspaceId: effectiveWorkspaceId,
+                      employeeId: assignEmpId as Id<"employees">,
+                      basicSalary: b,
+                      allowances: [
+                        { name: "HRA", amount: h },
+                        { name: "Special Allowance", amount: s },
+                      ],
+                      deductions: [
+                        { name: "Employee PF", amount: pf },
+                        { name: "Professional Tax", amount: pt },
+                      ],
+                      grossSalary: b + h + s,
+                      effectiveDate: new Date(`${effectiveDate}T00:00:00Z`).getTime(),
+                    });
+                    setAssignMsg("Salary structure assigned successfully.");
+                  } finally {
+                    setAssignSaving(false);
+                  }
+                }}
+                className="rounded bg-[#3557CA] px-4 py-1.5 font-semibold text-white hover:bg-[#2a46a8] disabled:opacity-50 cursor-pointer"
+              >
+                {assignSaving ? "Saving..." : "Save Assignment"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

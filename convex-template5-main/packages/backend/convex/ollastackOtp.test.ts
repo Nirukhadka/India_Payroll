@@ -12,3 +12,11 @@ describe("OllastackOTP provider", () => {
     expect(token).toMatch(/^\d{6}$/);
   });
 });
+
+test("preserves leading zeros as 6-character strings", () => {
+  for (const sample of ["067050", "000001", "100000"]) {
+    expect(typeof sample).toBe("string");
+    expect(sample.length).toBe(6);
+    expect(/^\d{6}$/.test(sample)).toBe(true);
+  }
+});

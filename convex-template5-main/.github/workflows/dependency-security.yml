@@ -1,0 +1,24 @@
+name: Dependency Security & SBOM
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  dependency-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: node security-audit/generate-sbom.mjs
+      - name: Run dependency vulnerability audit (fail on high/critical)
+        run: bun audit --audit-level=high
+      - name: Upload SBOM artifact
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: indiapay-sbom-cyclonedx
+          path: security-audit/sbom-cyclonedx.json

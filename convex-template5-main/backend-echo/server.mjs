@@ -10,7 +10,15 @@ import { createRemoteJWKSet, jwtVerify } from "jose";
 const PORT = process.env.PORT || 4000;
 const SERVICE_KEY = process.env.SERVICE_KEY || "";
 const WEBHOOK_SECRET = process.env.WEBHOOK_SECRET || "";
-const CONVEX_SITE_URL = process.env.CONVEX_SITE_URL || "http://10.1.30.14:3211";
+if (process.env.NODE_ENV === "production" && (!SERVICE_KEY || !WEBHOOK_SECRET)) {
+  throw new Error("SERVICE_KEY and WEBHOOK_SECRET are required in production");
+}
+const CONVEX_SITE_URL =
+  process.env.CONVEX_SITE_URL ||
+  (process.env.NODE_ENV === "production" ? "" : "http://127.0.0.1:3211");
+if (!CONVEX_SITE_URL) {
+  throw new Error("CONVEX_SITE_URL environment variable is required in production");
+}
 const AUDIENCE = process.env.CONVEX_AUDIENCE || "convex";
 
 // Public-key verification only — this is the whole "attach to any backend" trick.
@@ -18,14 +26,25 @@ const JWKS = createRemoteJWKSet(
   new URL(`${CONVEX_SITE_URL}/.well-known/jwks.json`),
 );
 
-function send(res, status, obj) {
-  res.writeHead(status, {
+const ALLOWED_ORIGINS = new Set(
+  (process.env.ALLOWED_ORIGINS || "http://localhost:3000,http://127.0.0.1:3000")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean),
+);
+
+function send(res, status, obj, reqOrigin) {
+  const headers = {
     "content-type": "application/json",
-    "access-control-allow-origin": "*",
     "access-control-allow-headers":
       "authorization,content-type,x-service-key,x-user-id",
     "access-control-allow-methods": "GET,POST,OPTIONS",
-  });
+    vary: "Origin",
+  };
+  if (reqOrigin && ALLOWED_ORIGINS.has(reqOrigin)) {
+    headers["access-control-allow-origin"] = reqOrigin;
+  }
+  res.writeHead(status, headers);
   res.end(JSON.stringify(obj));
 }
 
@@ -46,6 +65,7 @@ async function postWebhook(body) {
     headers: {
       "content-type": "application/json",
       "x-webhook-secret": WEBHOOK_SECRET,
+      "x-webhook-timestamp": String(Date.now()),
     },
     body: JSON.stringify(body),
   });
@@ -81,7 +101,7 @@ const server = http.createServer(async (req, res) => {
 
     // PROXY PATH — trust the shared service key, echo the forwarded user id.
     if (req.method === "POST" && req.url === "/proxy-echo") {
-      if ((req.headers["x-service-key"] || "") !== SERVICE_KEY) {
+      if (!SERVICE_KEY || (req.headers["x-service-key"] || "") !== SERVICE_KEY) {
         return send(res, 401, { error: "bad service key" });
       }
       const body = await readBody(req);
@@ -94,7 +114,7 @@ const server = http.createServer(async (req, res) => {
 
     // JOBS — accept a job, simulate async work, then webhook the result back to Convex.
     if (req.method === "POST" && req.url === "/jobs/run") {
-      if ((req.headers["x-service-key"] || "") !== SERVICE_KEY) {
+      if (!SERVICE_KEY || (req.headers["x-service-key"] || "") !== SERVICE_KEY) {
         return send(res, 401, { error: "bad service key" });
       }
       const body = await readBody(req);

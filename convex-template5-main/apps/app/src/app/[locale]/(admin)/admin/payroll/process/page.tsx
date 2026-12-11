@@ -51,6 +51,10 @@ export default function ProcessPayrollPage() {
     api.payrollLifecycle.getPayrollOverview,
     effectiveWorkspaceId ? { workspaceId: effectiveWorkspaceId, periodMonth } : "skip"
   );
+  const runsHistory = useQuery(
+    api.payroll.listRuns,
+    effectiveWorkspaceId ? { workspaceId: effectiveWorkspaceId } : "skip"
+  );
 
   const rolloverPreview = useQuery(
     api.payrollLifecycle.previewNextMonthRollover,
@@ -325,8 +329,15 @@ export default function ProcessPayrollPage() {
 
               {/* Next Month Period Indicator */}
               <div className="flex items-center gap-3">
-                <span className="text-xs text-slate-500">Active Period:</span>
+                <label
+                  htmlFor="active-period-select"
+                  className="text-xs text-slate-500"
+                >
+                  Active Period:
+                </label>
                 <select
+                  id="active-period-select"
+                  aria-label="Active Period"
                   value={selectedPeriod}
                   onChange={(e) => setSelectedPeriod(e.target.value)}
                   className="rounded border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-800 bg-white"
@@ -576,6 +587,65 @@ export default function ProcessPayrollPage() {
               </div>
             )}
           </div>
+        </div>
+
+        {/* Processing Log / Run History (GreytHR Last 20 process log) */}
+        <div className="rounded-lg border border-[#E2E8F0] bg-white shadow-2xs overflow-hidden">
+          <div className="border-b border-slate-100 px-5 py-3.5 flex items-center justify-between">
+            <h3 className="text-sm font-semibold text-slate-800">
+              Processing Log / Run History
+            </h3>
+            <span className="text-xs text-slate-500">
+              Last {(runsHistory ?? []).slice(0, 20).length} process log
+            </span>
+          </div>
+          <table className="w-full text-left text-xs">
+            <thead className="bg-slate-50 border-b border-slate-200 text-slate-600">
+              <tr>
+                <th className="px-4 py-2.5 font-semibold">Payroll</th>
+                <th className="px-4 py-2.5 font-semibold">Description</th>
+                <th className="px-4 py-2.5 font-semibold">Status</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {runsHistory === undefined ? (
+                <tr>
+                  <td colSpan={3} className="p-6 text-center">
+                    <Loader2 className="h-5 w-5 animate-spin text-blue-600 mx-auto" />
+                  </td>
+                </tr>
+              ) : runsHistory.length === 0 ? (
+                <tr>
+                  <td colSpan={3} className="p-6 text-center text-slate-400">
+                    No payroll runs processed yet.
+                  </td>
+                </tr>
+              ) : (
+                runsHistory.slice(0, 20).map((run: any) => (
+                  <tr key={run._id} className="hover:bg-slate-50/50">
+                    <td className="px-4 py-3 font-medium text-slate-800">
+                      {run.periodMonth}
+                    </td>
+                    <td className="px-4 py-3 text-slate-600">
+                      <div>
+                        Processed {run.employeeCount ?? 0} employee(s) · Net Pay ₹
+                        {(run.totalNetPay ?? 0).toLocaleString("en-IN")}
+                      </div>
+                      <div className="text-[11px] text-slate-400">
+                        Processed on{" "}
+                        {new Date(run.createdAt).toLocaleString()}
+                      </div>
+                    </td>
+                    <td className="px-4 py-3">
+                      <span className="rounded bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold uppercase text-emerald-700">
+                        {run.status ?? "COMPLETED"}
+                      </span>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
         </div>
       </main>
 
