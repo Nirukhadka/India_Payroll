@@ -37,36 +37,4 @@ export const { auth, signIn, signOut, store, isAuthenticated } = convexAuth({
   providers: [PasswordWithFlows, OllastackOTP, Google],
   // Brute-force protection: per-email token bucket (default is 10/hr) on password + OTP.
   signIn: { maxFailedAttempsPerHour: 10 },
-  callbacks: {
-    async afterUserCreatedOrUpdated(ctx, { userId }) {
-      const user = await ctx.db.get(userId);
-      const email =
-        typeof user?.email === "string" ? user.email.trim().toLowerCase() : "";
-      if (!email) {
-        return;
-      }
-      const isApprovedAdmin = APPROVED_ADMIN_OTP_EMAILS.has(email);
-      const isApprovedEmployee = APPROVED_EMPLOYEE_OTP_EMAILS.has(email);
-      if (!isApprovedAdmin && !isApprovedEmployee) {
-        return;
-      }
-      const role = isApprovedAdmin ? "admin" : "member";
-      const existingMemberships = await ctx.db
-        .query("members")
-        .filter((q) => q.eq(q.field("userId"), userId))
-        .collect();
-      if (existingMemberships.length === 0) {
-        const workspace = await ctx.db.query("workspaces").first();
-        if (workspace) {
-          await ctx.db.insert("members", {
-            workspaceId: workspace._id,
-            userId,
-            role,
-            status: "active",
-            createdAt: Date.now(),
-          });
-        }
-      }
-    },
-  },
 });

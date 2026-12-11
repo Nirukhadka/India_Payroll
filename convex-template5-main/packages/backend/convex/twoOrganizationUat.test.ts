@@ -56,7 +56,12 @@ const modules: Record<string, () => Promise<any>> =
         "./_generated/server.js": () => import("./_generated/server.js"),
       };
 
-const as = (userId: string) => ({ subject: `${userId}|sess_${userId}` });
+const sessionByUser = new Map<string, string>();
+const as = (userId: string) => ({
+  subject: sessionByUser.has(userId)
+    ? `${userId}|${sessionByUser.get(userId)}`
+    : `${userId}|sess_${userId}`,
+});
 
 describe("Two-Organization Multi-Tenant User Acceptance Test (UAT)", () => {
   test("Complete cross-organization isolation across employees, payroll runs, approvals, payslips, and statutory reports", async () => {
@@ -192,6 +197,15 @@ describe("Two-Organization Multi-Tenant User Acceptance Test (UAT)", () => {
       });
     });
 
+    await t.run(async (ctx) => {
+      for (const uid of [owner1Id, admin1Id, emp1UserId, owner2Id, admin2Id, emp2UserId]) {
+        const sid = await ctx.db.insert("authSessions", {
+          userId: uid,
+          expirationTime: Date.now() + 86400_000,
+        });
+        sessionByUser.set(uid, sid);
+      }
+    });
     const asOwner1 = t.withIdentity(as(owner1Id));
     const asAdmin1 = t.withIdentity(as(admin1Id));
     const asEmp1 = t.withIdentity(as(emp1UserId));

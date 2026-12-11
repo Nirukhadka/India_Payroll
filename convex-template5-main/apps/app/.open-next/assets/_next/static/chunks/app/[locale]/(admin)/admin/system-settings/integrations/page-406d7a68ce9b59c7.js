@@ -1,0 +1,51 @@
+!function(){try{var e="undefined"!=typeof window?window:"undefined"!=typeof global?global:"undefined"!=typeof self?self:{},t=(new e.Error).stack;t&&(e._sentryDebugIds=e._sentryDebugIds||{},e._sentryDebugIds[t]="771035ca-3d36-4c96-9050-2f16f54590c5",e._sentryDebugIdIdentifier="sentry-dbid-771035ca-3d36-4c96-9050-2f16f54590c5")}catch(e){}}(),(self.webpackChunk_N_E=self.webpackChunk_N_E||[]).push([[7786],{1743:function(e,t,s){Promise.resolve().then(s.bind(s,38585))},38585:function(e,t,s){"use strict";s.r(t),s.d(t,{default:function(){return f}});var n=s(27573),r=s(24114),a=s(46095),l=s(1138),c=s(60401),i=s(95623),o=s(13173),d=s(68560);/**
+ * @license lucide-react v0.438.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */let x=(0,s(59565).Z)("Share2",[["circle",{cx:"18",cy:"5",r:"3",key:"gq8acd"}],["circle",{cx:"6",cy:"12",r:"3",key:"w7nqdw"}],["circle",{cx:"18",cy:"19",r:"3",key:"1xt0gg"}],["line",{x1:"8.59",x2:"15.42",y1:"13.51",y2:"17.49",key:"47mynk"}],["line",{x1:"15.41",x2:"8.59",y1:"6.51",y2:"10.49",key:"1n3mei"}]]);var u=s(2373),m=s(87659),h=s(7653);function f(){let[e,t]=(0,h.useState)(!0),s=(0,a.aM)(r.hi.systemSettings.getIntegrationConnectors),f=(0,a.Db)(r.hi.systemSettings.toggleConnectorStatus),[y,b]=(0,h.useState)(null),p=async(e,t,s)=>{try{await f({connectorKey:e,isEnabled:!t}),b({type:"success",text:"".concat(s," ").concat(t?"disabled":"enabled"," successfully.")}),setTimeout(()=>b(null),4e3)}catch(e){b({type:"error",text:e instanceof Error?e.message:"Failed to toggle connector"})}};return(0,n.jsxs)("div",{className:"space-y-5",children:[(0,n.jsxs)("div",{className:"flex items-center gap-1.5 text-xs text-slate-500 font-medium",children:[(0,n.jsx)(m.default,{href:"/admin",className:"hover:text-blue-600 transition",children:"Home"}),(0,n.jsx)(l.Z,{className:"h-3 w-3 text-slate-400"}),(0,n.jsx)("span",{children:"System Settings"}),(0,n.jsx)(l.Z,{className:"h-3 w-3 text-slate-400"}),(0,n.jsx)("span",{className:"text-slate-800 font-semibold",children:"Integrations"})]}),e&&(0,n.jsxs)("div",{className:"relative flex items-start justify-between rounded-xl border border-sky-200 bg-sky-50/70 p-4 text-xs text-sky-900 shadow-sm transition",children:[(0,n.jsxs)("div",{className:"flex gap-3",children:[(0,n.jsx)("div",{className:"flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-sky-100 text-sky-700 font-bold",children:(0,n.jsx)(c.Z,{className:"h-4 w-4"})}),(0,n.jsxs)("div",{className:"space-y-1",children:[(0,n.jsx)("p",{className:"font-semibold text-sky-950",children:"Integration Connectors"}),(0,n.jsx)("p",{className:"text-sky-800 leading-relaxed",children:"Connect your IndiaPay environment with external ERP, accounting, communication, and custom outgoing webhooks. All API tokens and secrets are securely encrypted server-side."})]})]}),(0,n.jsxs)("button",{type:"button",onClick:()=>t(!1),className:"flex items-center gap-1 text-[11px] font-bold text-sky-700 hover:text-sky-900 hover:underline",children:[(0,n.jsx)("span",{children:"Hide Help"}),(0,n.jsx)(i.Z,{className:"h-3 w-3"})]})]}),y&&(0,n.jsxs)("div",{className:"flex items-center gap-2.5 rounded-xl border p-3.5 text-xs font-semibold shadow-sm transition ".concat("success"===y.type?"border-emerald-200 bg-emerald-50 text-emerald-800":"border-rose-200 bg-rose-50 text-rose-800"),children:["success"===y.type?(0,n.jsx)(o.Z,{className:"h-4 w-4 text-emerald-600 shrink-0"}):(0,n.jsx)(d.Z,{className:"h-4 w-4 text-rose-600 shrink-0"}),(0,n.jsx)("span",{children:y.text})]}),(0,n.jsx)("div",{className:"grid grid-cols-1 md:grid-cols-2 gap-4",children:null==s?void 0:s.map(e=>(0,n.jsxs)("div",{className:"rounded-xl border border-slate-200 bg-white p-5 shadow-sm space-y-4 hover:border-slate-300 transition",children:[(0,n.jsxs)("div",{className:"flex items-start justify-between",children:[(0,n.jsxs)("div",{className:"flex items-center gap-3",children:[(0,n.jsx)("div",{className:"flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-600",children:(0,n.jsx)(x,{className:"h-5 w-5"})}),(0,n.jsxs)("div",{children:[(0,n.jsx)("h3",{className:"text-sm font-black text-slate-900",children:e.name}),(0,n.jsx)("p",{className:"text-[11px] text-slate-500 font-medium",children:e.category})]})]}),(0,n.jsx)("span",{className:"inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ".concat("CONNECTED"===e.status?"bg-emerald-100 text-emerald-800":"CONFIGURED"===e.status?"bg-blue-100 text-blue-800":"DEMO"===e.status?"bg-amber-100 text-amber-800":"bg-slate-100 text-slate-600"),children:e.status})]}),(0,n.jsxs)("div",{className:"text-xs text-slate-600 space-y-1 bg-slate-50/60 p-3 rounded-lg border border-slate-100",children:[(0,n.jsxs)("div",{className:"flex justify-between",children:[(0,n.jsx)("span",{className:"text-slate-400 font-medium",children:"API Version:"}),(0,n.jsx)("span",{className:"font-semibold text-slate-800",children:e.apiVersion||"v1"})]}),e.webhookUrl&&(0,n.jsxs)("div",{className:"flex justify-between truncate",children:[(0,n.jsx)("span",{className:"text-slate-400 font-medium",children:"Endpoint:"}),(0,n.jsx)("span",{className:"font-semibold text-slate-800 truncate ml-2",children:e.webhookUrl})]})]}),(0,n.jsxs)("div",{className:"flex items-center justify-between pt-1",children:[(0,n.jsx)("span",{className:"text-xs font-semibold text-slate-500",children:e.isEnabled?"Active & Listening":"Disabled"}),(0,n.jsxs)("button",{type:"button",onClick:()=>p(e.connectorKey,e.isEnabled,e.name),className:"inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ".concat(e.isEnabled?"border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100":"border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"),children:[(0,n.jsx)(u.Z,{className:"h-3.5 w-3.5"}),(0,n.jsx)("span",{children:e.isEnabled?"Disconnect":"Connect"})]})]})]},e.connectorKey))})]})}},59565:function(e,t,s){"use strict";s.d(t,{Z:function(){return i}});var n=s(7653);/**
+ * @license lucide-react v0.438.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */let r=e=>e.replace(/([a-z0-9])([A-Z])/g,"$1-$2").toLowerCase(),a=function(){for(var e=arguments.length,t=Array(e),s=0;s<e;s++)t[s]=arguments[s];return t.filter((e,t,s)=>!!e&&s.indexOf(e)===t).join(" ")};/**
+ * @license lucide-react v0.438.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */var l={xmlns:"http://www.w3.org/2000/svg",width:24,height:24,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:2,strokeLinecap:"round",strokeLinejoin:"round"};/**
+ * @license lucide-react v0.438.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */let c=(0,n.forwardRef)((e,t)=>{let{color:s="currentColor",size:r=24,strokeWidth:c=2,absoluteStrokeWidth:i,className:o="",children:d,iconNode:x,...u}=e;return(0,n.createElement)("svg",{ref:t,...l,width:r,height:r,stroke:s,strokeWidth:i?24*Number(c)/Number(r):c,className:a("lucide",o),...u},[...x.map(e=>{let[t,s]=e;return(0,n.createElement)(t,s)}),...Array.isArray(d)?d:[d]])}),i=(e,t)=>{let s=(0,n.forwardRef)((s,l)=>{let{className:i,...o}=s;return(0,n.createElement)(c,{ref:l,iconNode:t,className:a("lucide-".concat(r(e)),i),...o})});return s.displayName="".concat(e),s}},1138:function(e,t,s){"use strict";s.d(t,{Z:function(){return n}});/**
+ * @license lucide-react v0.438.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */let n=(0,s(59565).Z)("ChevronRight",[["path",{d:"m9 18 6-6-6-6",key:"mthhwq"}]])},68560:function(e,t,s){"use strict";s.d(t,{Z:function(){return n}});/**
+ * @license lucide-react v0.438.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */let n=(0,s(59565).Z)("CircleAlert",[["circle",{cx:"12",cy:"12",r:"10",key:"1mglay"}],["line",{x1:"12",x2:"12",y1:"8",y2:"12",key:"1pkeuh"}],["line",{x1:"12",x2:"12.01",y1:"16",y2:"16",key:"4dfq90"}]])},13173:function(e,t,s){"use strict";s.d(t,{Z:function(){return n}});/**
+ * @license lucide-react v0.438.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */let n=(0,s(59565).Z)("CircleCheck",[["circle",{cx:"12",cy:"12",r:"10",key:"1mglay"}],["path",{d:"m9 12 2 2 4-4",key:"dzmm74"}]])},60401:function(e,t,s){"use strict";s.d(t,{Z:function(){return n}});/**
+ * @license lucide-react v0.438.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */let n=(0,s(59565).Z)("CircleHelp",[["circle",{cx:"12",cy:"12",r:"10",key:"1mglay"}],["path",{d:"M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3",key:"1u773s"}],["path",{d:"M12 17h.01",key:"p32p05"}]])},2373:function(e,t,s){"use strict";s.d(t,{Z:function(){return n}});/**
+ * @license lucide-react v0.438.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */let n=(0,s(59565).Z)("Power",[["path",{d:"M12 2v10",key:"mnfbl"}],["path",{d:"M18.4 6.6a9 9 0 1 1-12.77.04",key:"obofu9"}]])},95623:function(e,t,s){"use strict";s.d(t,{Z:function(){return n}});/**
+ * @license lucide-react v0.438.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */let n=(0,s(59565).Z)("X",[["path",{d:"M18 6 6 18",key:"1bl5f8"}],["path",{d:"m6 6 12 12",key:"d8bk6v"}]])},87659:function(e,t,s){"use strict";s.d(t,{default:function(){return r.a}});var n=s(65469),r=s.n(n)},24114:function(e,t,s){"use strict";s.d(t,{hi:function(){return r}});var n=s(83031);let r=n.qL;(0,n.Xg)()}},function(e){e.O(0,[6095,3031,5469,1293,3045,1744],function(){return e(e.s=1743)}),_N_E=e.O()}]);

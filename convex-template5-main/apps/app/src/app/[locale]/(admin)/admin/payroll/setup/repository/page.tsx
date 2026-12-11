@@ -1,229 +1,310 @@
 "use client";
 
-import { ChevronRight, Folder, FolderOpen } from "lucide-react";
-import Link from "next/link";
+import { useWorkspace } from "@/lib/useWorkspace";
+import { api } from "@v1/backend/convex/_generated/api";
+import type { Id } from "@v1/backend/convex/_generated/dataModel";
+import { useMutation, useQuery } from "convex/react";
+import { Plus, Search, Trash2 } from "lucide-react";
 import { useState } from "react";
-import { downloadCsv, useParityConfig } from "../../_components/payroll-parity-ui";
-import { Btn, Card, HelpStrip, NO_BACKEND, PayrollPage } from "../../admin/ui";
-import { type PayComponent, usePayComponents } from "../components";
+import { toast } from "sonner";
+import { PayrollHeader } from "../../payroll-header";
 
-type Props = { flags: string[]; remarks: string };
-
-const FLAGS = [
-  "Allow this component to be manually overridden",
-  "Carry forward values to next month",
-  "Show this component in user interface",
-  "Add this as a Bank Transfer Type",
-  "This component is a reimbursement item",
-  "Its one time payment",
-  "Salary master component",
-  "Data entry component",
-  "Non prorated item",
-];
-
-function Node({
-  c,
-  depth,
-  sel,
-  onSel,
-}: {
-  c: PayComponent;
-  depth: number;
-  sel?: string;
-  onSel: (c: PayComponent) => void;
-}) {
-  const [open, setOpen] = useState(depth === 0 && c.name === "NET PAY");
-  return (
-    <li>
-      <button
-        type="button"
-        onClick={() => {
-          onSel(c);
-          setOpen(!open);
-        }}
-        style={{ paddingLeft: depth * 14 + 4 }}
-        className={`flex w-full items-center gap-1 py-1 text-left text-[11px] ${
-          sel === c.name ? "bg-[#3B9BDB] text-white" : "hover:bg-slate-50"
-        }`}
-      >
-        <ChevronRight className={`h-3 w-3 ${c.children?.length ? "" : "invisible"} ${open ? "rotate-90" : ""}`} />
-        {open ? <FolderOpen className="h-3 w-3" /> : <Folder className="h-3 w-3" />}
-        {c.name}
-      </button>
-      {open && c.children && (
-        <ul>
-          {c.children.map((k) => (
-            <Node key={k.name} c={k} depth={depth + 1} sel={sel} onSel={onSel} />
-          ))}
-        </ul>
-      )}
-    </li>
-  );
-}
+const GROUPS = ["NET PAY", "CALCULATION FIELDS", "EMPLOYEE WORKDAYS"];
 
 export default function PayrollRepositoryPage() {
-  const data = usePayComponents();
-  const [sel, setSel] = useState<PayComponent>();
-  const [tab, setTab] = useState("General Properties");
-  const cur = sel ?? data?.tree[0];
-  const all = (cs: PayComponent[]): PayComponent[] => cs.flatMap((c) => [c, ...all(c.children ?? [])]);
-  const flat = data ? all(data.tree) : [];
-  // Per-component property overrides (config "payroll.setup.repository").
-  const saved = useParityConfig<Record<string, Props>>("payroll.setup.repository", {});
-  const [edits, setEdits] = useState<Record<string, Props>>({});
-  const props = cur ? (edits[cur.name] ?? saved.value[cur.name] ?? { flags: [FLAGS[2] as string], remarks: "" }) : undefined;
-  const edit = (p: Props) => cur && setEdits({ ...edits, [cur.name]: p });
+  const { current, workspaces } = useWorkspace();
+  const workspaceId = current ?? workspaces[0]?._id;
+
+  const components = useQuery(
+    api.payrollSetup.listRepositoryComponents,
+    workspaceId ? { workspaceId } : "skip",
+  );
+  const saveComp = useMutation(api.payrollSetup.saveRepositoryComponent);
+  const deleteComp = useMutation(api.payrollSetup.deleteRepositoryComponent);
+
+  const [search, setSearch] = useState("");
+  const [selectedId, setSelectedId] =
+    useState<Id<"payrollRepositoryComponents"> | null>(null);
+  const [code, setCode] = useState("");
+  const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
+  const [salaryType, setSalaryType] = useState<"Income" | "Deduction" | "Others">("Income");
+  const [parentGroup, setParentGroup] = useState("NET PAY");
+  const [isTaxable, setIsTaxable] = useState(true);
+  const [isPfApplicable, setIsPfApplicable] = useState(false);
+  const [isEsiApplicable, setIsEsiApplicable] = useState(false);
+  const [showInPayslip, setShowInPayslip] = useState(true);
+  const [saving, setSaving] = useState(false);
+
+  const filtered = (components ?? []).filter(
+    (c) =>
+      !search.trim() ||
+      c.name.toLowerCase().includes(search.toLowerCase()) ||
+      c.code.toLowerCase().includes(search.toLowerCase()),
+  );
+
+  const loadIntoForm = (c: NonNullable<typeof components>[number]) => {
+    setSelectedId(c._id);
+    setCode(c.code);
+    setName(c.name);
+    setDescription(c.description ?? "");
+    setSalaryType(c.salaryType);
+    setParentGroup(c.parentGroup);
+    setIsTaxable(c.isTaxable);
+    setIsPfApplicable(c.isPfApplicable);
+    setIsEsiApplicable(c.isEsiApplicable);
+    setShowInPayslip(c.showInPayslip);
+  };
+
+  const resetForm = () => {
+    setSelectedId(null);
+    setCode("");
+    setName("");
+    setDescription("");
+    setSalaryType("Income");
+    setParentGroup("NET PAY");
+    setIsTaxable(true);
+    setIsPfApplicable(false);
+    setIsEsiApplicable(false);
+    setShowInPayslip(true);
+  };
+
+  const handleSave = async () => {
+    if (!workspaceId) return;
+    if (!name.trim() || !code.trim()) {
+      toast.error("Component Code and Name are required");
+      return;
+    }
+    setSaving(true);
+    try {
+      await saveComp({
+        workspaceId,
+        componentId: selectedId ?? undefined,
+        code: code.trim(),
+        name: name.trim(),
+        description: description.trim() || undefined,
+        salaryType,
+        parentGroup,
+        sortOrder: (components?.length ?? 0) + 1,
+        isTaxable,
+        isPfApplicable,
+        isEsiApplicable,
+        showInPayslip,
+      });
+      toast.success("Repository component saved.");
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Failed to save");
+    } finally {
+      setSaving(false);
+    }
+  };
 
   return (
-    <PayrollPage tab="setup" title="Payroll Repository">
-      <HelpStrip>
-        <p>
-          The <b>Payroll Repository</b> page enables you to configure various
-          calculations using existing components. You can also decide whether
-          the required components must be displayed on the UI or not, its
-          related Income Tax if any, set the ACTUAL_PT formula if required,
-          and enter suitable remarks. The changes made here reflect on the{" "}
-          <b>Salary</b> page.
-        </p>
-        <p>
-          Select or search for the <b>Component</b> to modify its properties,
-          such as General Properties and Agent Info. Click <b>Add Parent</b>{" "}
-          or <b>Add Child</b> to add a parent or child component to an
-          existing component. Click <b>Update</b> to confirm your changes.
-        </p>
-      </HelpStrip>
-
-      <div className="grid gap-4 lg:grid-cols-[240px_1fr]">
-        <div className="space-y-2">
-          <label className="block space-y-1 text-[11px] text-[#5A6A7C]">
-            <span>Search Component</span>
-            <select
-              className="w-full rounded border border-[#CBD5E0] bg-white px-2 py-1 text-xs"
-              value={cur?.name ?? ""}
-              onChange={(e) => setSel(flat.find((c) => c.name === e.target.value))}
+    <div className="flex min-h-screen w-full flex-col bg-[#F8FAFC] text-slate-800">
+      <PayrollHeader currentTab="setup" currentSubTitle="Payroll Repository" />
+      <div className="mx-4 sm:mx-8 mt-4 space-y-4 pb-16">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="relative w-64">
+            <Search className="absolute left-3 top-2 h-3.5 w-3.5 text-slate-400" />
+            <input
+              type="text"
+              placeholder="Search Component"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="w-full rounded border border-slate-300 bg-white pl-8 pr-3 py-1.5 text-xs outline-none"
+            />
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={resetForm}
+              className="inline-flex items-center gap-1 rounded bg-[#3557CA] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#2a46a8] cursor-pointer"
             >
-              {flat.map((c) => (
-                <option key={c.name}>{c.name}</option>
-              ))}
-            </select>
-          </label>
-          <Card className="min-h-[50vh] p-1">
-            {data === undefined ? (
-              <p className="py-10 text-center text-xs text-[#8A94A6]">Loading...</p>
-            ) : (
-              <ul>
-                {data.tree.map((c) => (
-                  <Node key={c.name} c={c} depth={0} sel={cur?.name} onSel={setSel} />
-                ))}
-              </ul>
+              <Plus className="h-3.5 w-3.5" /> Add Child
+            </button>
+            {selectedId && (
+              <button
+                type="button"
+                onClick={async () => {
+                  if (!workspaceId || !selectedId) return;
+                  await deleteComp({ workspaceId, componentId: selectedId });
+                  resetForm();
+                  toast.success("Component deleted.");
+                }}
+                className="inline-flex items-center gap-1 rounded border border-rose-300 bg-white px-3 py-1.5 text-xs font-medium text-rose-600 hover:bg-rose-50 cursor-pointer"
+              >
+                <Trash2 className="h-3.5 w-3.5" /> Delete
+              </button>
             )}
-          </Card>
+          </div>
         </div>
 
-        <div className="space-y-3">
-          <div className="flex flex-wrap justify-end gap-2">
-            <Btn disabled title={NO_BACKEND}>Add Child</Btn>
-            <Btn disabled title={NO_BACKEND}>Delete</Btn>
-            <Link
-              href="/admin/payroll/setup/sort-order"
-              className="rounded border border-[#3B5BDB] bg-white px-3 py-1.5 text-xs font-medium text-[#3B5BDB]"
-            >
-              Arrange Components
-            </Link>
-            <Btn
-              disabled={Object.keys(edits).length === 0}
-              onClick={async () => {
-                await saved.save({ ...saved.value, ...edits });
-                setEdits({});
-              }}
-            >
-              Update
-            </Btn>
-            <Btn
-              disabled={flat.length === 0}
-              onClick={() =>
-                downloadCsv("payroll-repository.csv", [
-                  ["Component", "Type", "Properties", "Remarks"],
-                  ...flat.map((c) => {
-                    const p = saved.value[c.name];
-                    return [c.name, c.type ?? "", (p?.flags ?? [FLAGS[2] as string]).join("; "), p?.remarks ?? ""];
-                  }),
-                ])
-              }
-            >
-              Export Repository
-            </Btn>
-            <Btn disabled title={NO_BACKEND}>Take a Snapshot</Btn>
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          {/* Component Tree */}
+          <div className="rounded-lg border border-slate-200 bg-white p-4 space-y-3 text-xs">
+            <div className="font-bold text-slate-900 border-b border-slate-100 pb-2">
+              Component Tree
+            </div>
+            {GROUPS.map((grp) => {
+              const items = filtered.filter((c) => c.parentGroup === grp);
+              return (
+                <div key={grp} className="space-y-1">
+                  <div className="font-semibold text-slate-700">{grp}</div>
+                  {items.length === 0 ? (
+                    <div className="pl-3 text-[11px] text-slate-400">
+                      No components
+                    </div>
+                  ) : (
+                    items.map((c) => (
+                      <button
+                        key={c._id}
+                        type="button"
+                        onClick={() => loadIntoForm(c)}
+                        className={`block w-full rounded px-3 py-1.5 text-left cursor-pointer ${
+                          selectedId === c._id
+                            ? "bg-sky-50 text-sky-700 font-semibold"
+                            : "text-slate-600 hover:bg-slate-50"
+                        }`}
+                      >
+                        {c.name} ({c.code})
+                      </button>
+                    ))
+                  )}
+                </div>
+              );
+            })}
           </div>
 
-          {cur && (
-            <Card>
-              <div className="flex gap-4 border-b border-[#E4E7EC] px-3 pt-2 text-xs">
-                {["General Properties", "Agent Info", "Tax Properties", "Remarks"].map((t) => (
-                  <button
-                    key={t}
-                    type="button"
-                    onClick={() => setTab(t)}
-                    className={`-mb-px border-b-2 pb-2 ${tab === t ? "border-[#3B5BDB] text-[#1F2937]" : "border-transparent text-[#3B5BDB]"}`}
-                  >
-                    {t}
-                  </button>
-                ))}
+          {/* Detail Form */}
+          <div className="lg:col-span-2 rounded-lg border border-slate-200 bg-white p-6 space-y-4 text-xs">
+            <h3 className="text-sm font-bold text-slate-900">
+              {selectedId ? "Edit Component" : "New Component"}
+            </h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block font-medium text-slate-700 mb-1">
+                  Code *
+                </label>
+                <input
+                  type="text"
+                  placeholder="e.g., BASIC"
+                  value={code}
+                  onChange={(e) => setCode(e.target.value)}
+                  className="w-full rounded border border-slate-300 px-3 py-2 outline-none"
+                />
               </div>
-              {tab === "General Properties" ? (
-                <div className="space-y-3 p-4 text-xs">
-                  <label className="flex items-center gap-3">
-                    <span className="w-24 text-[#5A6A7C]">Name</span>
-                    <input className="w-64 rounded border border-[#CBD5E0] px-2 py-1" value={cur.name.replace(/ /g, "_")} readOnly />
-                  </label>
-                  <label className="flex items-center gap-3">
-                    <span className="w-24 text-[#5A6A7C]">Description</span>
-                    <input className="w-64 rounded border border-[#CBD5E0] px-2 py-1" value={cur.name} readOnly />
-                  </label>
-                  <div className="flex items-center gap-3">
-                    <span className="w-24 text-[#5A6A7C]">Salary type</span>
-                    {(["Income", "Deduction", "Others"] as const).map((t) => (
-                      <label key={t} className="flex items-center gap-1">
-                        <input type="radio" checked={cur.type === t} readOnly /> {t}
-                      </label>
-                    ))}
-                  </div>
-                  <div className="grid gap-1.5">
-                    {FLAGS.map((f) => (
-                      <label key={f} className="flex items-center gap-2">
-                        <input
-                          type="checkbox"
-                          checked={props?.flags.includes(f) ?? false}
-                          onChange={(e) =>
-                            props &&
-                            edit({
-                              ...props,
-                              flags: e.target.checked ? [...props.flags, f] : props.flags.filter((x) => x !== f),
-                            })
-                          }
-                        />{" "}
-                        {f}
-                      </label>
-                    ))}
-                  </div>
-                </div>
-              ) : tab === "Remarks" ? (
-                <div className="p-4">
-                  <textarea
-                    rows={4}
-                    value={props?.remarks ?? ""}
-                    onChange={(e) => props && edit({ ...props, remarks: e.target.value })}
-                    className="w-full rounded border border-[#CBD5E0] px-2 py-1 text-xs"
-                    placeholder="Remarks"
-                  />
-                </div>
-              ) : (
-                <p className="py-12 text-center text-xs text-[#8A94A6]">No records to view</p>
-              )}
-            </Card>
-          )}
+              <div>
+                <label className="block font-medium text-slate-700 mb-1">
+                  Name *
+                </label>
+                <input
+                  type="text"
+                  placeholder="e.g., Basic Salary"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  className="w-full rounded border border-slate-300 px-3 py-2 outline-none"
+                />
+              </div>
+              <div>
+                <label className="block font-medium text-slate-700 mb-1">
+                  Salary Type
+                </label>
+                <select
+                  value={salaryType}
+                  onChange={(e) =>
+                    setSalaryType(
+                      e.target.value as "Income" | "Deduction" | "Others",
+                    )
+                  }
+                  className="w-full rounded border border-slate-300 px-3 py-2 outline-none"
+                >
+                  <option value="Income">Income</option>
+                  <option value="Deduction">Deduction</option>
+                  <option value="Others">Others</option>
+                </select>
+              </div>
+              <div>
+                <label className="block font-medium text-slate-700 mb-1">
+                  Parent Group
+                </label>
+                <select
+                  value={parentGroup}
+                  onChange={(e) => setParentGroup(e.target.value)}
+                  className="w-full rounded border border-slate-300 px-3 py-2 outline-none"
+                >
+                  {GROUPS.map((g) => (
+                    <option key={g} value={g}>
+                      {g}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+            <div>
+              <label className="block font-medium text-slate-700 mb-1">
+                Description
+              </label>
+              <textarea
+                rows={2}
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                className="w-full rounded border border-slate-300 px-3 py-2 outline-none"
+              />
+            </div>
+            <div className="flex flex-wrap gap-5 pt-1">
+              <label className="inline-flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={isTaxable}
+                  onChange={(e) => setIsTaxable(e.target.checked)}
+                />
+                <span>Taxable</span>
+              </label>
+              <label className="inline-flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={isPfApplicable}
+                  onChange={(e) => setIsPfApplicable(e.target.checked)}
+                />
+                <span>PF Applicable</span>
+              </label>
+              <label className="inline-flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={isEsiApplicable}
+                  onChange={(e) => setIsEsiApplicable(e.target.checked)}
+                />
+                <span>ESI Applicable</span>
+              </label>
+              <label className="inline-flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={showInPayslip}
+                  onChange={(e) => setShowInPayslip(e.target.checked)}
+                />
+                <span>Show in Payslip</span>
+              </label>
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={resetForm}
+                className="rounded border border-slate-300 px-4 py-1.5 font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={saving}
+                onClick={handleSave}
+                className="rounded bg-[#3557CA] px-4 py-1.5 font-semibold text-white hover:bg-[#2a46a8] cursor-pointer"
+              >
+                {saving ? "Saving..." : "Save changes"}
+              </button>
+            </div>
+          </div>
         </div>
       </div>
-    </PayrollPage>
+    </div>
   );
 }

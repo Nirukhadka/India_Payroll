@@ -20,7 +20,19 @@ function getActiveWorkspaceCookie(): string | null {
  * - Suspended or invalid membership -> /login?unauthorized=1
  * - No workspace -> /onboarding
  */
-export async function determinePostLoginRedirect(convexClient?: ConvexReactClient): Promise<string> {
+export function sanitizeCallbackUrl(callbackUrl?: string | null): string | null {
+  if (!callbackUrl) return null;
+  const trimmed = callbackUrl.trim();
+  if (!trimmed.startsWith("/") || trimmed.startsWith("//") || trimmed.includes("://")) {
+    return null;
+  }
+  return trimmed;
+}
+
+export async function determinePostLoginRedirect(
+  convexClient?: ConvexReactClient,
+  callbackUrl?: string | null,
+): Promise<string> {
   try {
     const preferredWs =
       getActiveWorkspaceCookie() ||
@@ -55,8 +67,13 @@ export async function determinePostLoginRedirect(convexClient?: ConvexReactClien
         return "/login?unauthorized=1";
       }
 
+      const safeCallback = sanitizeCallbackUrl(callbackUrl);
       if (result.isAuthorizedAdmin) {
-        return "/admin";
+        return safeCallback ?? "/admin";
+      }
+
+      if (safeCallback && !safeCallback.startsWith("/admin") && !safeCallback.startsWith("/en/admin")) {
+        return safeCallback;
       }
 
       return "/employee";

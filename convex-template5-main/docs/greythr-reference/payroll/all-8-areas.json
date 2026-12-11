@@ -1,0 +1,200 @@
+[
+  {
+    "area": "1-information",
+    "url": "https://victorchasex.greythr.com/ngapp/payroll/information/salaryrevisionhistory",
+    "headings": [],
+    "buttons": [
+      "OK",
+      "Confirm",
+      "Cancel",
+      "Apps",
+      "Information",
+      "Payroll Inputs",
+      "Process",
+      "Verify",
+      "Payout",
+      "Published Info",
+      "Admin",
+      "Setup",
+      "Settings",
+      "Log Out",
+      "Payroll Month: Dec'26",
+      "search"
+    ]
+  },
+  {
+    "area": "2-payroll-inputs",
+    "url": "https://victorchasex.greythr.com/ngapp/payroll/payrollinputs/salary",
+    "headings": [
+      "Activity Stream"
+    ],
+    "buttons": [
+      "Preview Payslip",
+      "Process Payroll",
+      "Reset",
+      "Apply",
+      "×",
+      "+ Add row",
+      "Cancel",
+      "Save",
+      "Add",
+      "Close",
+      "Download",
+      "OK",
+      "Confirm",
+      "Apps",
+      "Information",
+      "Payroll Inputs",
+      "Process",
+      "Verify",
+      "Payout",
+      "Published Info"
+    ]
+  },
+  {
+    "area": "3-process",
+    "url": "https://victorchasex.greythr.com/ngapp/payroll/payrollprocess",
+    "headings": [],
+    "buttons": [
+      "OK",
+      "Confirm",
+      "Cancel",
+      "Apps",
+      "Information",
+      "Payroll Inputs",
+      "Process",
+      "Verify",
+      "Payout",
+      "Published Info",
+      "Admin",
+      "Setup",
+      "Settings",
+      "Log Out",
+      "Payroll Month: Dec'26",
+      "search"
+    ]
+  },
+  {
+    "area": "4-verify",
+    "url": "https://victorchasex.greythr.com/ngapp/payroll/verify/quicksalarystatement",
+    "headings": [],
+    "buttons": [
+      "OK",
+      "Confirm",
+      "Cancel",
+      "Apps",
+      "Information",
+      "Payroll Inputs",
+      "Process",
+      "Verify",
+      "Payout",
+      "Published Info",
+      "Admin",
+      "Setup",
+      "Settings",
+      "Log Out",
+      "Payroll Month: Dec'26",
+      "search"
+    ]
+  },
+  {
+    "area": "5-payout",
+    "url": "https://victorchasex.greythr.com/ngapp/payroll/payout/payslips",
+    "headings": [],
+    "buttons": [
+      "OK",
+      "Confirm",
+      "Cancel",
+      "Apps",
+      "Information",
+      "Payroll Inputs",
+      "Process",
+      "Verify",
+      "Payout",
+      "Published Info",
+      "Admin",
+      "Setup",
+      "Settings",
+      "Log Out",
+      "Payroll Month: Dec'26",
+      "search"
+    ]
+  },
+  {
+    "area": "6-published-info",
+    "url": "https://victorchasex.greythr.com/ngapp/payroll/publishedinfo/payslip",
+    "headings": [
+      "Activity Stream"
+    ],
+    "buttons": [
+      "Search",
+      "Clear",
+      "Download",
+      "Print",
+      "OK",
+      "Confirm",
+      "Cancel",
+      "Apps",
+      "Information",
+      "Payroll Inputs",
+      "Process",
+      "Verify",
+      "Payout",
+      "Published Info",
+      "Admin",
+      "Setup",
+      "Settings",
+      "Log Out",
+      "Payroll Month: Dec'26",
+      "search"
+    ]
+  },
+  {
+    "area": "7-admin",
+    "url": "https://victorchasex.greythr.com/ngapp/payroll/admin/empitdeclaration",
+    "headings": [
+      "Activity Stream"
+    ],
+    "buttons": [
+      "OK",
+      "Confirm",
+      "Cancel",
+      "Apps",
+      "Information",
+      "Payroll Inputs",
+      "Process",
+      "Verify",
+      "Payout",
+      "Published Info",
+      "Admin",
+      "Setup",
+      "Settings",
+      "Log Out",
+      "Payroll Month: Dec'26",
+      "search"
+    ]
+  },
+  {
+    "area": "8-setup",
+    "url": "https://victorchasex.greythr.com/ngapp/payroll/setup/payrollrepository",
+    "headings": [],
+    "buttons": [
+      "OK",
+      "Confirm",
+      "Cancel",
+      "Apps",
+      "Information",
+      "Payroll Inputs",
+      "Process",
+      "Verify",
+      "Payout",
+      "Published Info",
+      "Admin",
+      "Setup",
+      "Settings",
+      "Log Out",
+      "Payroll Month: Dec'26",
+      "search"
+    ]
+  }
+]

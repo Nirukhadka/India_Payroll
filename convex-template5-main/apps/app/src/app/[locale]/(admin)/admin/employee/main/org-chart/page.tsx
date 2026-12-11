@@ -2,203 +2,531 @@
 
 import { useWorkspace } from "@/lib/useWorkspace";
 import { api } from "@v1/backend/convex/_generated/api";
-import { useQuery } from "convex/react";
+import type { Id } from "@v1/backend/convex/_generated/dataModel";
+import { useMutation, useQuery } from "convex/react";
 import {
   ChevronDown,
   ChevronRight,
-  GitFork,
-  Info,
+  Download,
   Loader2,
-  Mail,
-  Network,
+  Maximize2,
+  Minimize2,
   Search,
-  User,
+  UserPlus,
   Users,
+  X,
+  ZoomIn,
+  ZoomOut,
 } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
-import { EmployeeHeader } from "../../employee-header";
+import { useMemo, useState } from "react";
 
 export default function OrgChartPage() {
-  const { current, workspaces } = useWorkspace();
-  const effectiveWorkspaceId = current ?? workspaces[0]?._id;
-
+  const { current: workspaceId } = useWorkspace();
   const employees = useQuery(
     api.employees.list,
-    effectiveWorkspaceId ? { workspaceId: effectiveWorkspaceId } : "skip",
+    workspaceId ? { workspaceId } : "skip",
+  );
+  const assignManager = useMutation(api.employees.assignManager);
+  const massTransfer = useMutation(api.employees.massTransferManager);
+
+  const [search, setSearch] = useState("");
+  const [zoom, setZoom] = useState(1);
+  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
+  const [showAssignModal, setShowAssignModal] = useState(false);
+  const [showMassModal, setShowMassModal] = useState(false);
+  const [selectedEmpId, setSelectedEmpId] = useState<string>("");
+  const [selectedMgrId, setSelectedMgrId] = useState<string>("");
+  const [massSelectedIds, setMassSelectedIds] = useState<string[]>([]);
+  const [massTargetMgrId, setMassTargetMgrId] = useState<string>("");
+  const [draggedEmpId, setDraggedEmpId] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const activeEmployees = useMemo(
+    () => ((employees ?? []) as any[]).filter((e) => e.status !== "inactive"),
+    [employees],
   );
 
-  const [selectedDept, setSelectedDept] = useState("all");
-  const [searchTerm, setSearchTerm] = useState("");
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return activeEmployees;
+    return activeEmployees.filter((e) =>
+      `${e.firstName ?? ""} ${e.lastName ?? ""} ${e.employeeId ?? ""} ${e.designation ?? ""}`
+        .toLowerCase()
+        .includes(q),
+    );
+  }, [activeEmployees, search]);
 
-  const hierarchy = [
-    {
-      level: 1,
-      role: "Managing Director & CEO",
-      name: "Dev Owner",
-      title: "Executive Leadership",
-      email: "owner@indiapaypayroll.com",
-      avatar: "DO",
-      directReports: 3,
-    },
-    {
-      level: 2,
-      role: "Head of Engineering",
-      name: "Arun Kumar",
-      title: "Engineering & Technology",
-      email: "arun@abc.com",
-      avatar: "AK",
-      directReports: 4,
-    },
-    {
-      level: 2,
-      role: "Lead HR Administrator",
-      name: "Dev Admin",
-      title: "People & Operations",
-      email: "admin@indiapaypayroll.com",
-      avatar: "DA",
-      directReports: 2,
-    },
-    {
-      level: 3,
-      role: "Senior Software Engineer",
-      name: "Nirmala Khadka",
-      title: "Engineering",
-      email: "khadkanirmala237@gmail.com",
-      avatar: "NK",
-      directReports: 0,
-    },
-    {
-      level: 3,
-      role: "Software Developer",
-      name: "Vasanth Kumar",
-      title: "Engineering",
-      email: "vasanthkumar.p1512@gmail.com",
-      avatar: "VK",
-      directReports: 0,
-    },
-  ];
+  const unassigned = useMemo(
+    () =>
+      filtered.filter(
+        (e) =>
+          !e.reportingManagerId &&
+          !activeEmployees.some((other) => other.reportingManagerId === e._id),
+      ),
+    [filtered, activeEmployees],
+  );
+
+  const roots = useMemo(
+    () =>
+      filtered.filter(
+        (e) =>
+          !e.reportingManagerId &&
+          activeEmployees.some((other) => other.reportingManagerId === e._id),
+      ),
+    [filtered, activeEmployees],
+  );
+
+  const childrenMap = useMemo(() => {
+    const map = new Map<string, any[]>();
+    for (const e of filtered) {
+      if (e.reportingManagerId) {
+        const arr = map.get(e.reportingManagerId) ?? [];
+        arr.push(e);
+        map.set(e.reportingManagerId, arr);
+      }
+    }
+    return map;
+  }, [filtered]);
+
+  const handleAssign = async (empId: string, mgrId?: string) => {
+    if (!workspaceId) return;
+    setErrorMsg(null);
+    try {
+      await assignManager({
+        workspaceId,
+        employeeId: empId as Id<"employees">,
+        managerId: mgrId ? (mgrId as Id<"employees">) : undefined,
+      });
+      setShowAssignModal(false);
+    } catch (err: any) {
+      setErrorMsg(err?.message ?? "Failed to assign manager");
+    }
+  };
+
+  const handleMassTransfer = async () => {
+    if (!workspaceId || massSelectedIds.length === 0) return;
+    setErrorMsg(null);
+    try {
+      await massTransfer({
+        workspaceId,
+        employeeIds: massSelectedIds as Id<"employees">[],
+        newManagerId: massTargetMgrId
+          ? (massTargetMgrId as Id<"employees">)
+          : undefined,
+      });
+      setShowMassModal(false);
+      setMassSelectedIds([]);
+    } catch (err: any) {
+      setErrorMsg(err?.message ?? "Mass transfer failed");
+    }
+  };
+
+  const handleExport = () => {
+    const headers = ["Employee ID", "Name", "Designation", "Manager ID"];
+    const rows = activeEmployees.map((e) => [
+      e.employeeId ?? "",
+      `${e.firstName ?? ""} ${e.lastName ?? ""}`.trim(),
+      e.designation ?? "",
+      e.reportingManagerId ?? "",
+    ]);
+    const csv = [headers, ...rows]
+      .map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(","))
+      .join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "org-chart.csv";
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  if (employees === undefined) {
+    return (
+      <div className="flex h-[50vh] items-center justify-center">
+        <Loader2 className="h-6 w-6 animate-spin text-blue-600" />
+      </div>
+    );
+  }
+
+  const renderNode = (emp: any, depth = 0): React.ReactNode => {
+    const kids = childrenMap.get(emp._id) ?? [];
+    const isCollapsed = Boolean(collapsed[emp._id]);
+    return (
+      <div key={emp._id} className="ml-4 border-l border-slate-200 pl-4 py-1.5">
+        <div
+          draggable
+          onDragStart={() => setDraggedEmpId(emp._id)}
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={() => {
+            if (draggedEmpId && draggedEmpId !== emp._id) {
+              void handleAssign(draggedEmpId, emp._id);
+              setDraggedEmpId(null);
+            }
+          }}
+          className="inline-flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 shadow-2xs hover:border-[#3E5ECA] cursor-grab"
+        >
+          {kids.length > 0 && (
+            <button
+              type="button"
+              onClick={() =>
+                setCollapsed((prev) => ({ ...prev, [emp._id]: !prev[emp._id] }))
+              }
+              className="text-slate-400 hover:text-slate-700"
+              aria-label="Toggle branch"
+            >
+              {isCollapsed ? (
+                <ChevronRight className="h-4 w-4" />
+              ) : (
+                <ChevronDown className="h-4 w-4" />
+              )}
+            </button>
+          )}
+          <div>
+            <Link
+              href={`/admin/employee/information/profile?id=${emp._id}`}
+              className="text-xs font-semibold text-[#171E25] hover:text-[#3E5ECA] hover:underline"
+            >
+              {emp.firstName} {emp.lastName}
+            </Link>
+            <div className="text-[11px] text-slate-500">
+              {emp.designation || "Employee"} · {emp.employeeId}
+            </div>
+          </div>
+          {kids.length > 0 && (
+            <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-700">
+              {kids.length}
+            </span>
+          )}
+        </div>
+        {!isCollapsed && kids.map((k) => renderNode(k, depth + 1))}
+      </div>
+    );
+  };
 
   return (
-    <div className="flex min-h-screen w-full flex-col bg-[#F8FAFC] text-slate-800">
-      <EmployeeHeader
-        currentCategory="main"
-        currentPageTitle="Organization Chart"
-      />
-
-      {/* Org Chart Content */}
-      <div className="mx-4 sm:mx-8 mt-4 space-y-4 pb-12">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div>
-            <h2 className="text-lg font-semibold text-slate-900">
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <div className="flex items-center gap-1.5 text-xs text-slate-500 mb-1">
+            <Link href="/admin" className="hover:text-blue-600">
+              Home
+            </Link>
+            <ChevronRight className="h-3 w-3" />
+            <Link
+              href="/admin/employee/main/overview"
+              className="hover:text-blue-600"
+            >
+              Employee
+            </Link>
+            <ChevronRight className="h-3 w-3" />
+            <span className="font-medium text-slate-700">
               Organization Chart
-            </h2>
-            <p className="text-xs text-slate-500">
-              Interactive visual reporting tree and department leadership
-              hierarchy
-            </p>
+            </span>
+          </div>
+          <h1 className="text-xl font-bold text-[#171E25]">
+            Organization Chart
+          </h1>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setShowMassModal(true)}
+            className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+          >
+            Mass Transfer
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowAssignModal(true)}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#3E5ECA] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#324EB0]"
+          >
+            <UserPlus className="h-3.5 w-3.5" /> Assign Manager
+          </button>
+        </div>
+      </div>
+
+      {errorMsg && (
+        <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 flex items-center justify-between">
+          <span>{errorMsg}</span>
+          <button type="button" onClick={() => setErrorMsg(null)}>
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        {/* Main Org Chart Canvas */}
+        <div className="lg:col-span-8 rounded-xl border border-slate-200 bg-white p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-100">
+            <div className="relative">
+              <Search className="h-3.5 w-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search"
+                className="h-8 w-52 rounded-lg border border-slate-200 pl-8 pr-2.5 text-xs focus:border-[#3E5ECA] focus:outline-none"
+              />
+            </div>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setCollapsed({})}
+                className="rounded border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-50"
+                title="Expand All"
+              >
+                <Maximize2 className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const next: Record<string, boolean> = {};
+                  for (const e of activeEmployees) next[e._id] = true;
+                  setCollapsed(next);
+                }}
+                className="rounded border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-50"
+                title="Collapse All"
+              >
+                <Minimize2 className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setZoom((z) => Math.min(1.4, z + 0.1))}
+                className="rounded border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-50"
+                title="Zoom In"
+              >
+                <ZoomIn className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setZoom((z) => Math.max(0.7, z - 0.1))}
+                className="rounded border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-50"
+                title="Zoom Out"
+              >
+                <ZoomOut className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={handleExport}
+                className="inline-flex items-center gap-1 rounded border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
+              >
+                <Download className="h-3.5 w-3.5" /> Export
+              </button>
+            </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            <span className="text-xs text-slate-500">Total Nodes: 33</span>
+          <div
+            className="min-h-[300px] overflow-auto"
+            style={{ transform: `scale(${zoom})`, transformOrigin: "top left" }}
+          >
+            {roots.length === 0 ? (
+              <div className="flex flex-col items-center justify-center py-12 text-center text-xs text-slate-500">
+                <Users className="h-8 w-8 text-slate-300 mb-2" />
+                <p>No reporting hierarchy configured yet.</p>
+                <p className="mt-1">
+                  Use <strong>Assign Manager</strong> or drag an unassigned
+                  employee onto a manager.
+                </p>
+              </div>
+            ) : (
+              roots.map((r) => renderNode(r))
+            )}
           </div>
         </div>
 
-        {/* Tree Canvas */}
-        <div className="rounded-lg border border-[#E2E8F0] bg-white p-6 shadow-2xs min-h-[460px] flex flex-col items-center">
-          {/* Level 1: CEO */}
-          <div className="flex flex-col items-center">
-            <div className="w-64 rounded-lg border-2 border-sky-500 bg-sky-50/50 p-3 shadow-xs text-center transition hover:shadow-md">
-              <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-sky-600 text-white font-bold text-xs mb-2">
-                DO
-              </div>
-              <h4 className="text-xs font-bold text-slate-900">Dev Owner</h4>
-              <p className="text-[11px] font-medium text-sky-700">
-                Managing Director &amp; CEO
-              </p>
-              <p className="text-[10px] text-slate-500 mt-1">
-                3 Direct Reports
-              </p>
-            </div>
-
-            {/* Connecting Vertical Stem */}
-            <div className="h-8 w-0.5 bg-slate-300" />
+        {/* Unassigned Sidebar */}
+        <div className="lg:col-span-4 rounded-xl border border-slate-200 bg-white p-4">
+          <div className="flex items-center justify-between pb-2 mb-2 border-b border-slate-100">
+            <h2 className="text-sm font-semibold text-[#171E25]">
+              Unassigned ({unassigned.length})
+            </h2>
           </div>
-
-          {/* Horizontal Level 2 Bus */}
-          <div className="w-[480px] h-0.5 bg-slate-300 relative">
-            <div className="absolute left-0 top-0 h-4 w-0.5 bg-slate-300" />
-            <div className="absolute right-0 top-0 h-4 w-0.5 bg-slate-300" />
-          </div>
-
-          {/* Level 2: Directors / Department Heads */}
-          <div className="flex items-start justify-between w-[560px] pt-4 gap-8">
-            {/* Dept 1: Arun */}
-            <div className="flex-1 flex flex-col items-center">
-              <div className="w-60 rounded-lg border border-slate-200 bg-white p-3 shadow-xs text-center hover:border-sky-300 transition">
-                <div className="mx-auto flex h-9 w-9 items-center justify-center rounded-full bg-purple-100 text-purple-700 font-bold text-xs mb-1.5">
-                  AK
-                </div>
-                <h4 className="text-xs font-bold text-slate-900">Arun Kumar</h4>
-                <p className="text-[11px] text-slate-600">
-                  Head of Engineering
-                </p>
-                <p className="text-[10px] text-slate-400 mt-0.5">
-                  Engineering &amp; AI
-                </p>
-              </div>
-
-              {/* Stem to Level 3 */}
-              <div className="h-6 w-0.5 bg-slate-300" />
-
-              {/* Subordinates */}
-              <div className="w-56 rounded-md border border-slate-100 bg-slate-50/80 p-2.5 shadow-2xs text-center">
-                <div className="flex items-center justify-center gap-2 mb-1">
-                  <div className="h-6 w-6 rounded-full bg-slate-200 text-[10px] font-bold flex items-center justify-center">
-                    NK
+          <p className="rounded-lg bg-blue-50 px-3 py-2 text-[11px] text-blue-700 mb-3">
+            Assign manager using drag and drop or the Assign Manager button.
+          </p>
+          <div className="space-y-2 max-h-[380px] overflow-y-auto">
+            {unassigned.map((emp) => (
+              <div
+                key={emp._id}
+                draggable
+                onDragStart={() => setDraggedEmpId(emp._id)}
+                className="flex items-center justify-between rounded-lg border border-slate-200 p-2.5 hover:border-[#3E5ECA] cursor-grab"
+              >
+                <div>
+                  <div className="text-xs font-semibold text-slate-800">
+                    {emp.firstName} {emp.lastName}
                   </div>
-                  <span className="text-xs font-semibold text-slate-800">
-                    Nirmala Khadka
-                  </span>
-                </div>
-                <p className="text-[10px] text-slate-500">
-                  Full Stack Engineer
-                </p>
-              </div>
-            </div>
-
-            {/* Dept 2: Admin */}
-            <div className="flex-1 flex flex-col items-center">
-              <div className="w-60 rounded-lg border border-slate-200 bg-white p-3 shadow-xs text-center hover:border-sky-300 transition">
-                <div className="mx-auto flex h-9 w-9 items-center justify-center rounded-full bg-emerald-100 text-emerald-700 font-bold text-xs mb-1.5">
-                  DA
-                </div>
-                <h4 className="text-xs font-bold text-slate-900">Dev Admin</h4>
-                <p className="text-[11px] text-slate-600">HR Administrator</p>
-                <p className="text-[10px] text-slate-400 mt-0.5">
-                  Human Resources
-                </p>
-              </div>
-
-              {/* Stem to Level 3 */}
-              <div className="h-6 w-0.5 bg-slate-300" />
-
-              {/* Subordinates */}
-              <div className="w-56 rounded-md border border-slate-100 bg-slate-50/80 p-2.5 shadow-2xs text-center">
-                <div className="flex items-center justify-center gap-2 mb-1">
-                  <div className="h-6 w-6 rounded-full bg-slate-200 text-[10px] font-bold flex items-center justify-center">
-                    HJ
+                  <div className="text-[11px] text-slate-500">
+                    {emp.designation || "Employee"} · {emp.employeeId}
                   </div>
-                  <span className="text-xs font-semibold text-slate-800">
-                    Harsitha J
-                  </span>
                 </div>
-                <p className="text-[10px] text-slate-500">AI Specialist</p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedEmpId(emp._id);
+                    setShowAssignModal(true);
+                  }}
+                  className="text-[11px] font-medium text-[#3E5ECA] hover:underline"
+                >
+                  Assign
+                </button>
               </div>
-            </div>
+            ))}
           </div>
         </div>
       </div>
+
+      {/* Assign Manager Modal */}
+      {showAssignModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-xl bg-white p-5 shadow-xl space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-bold text-slate-800">
+                Assign Manager
+              </h3>
+              <button type="button" onClick={() => setShowAssignModal(false)}>
+                <X className="h-4 w-4 text-slate-400" />
+              </button>
+            </div>
+            <div className="space-y-3 text-xs">
+              <div>
+                <label className="block font-medium text-slate-700 mb-1">
+                  Employee
+                </label>
+                <select
+                  value={selectedEmpId}
+                  onChange={(e) => setSelectedEmpId(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-2.5 py-2"
+                >
+                  <option value="">Select employee...</option>
+                  {activeEmployees.map((e) => (
+                    <option key={e._id} value={e._id}>
+                      {e.firstName} {e.lastName} ({e.employeeId})
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block font-medium text-slate-700 mb-1">
+                  Reporting Manager
+                </label>
+                <select
+                  value={selectedMgrId}
+                  onChange={(e) => setSelectedMgrId(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-2.5 py-2"
+                >
+                  <option value="">None (Top Level / Unassigned)</option>
+                  {activeEmployees.map((e) => (
+                    <option key={e._id} value={e._id}>
+                      {e.firstName} {e.lastName} ({e.employeeId})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setShowAssignModal(false)}
+                className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={!selectedEmpId}
+                onClick={() =>
+                  void handleAssign(selectedEmpId, selectedMgrId || undefined)
+                }
+                className="rounded-lg bg-[#3E5ECA] px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
+              >
+                Save Assignment
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Mass Transfer Modal */}
+      {showMassModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-xl bg-white p-5 shadow-xl space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-bold text-slate-800">
+                Mass Transfer
+              </h3>
+              <button type="button" onClick={() => setShowMassModal(false)}>
+                <X className="h-4 w-4 text-slate-400" />
+              </button>
+            </div>
+            <div className="space-y-3 text-xs">
+              <div>
+                <label className="block font-medium text-slate-700 mb-1">
+                  Select Employees
+                </label>
+                <div className="max-h-40 overflow-y-auto rounded-lg border border-slate-200 p-2 space-y-1">
+                  {activeEmployees.map((e) => (
+                    <label
+                      key={e._id}
+                      className="flex items-center gap-2 cursor-pointer"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={massSelectedIds.includes(e._id)}
+                        onChange={() =>
+                          setMassSelectedIds((prev) =>
+                            prev.includes(e._id)
+                              ? prev.filter((id) => id !== e._id)
+                              : [...prev, e._id],
+                          )
+                        }
+                      />
+                      {e.firstName} {e.lastName} ({e.employeeId})
+                    </label>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <label className="block font-medium text-slate-700 mb-1">
+                  Target Manager
+                </label>
+                <select
+                  value={massTargetMgrId}
+                  onChange={(e) => setMassTargetMgrId(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-2.5 py-2"
+                >
+                  <option value="">None (Unassign)</option>
+                  {activeEmployees.map((e) => (
+                    <option key={e._id} value={e._id}>
+                      {e.firstName} {e.lastName} ({e.employeeId})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setShowMassModal(false)}
+                className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={massSelectedIds.length === 0}
+                onClick={() => void handleMassTransfer()}
+                className="rounded-lg bg-[#3E5ECA] px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
+              >
+                Transfer ({massSelectedIds.length})
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

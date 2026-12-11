@@ -74,14 +74,14 @@ export function calculateEmiAndSchedule(
   tenureMonths: number,
   startMonth: string = "2026-12"
 ): EmiCalculationResult {
-  if (principalAmount <= 0) {
-    throw new Error("Principal amount must be greater than zero");
+  if (principalAmount <= 0 || principalAmount > 100_000_000) {
+    throw new Error("Principal amount must be between 1 and 100,000,000");
   }
-  if (tenureMonths <= 0 || !Number.isInteger(tenureMonths)) {
-    throw new Error("Tenure in months must be a positive integer");
+  if (tenureMonths <= 0 || tenureMonths > 360 || !Number.isInteger(tenureMonths)) {
+    throw new Error("Tenure in months must be a positive integer up to 360");
   }
-  if (annualInterestRatePercent < 0) {
-    throw new Error("Interest rate cannot be negative");
+  if (annualInterestRatePercent < 0 || annualInterestRatePercent > 60) {
+    throw new Error("Interest rate must be between 0 and 60%");
   }
 
   // Work with integer paisa/cents to avoid floating point drift

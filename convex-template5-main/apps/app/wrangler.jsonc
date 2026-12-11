@@ -1,0 +1,18 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "indiapay-app-staging",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-11-27",
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "vars": {
+    "NEXT_PUBLIC_CONVEX_URL": "https://cheerful-herring-749.convex.cloud",
+    "NEXT_PUBLIC_CONVEX_SITE_URL": "https://cheerful-herring-749.convex.site",
+    "PORT": "3000"
+  }
+}

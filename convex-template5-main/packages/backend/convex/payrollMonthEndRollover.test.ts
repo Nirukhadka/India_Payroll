@@ -28,8 +28,11 @@ const modules: Record<string, () => Promise<any>> =
         "./_generated/server.js": () => import("./_generated/server.js"),
       };
 
+const sessionByUser = new Map<string, string>();
 const as = (userId: Id<"users">) => ({
-  subject: userId,
+  subject: sessionByUser.has(userId)
+    ? `${userId}|${sessionByUser.get(userId)}`
+    : userId,
   issuer: "https://auth.indiapaypayroll.com",
 });
 
@@ -41,11 +44,25 @@ async function setupEnterprisePayrollWorkspace(t: any) {
       email: "payrolladmin@indiapay.com",
       emailVerificationTime: now,
     });
+    sessionByUser.set(
+      adminUser,
+      await ctx.db.insert("authSessions", {
+        userId: adminUser,
+        expirationTime: now + 86400_000,
+      }),
+    );
     const regularMember = await ctx.db.insert("users", {
       name: "Staff Employee",
       email: "staff@indiapay.com",
       emailVerificationTime: now,
     });
+    sessionByUser.set(
+      regularMember,
+      await ctx.db.insert("authSessions", {
+        userId: regularMember,
+        expirationTime: now + 86400_000,
+      }),
+    );
 
     const ws = await ctx.db.insert("workspaces", {
       name: "IndiaPay Enterprise Corp",

@@ -341,4 +341,50 @@ describe("Salary Structure & Monthly Gross Reconciliation Suite", () => {
       ),
     ).toBe(true);
   });
+
+  test("IP-02: rejects cross-workspace salary history reads in listByEmployee", async () => {
+    const t = convexTest(schema, modules);
+    const adminAId = await t.run(async (ctx) => {
+      return await ctx.db.insert("users", { email: "adminA@test.com", name: "Admin A" });
+    });
+
+    const { wsA, empB } = await t.run(async (ctx) => {
+      const wsA = await ctx.db.insert("workspaces", {
+        name: "Workspace A",
+        ownerId: adminAId,
+        createdAt: Date.now(),
+      });
+      await ctx.db.insert("workspaceMembers", {
+        workspaceId: wsA,
+        userId: adminAId,
+        role: "admin",
+        status: "active",
+        joinedAt: Date.now(),
+      });
+      const wsB = await ctx.db.insert("workspaces", {
+        name: "Workspace B",
+        ownerId: adminAId,
+        createdAt: Date.now(),
+      });
+      const empB = await ctx.db.insert("employees", {
+        workspaceId: wsB,
+        firstName: "Emp",
+        lastName: "B",
+        email: "empb@test.com",
+        status: "active",
+        joiningDate: "2026-01-01",
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      });
+      return { wsA, empB };
+    });
+
+    const asAdminA = t.withIdentity({ subject: adminAId });
+    await expect(
+      asAdminA.query(api.salaries.listByEmployee, {
+        workspaceId: wsA,
+        employeeId: empB,
+      }),
+    ).rejects.toThrow("Forbidden");
+  });
 });

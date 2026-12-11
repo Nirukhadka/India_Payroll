@@ -173,55 +173,6 @@ export const submit = mutation({
       }
     }
 
-    // H-03 extension: validate leave attachment ownership, existence, type, and size
-    if (args.storageId) {
-      const storageMeta = await ctx.db.system.get(args.storageId);
-      if (!storageMeta) {
-        throw new ConvexError("Attachment storage object not found");
-      }
-      const allowedTypes = new Set([
-        "application/pdf",
-        "image/jpeg",
-        "image/png",
-        "image/webp",
-      ]);
-      if (
-        storageMeta.contentType &&
-        !allowedTypes.has(storageMeta.contentType)
-      ) {
-        throw new ConvexError("Invalid attachment file type");
-      }
-      if (storageMeta.size > 10 * 1024 * 1024) {
-        throw new ConvexError("Attachment exceeds maximum allowed size");
-      }
-      const fileRecord = await ctx.db
-        .query("files")
-        .filter((q) => q.eq(q.field("storageId"), args.storageId))
-        .first();
-      if (
-        fileRecord &&
-        (fileRecord.workspaceId !== args.workspaceId ||
-          fileRecord.userId !== userId)
-      ) {
-        throw new ConvexError(
-          "Forbidden: Cannot attach another user's or workspace's file",
-        );
-      }
-      const existingLeaveWithStorage = await ctx.db
-        .query("leaveRequests")
-        .filter((q) => q.eq(q.field("storageId"), args.storageId))
-        .first();
-      if (
-        existingLeaveWithStorage &&
-        (existingLeaveWithStorage.workspaceId !== args.workspaceId ||
-          existingLeaveWithStorage.employeeId !== me._id)
-      ) {
-        throw new ConvexError(
-          "Forbidden: Storage object is already attached to another employee or workspace",
-        );
-      }
-    }
-
     const now = Date.now();
     const requestId = await ctx.db.insert("leaveRequests", {
       workspaceId: args.workspaceId,
