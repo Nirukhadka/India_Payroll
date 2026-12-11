@@ -75,7 +75,8 @@ const DEFAULT_ASSET_GROUPS: AssetGroup[] = [
 ];
 
 export default function AssetGroupSettingsPage() {
-  const [assetGroups, setAssetGroups] = useState<AssetGroup[]>(DEFAULT_ASSET_GROUPS);
+  const [assetGroups, setAssetGroups] =
+    useState<AssetGroup[]>(DEFAULT_ASSET_GROUPS);
   const [searchTerm, setSearchTerm] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<AssetGroup | null>(null);
@@ -91,7 +92,9 @@ export default function AssetGroupSettingsPage() {
 
   let remoteGroups: any = undefined;
   try {
-    remoteGroups = useQuery((api as any)?.systemSettings?.getAssetGroupSettings);
+    remoteGroups = useQuery(
+      (api as any)?.systemSettings?.getAssetGroupSettings,
+    );
   } catch (e) {
     remoteGroups = undefined;
   }
@@ -105,7 +108,7 @@ export default function AssetGroupSettingsPage() {
   const filteredGroups = assetGroups.filter(
     (g) =>
       g.code.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      g.name.toLowerCase().includes(searchTerm.toLowerCase())
+      g.name.toLowerCase().includes(searchTerm.toLowerCase()),
   );
 
   const openAddModal = () => {
@@ -145,8 +148,8 @@ export default function AssetGroupSettingsPage() {
                   depreciationRate: formDepreciation,
                   requiresApproval: formApproval,
                 }
-              : g
-          )
+              : g,
+          ),
         );
         setFeedback("Asset Group updated successfully!");
       } else {
@@ -181,25 +184,37 @@ export default function AssetGroupSettingsPage() {
     <div className="space-y-6">
       {/* Breadcrumb */}
       <div className="flex items-center gap-1.5 text-xs text-slate-500 font-medium">
-        <Link href="/admin/employee/main/overview" className="hover:text-blue-600 transition">
+        <Link
+          href="/admin/employee/main/overview"
+          className="hover:text-blue-600 transition"
+        >
           Settings
         </Link>
         <ChevronRight className="h-3 w-3 text-slate-400" />
-        <Link href="/admin/system-settings/employee" className="hover:text-blue-600 transition">
+        <Link
+          href="/admin/system-settings/employee"
+          className="hover:text-blue-600 transition"
+        >
           Employee
         </Link>
         <ChevronRight className="h-3 w-3 text-slate-400" />
-        <span className="text-slate-800 font-semibold">Asset Group Settings</span>
+        <span className="text-slate-800 font-semibold">
+          Asset Group Settings
+        </span>
       </div>
 
       {/* Header Banner */}
       <div className="flex flex-col gap-1 rounded-xl border border-blue-100 bg-gradient-to-r from-blue-50/80 to-indigo-50/50 p-4">
         <div className="flex items-center gap-2">
           <Info className="h-4 w-4 text-blue-600 flex-shrink-0" />
-          <h2 className="text-sm font-bold text-slate-900">Asset Group Settings</h2>
+          <h2 className="text-sm font-bold text-slate-900">
+            Asset Group Settings
+          </h2>
         </div>
         <p className="text-xs text-slate-600 pl-6 leading-relaxed">
-          Manage hardware, equipment, and access card categories distributed to employees. Configure returnable flags, depreciation policies, and approval rules.
+          Manage hardware, equipment, and access card categories distributed to
+          employees. Configure returnable flags, depreciation policies, and
+          approval rules.
         </p>
       </div>
 
@@ -250,13 +265,19 @@ export default function AssetGroupSettingsPage() {
           <tbody className="divide-y divide-slate-100 text-xs">
             {filteredGroups.length === 0 ? (
               <tr>
-                <td colSpan={6} className="px-5 py-8 text-center text-slate-400">
+                <td
+                  colSpan={6}
+                  className="px-5 py-8 text-center text-slate-400"
+                >
                   No asset groups found matching your search.
                 </td>
               </tr>
             ) : (
               filteredGroups.map((group) => (
-                <tr key={group.code} className="hover:bg-slate-50/50 transition">
+                <tr
+                  key={group.code}
+                  className="hover:bg-slate-50/50 transition"
+                >
                   <td className="px-5 py-3.5 font-bold text-slate-900">
                     <span className="font-mono bg-slate-100 px-2 py-0.5 rounded text-slate-700">
                       {group.code}
@@ -413,7 +434,9 @@ export default function AssetGroupSettingsPage() {
                   disabled={isSaving}
                   className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 disabled:opacity-50"
                 >
-                  {isSaving && <RefreshCw className="h-3.5 w-3.5 animate-spin" />}
+                  {isSaving && (
+                    <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+                  )}
                   <span>{editingItem ? "Update Group" : "Create Group"}</span>
                 </button>
               </div>

@@ -341,30 +341,9 @@ export default function FeedbackPage() {
   ];
 
   return (
-    <div className="min-h-full bg-background pb-12">
-      {/* Top Header Bar matching greytHR */}
-      <div className="flex items-center justify-between border-b border-border/80 bg-card px-6 py-3.5 shadow-2xs">
-        <div className="flex items-center gap-3">
-          <div className="flex h-5 w-4 items-center justify-center">
-            <svg
-              width="16"
-              height="20"
-              viewBox="0 0 16 20"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
-              className="shrink-0"
-              aria-hidden="true"
-            >
-              <path d="M0 0H16V20L8 15L0 20V0Z" fill="#00C49F" />
-            </svg>
-          </div>
-          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <span>My Worklife</span>
-            <span>/</span>
-            <h1 className="text-sm font-semibold text-primary">Feedback</h1>
-          </div>
-        </div>
-
+    <div className="px-4 pt-3 pb-12">
+      {/* Action row */}
+      <div className="flex items-center justify-end pb-3">
         {/* Action Buttons in Upper-Right Area */}
         <div className="flex items-center gap-2.5">
           <button
@@ -385,7 +364,7 @@ export default function FeedbackPage() {
       </div>
 
       {/* Tabs Row */}
-      <div className="border-b border-border/80 bg-card px-6">
+      <div className="border-b border-border/80">
         <div className="flex items-center gap-8">
           <button
             type="button"
@@ -460,7 +439,7 @@ export default function FeedbackPage() {
       </div>
 
       {/* Main Tab Content */}
-      <div className="mx-auto max-w-5xl px-6 pt-10">
+      <div className="w-full pt-10">
         {/* TAB 1: RECEIVED */}
         {activeTab === "received" &&
           (receivedFeedback.length === 0 ? (

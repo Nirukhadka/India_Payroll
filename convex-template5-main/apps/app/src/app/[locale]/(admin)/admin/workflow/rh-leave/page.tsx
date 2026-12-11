@@ -1,13 +1,7 @@
 "use client";
 
-import { GenericWorkflowTemplate } from "../generic-workflow-template";
+import { LeaveTypeInbox } from "../leave-type-inbox";
 
 export default function RestrictedHolidayWorkflowPage() {
-  return (
-    <GenericWorkflowTemplate
-      moduleName="Restricted Holiday Leave"
-      moduleId="rh-leave"
-      description="Restricted holiday request and allocation review"
-    />
-  );
+  return <LeaveTypeInbox moduleId="rh-leave" moduleName="Restricted Holiday Leave" leaveType="restricted_holiday" />;
 }

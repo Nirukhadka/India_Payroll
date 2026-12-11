@@ -36,22 +36,120 @@ interface DirectoryField {
 
 const DEFAULT_FIELDS: DirectoryField[] = [
   // Contact Details
-  { id: "ext_no", label: "Extension No", key: "extensionNo", category: "contact", enabled: true, order: 1 },
-  { id: "mobile", label: "Mobile", key: "mobile", category: "contact", enabled: true, order: 2 },
-  { id: "emergency", label: "Emergency Contact No", key: "emergencyContactNo", category: "contact", enabled: true, order: 3 },
-  { id: "email", label: "Email Id", key: "emailId", category: "contact", enabled: true, order: 4 },
+  {
+    id: "ext_no",
+    label: "Extension No",
+    key: "extensionNo",
+    category: "contact",
+    enabled: true,
+    order: 1,
+  },
+  {
+    id: "mobile",
+    label: "Mobile",
+    key: "mobile",
+    category: "contact",
+    enabled: true,
+    order: 2,
+  },
+  {
+    id: "emergency",
+    label: "Emergency Contact No",
+    key: "emergencyContactNo",
+    category: "contact",
+    enabled: true,
+    order: 3,
+  },
+  {
+    id: "email",
+    label: "Email Id",
+    key: "emailId",
+    category: "contact",
+    enabled: true,
+    order: 4,
+  },
   // Category Details
-  { id: "designation", label: "Designation", key: "designation", category: "category", enabled: true, order: 5 },
-  { id: "location", label: "Location", key: "location", category: "category", enabled: true, order: 6 },
-  { id: "department", label: "Department", key: "department", category: "category", enabled: true, order: 7 },
+  {
+    id: "designation",
+    label: "Designation",
+    key: "designation",
+    category: "category",
+    enabled: true,
+    order: 5,
+  },
+  {
+    id: "location",
+    label: "Location",
+    key: "location",
+    category: "category",
+    enabled: true,
+    order: 6,
+  },
+  {
+    id: "department",
+    label: "Department",
+    key: "department",
+    category: "category",
+    enabled: true,
+    order: 7,
+  },
   // Other Information
-  { id: "joining_date", label: "Joining Date", key: "joiningDate", category: "other", enabled: true, order: 8 },
-  { id: "dob", label: "Date Of Birth", key: "dateOfBirth", category: "other", enabled: true, order: 9 },
-  { id: "status", label: "Status", key: "status", category: "other", enabled: true, order: 10 },
-  { id: "reporting_to", label: "Reporting To", key: "reportingTo", category: "other", enabled: true, order: 11 },
-  { id: "blood_group", label: "Blood Group", key: "bloodGroup", category: "other", enabled: true, order: 12 },
-  { id: "nationality", label: "Nationality", key: "nationality", category: "other", enabled: true, order: 13 },
-  { id: "marital_status", label: "Marital Status", key: "maritalStatus", category: "other", enabled: true, order: 14 },
+  {
+    id: "joining_date",
+    label: "Joining Date",
+    key: "joiningDate",
+    category: "other",
+    enabled: true,
+    order: 8,
+  },
+  {
+    id: "dob",
+    label: "Date Of Birth",
+    key: "dateOfBirth",
+    category: "other",
+    enabled: true,
+    order: 9,
+  },
+  {
+    id: "status",
+    label: "Status",
+    key: "status",
+    category: "other",
+    enabled: true,
+    order: 10,
+  },
+  {
+    id: "reporting_to",
+    label: "Reporting To",
+    key: "reportingTo",
+    category: "other",
+    enabled: true,
+    order: 11,
+  },
+  {
+    id: "blood_group",
+    label: "Blood Group",
+    key: "bloodGroup",
+    category: "other",
+    enabled: true,
+    order: 12,
+  },
+  {
+    id: "nationality",
+    label: "Nationality",
+    key: "nationality",
+    category: "other",
+    enabled: true,
+    order: 13,
+  },
+  {
+    id: "marital_status",
+    label: "Marital Status",
+    key: "maritalStatus",
+    category: "other",
+    enabled: true,
+    order: 14,
+  },
 ];
 
 export default function EmployeeDirectoryConfigPage() {
@@ -61,7 +159,9 @@ export default function EmployeeDirectoryConfigPage() {
 
   let remoteConfig: any = undefined;
   try {
-    remoteConfig = useQuery((api as any)?.systemSettings?.getEmployeeDirectoryConfig);
+    remoteConfig = useQuery(
+      (api as any)?.systemSettings?.getEmployeeDirectoryConfig,
+    );
   } catch (e) {
     remoteConfig = undefined;
   }
@@ -74,7 +174,7 @@ export default function EmployeeDirectoryConfigPage() {
 
   const toggleField = (id: string) => {
     setFields((prev) =>
-      prev.map((f) => (f.id === id ? { ...f, enabled: !f.enabled } : f))
+      prev.map((f) => (f.id === id ? { ...f, enabled: !f.enabled } : f)),
     );
   };
 
@@ -99,15 +199,23 @@ export default function EmployeeDirectoryConfigPage() {
     <div className="space-y-6">
       {/* Breadcrumb */}
       <div className="flex items-center gap-1.5 text-xs text-slate-500 font-medium">
-        <Link href="/admin/employee/main/overview" className="hover:text-blue-600 transition">
+        <Link
+          href="/admin/employee/main/overview"
+          className="hover:text-blue-600 transition"
+        >
           Settings
         </Link>
         <ChevronRight className="h-3 w-3 text-slate-400" />
-        <Link href="/admin/system-settings/employee" className="hover:text-blue-600 transition">
+        <Link
+          href="/admin/system-settings/employee"
+          className="hover:text-blue-600 transition"
+        >
           Employee
         </Link>
         <ChevronRight className="h-3 w-3 text-slate-400" />
-        <span className="text-slate-800 font-semibold">Employee Directory Configuration</span>
+        <span className="text-slate-800 font-semibold">
+          Employee Directory Configuration
+        </span>
       </div>
 
       {/* Header Banner */}
@@ -119,7 +227,9 @@ export default function EmployeeDirectoryConfigPage() {
           </h2>
         </div>
         <p className="text-xs text-slate-600 pl-6 leading-relaxed">
-          Configure which employee fields and contact details are visible to employees across the organisation in the Employee Directory and mobile app.
+          Configure which employee fields and contact details are visible to
+          employees across the organisation in the Employee Directory and mobile
+          app.
         </p>
       </div>
 
@@ -135,7 +245,8 @@ export default function EmployeeDirectoryConfigPage() {
                 Contact Details
               </h3>
               <span className="text-[11px] font-semibold text-slate-400">
-                {contactFields.filter((f) => f.enabled).length} of {contactFields.length} selected
+                {contactFields.filter((f) => f.enabled).length} of{" "}
+                {contactFields.length} selected
               </span>
             </div>
             <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -168,7 +279,8 @@ export default function EmployeeDirectoryConfigPage() {
                 Category Details
               </h3>
               <span className="text-[11px] font-semibold text-slate-400">
-                {categoryFields.filter((f) => f.enabled).length} of {categoryFields.length} selected
+                {categoryFields.filter((f) => f.enabled).length} of{" "}
+                {categoryFields.length} selected
               </span>
             </div>
             <div className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -201,7 +313,8 @@ export default function EmployeeDirectoryConfigPage() {
                 Other Information
               </h3>
               <span className="text-[11px] font-semibold text-slate-400">
-                {otherFields.filter((f) => f.enabled).length} of {otherFields.length} selected
+                {otherFields.filter((f) => f.enabled).length} of{" "}
+                {otherFields.length} selected
               </span>
             </div>
             <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -242,7 +355,11 @@ export default function EmployeeDirectoryConfigPage() {
               disabled={isSaving}
               className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-5 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 disabled:opacity-50 transition"
             >
-              {isSaving ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+              {isSaving ? (
+                <RefreshCw className="h-4 w-4 animate-spin" />
+              ) : (
+                <Save className="h-4 w-4" />
+              )}
               <span>Save Configuration</span>
             </button>
           </div>
@@ -262,7 +379,8 @@ export default function EmployeeDirectoryConfigPage() {
             </div>
 
             <p className="text-[11px] text-slate-500 mt-2 mb-4">
-              Here is how an employee profile card renders to coworkers based on your configured visibility:
+              Here is how an employee profile card renders to coworkers based on
+              your configured visibility:
             </p>
 
             {/* Profile Mockup Card */}
@@ -276,11 +394,17 @@ export default function EmployeeDirectoryConfigPage() {
                     Raj Kumar Yadav
                   </h4>
                   <p className="text-xs text-blue-600 font-semibold truncate">
-                    {fields.find((f) => f.id === "designation")?.enabled ? "Senior Software Engineer" : "Employee"}
+                    {fields.find((f) => f.id === "designation")?.enabled
+                      ? "Senior Software Engineer"
+                      : "Employee"}
                   </p>
                   <p className="text-[11px] text-slate-500 truncate">
-                    {fields.find((f) => f.id === "department")?.enabled ? "Product Engineering" : ""}
-                    {fields.find((f) => f.id === "location")?.enabled ? " • Bengaluru HQ" : ""}
+                    {fields.find((f) => f.id === "department")?.enabled
+                      ? "Product Engineering"
+                      : ""}
+                    {fields.find((f) => f.id === "location")?.enabled
+                      ? " • Bengaluru HQ"
+                      : ""}
                   </p>
                 </div>
               </div>
@@ -290,13 +414,17 @@ export default function EmployeeDirectoryConfigPage() {
                 {fields.find((f) => f.id === "email")?.enabled && (
                   <div className="flex items-center justify-between text-slate-600">
                     <span className="text-slate-400">Email:</span>
-                    <span className="font-medium text-slate-800">raj.yadav@victorchasex.com</span>
+                    <span className="font-medium text-slate-800">
+                      raj.yadav@victorchasex.com
+                    </span>
                   </div>
                 )}
                 {fields.find((f) => f.id === "mobile")?.enabled && (
                   <div className="flex items-center justify-between text-slate-600">
                     <span className="text-slate-400">Mobile:</span>
-                    <span className="font-medium text-slate-800">+91 98765 43210</span>
+                    <span className="font-medium text-slate-800">
+                      +91 98765 43210
+                    </span>
                   </div>
                 )}
                 {fields.find((f) => f.id === "ext_no")?.enabled && (
@@ -308,13 +436,17 @@ export default function EmployeeDirectoryConfigPage() {
                 {fields.find((f) => f.id === "joining_date")?.enabled && (
                   <div className="flex items-center justify-between text-slate-600">
                     <span className="text-slate-400">Joined:</span>
-                    <span className="font-medium text-slate-800">12-Jun-2022</span>
+                    <span className="font-medium text-slate-800">
+                      12-Jun-2022
+                    </span>
                   </div>
                 )}
                 {fields.find((f) => f.id === "reporting_to")?.enabled && (
                   <div className="flex items-center justify-between text-slate-600">
                     <span className="text-slate-400">Reporting To:</span>
-                    <span className="font-medium text-slate-800">Ananya Sharma (VP Tech)</span>
+                    <span className="font-medium text-slate-800">
+                      Ananya Sharma (VP Tech)
+                    </span>
                   </div>
                 )}
                 {fields.find((f) => f.id === "blood_group")?.enabled && (

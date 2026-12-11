@@ -2344,4 +2344,21 @@ export default defineSchema({
     count: v.number(),
     resetAt: v.number(),
   }).index("by_key", ["key"]),
+
+  // Generic storage for greytHR-parity admin screens (see parity.ts)
+  parityConfig: defineTable({
+    workspaceId: v.id("workspaces"),
+    key: v.string(),
+    value: v.any(),
+    updatedAt: v.number(),
+    updatedBy: v.id("users"),
+  }).index("by_ws_key", ["workspaceId", "key"]),
+  parityRecords: defineTable({
+    workspaceId: v.id("workspaces"),
+    kind: v.string(),
+    employeeId: v.optional(v.id("employees")),
+    data: v.any(),
+    updatedAt: v.number(),
+    updatedBy: v.id("users"),
+  }).index("by_ws_kind", ["workspaceId", "kind"]),
 });

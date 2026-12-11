@@ -168,10 +168,11 @@ export function AdminTopbar({
     api.systemSettings.getCompanySettings,
     currentWs?._id ? {} : "skip",
   );
+  const logoUrl = (companySettings as { companyLogoUrl?: string } | null | undefined)?.companyLogoUrl;
   const [logoError, setLogoError] = useState(false);
   useEffect(() => {
     setLogoError(false);
-  }, [(companySettings as any)?.companyLogoUrl]);
+  }, [logoUrl]);
   const activeRole = currentWs?.role;
   const isAdmin = activeRole === "admin" || activeRole === "owner";
 
@@ -254,7 +255,8 @@ export function AdminTopbar({
               <select
                 value={effectiveWsId ?? ""}
                 onChange={(e) => {
-                  const targetId = e.target.value as any;
+                  const targetId = workspaces.find((w) => w._id === e.target.value)?._id;
+                  if (!targetId) return;
                   select(targetId);
                   window.location.reload();
                 }}
@@ -276,14 +278,14 @@ export function AdminTopbar({
             <Link
               href="/admin"
               className={
-                (companySettings as any)?.companyLogoUrl && !logoError
+                logoUrl && !logoError
                   ? "flex items-center shrink-0 hover:opacity-95"
                   : "flex items-center rounded-full bg-[#FFDF00] px-3 py-1 text-xs font-bold tracking-wide text-black hover:opacity-95 shadow-2xs shrink-0"
               }
             >
-              {(companySettings as any)?.companyLogoUrl && !logoError ? (
+              {logoUrl && !logoError ? (
                 <img
-                  src={(companySettings as any).companyLogoUrl}
+                  src={logoUrl}
                   alt={currentWs?.name || "Company Logo"}
                   onError={() => setLogoError(true)}
                   className="h-7 max-w-[140px] object-contain"
@@ -536,7 +538,7 @@ export function AdminTopbar({
                   </Link>
 
                   <Link
-                    href="/admin/settings/backroom"
+                    href="/admin/backroom/update-employee-info"
                     onClick={() => setSettingsOpen(false)}
                     role="menuitem"
                     className="flex items-center justify-between rounded-lg px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-blue-600 transition"

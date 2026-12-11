@@ -40,12 +40,24 @@ export default function CompanyBankPage() {
   const [errorMessage, setErrorMessage] = useState("");
 
   let banksData: any = undefined;
-  try { banksData = useQuery(api.systemSettings.getCompanyBanks, {}); } catch (e) { banksData = undefined; }
+  try {
+    banksData = useQuery(api.systemSettings.getCompanyBanks, {});
+  } catch (e) {
+    banksData = undefined;
+  }
   const banks: any[] = banksData || [];
   let saveCompanyBank: any = null;
-  try { saveCompanyBank = useMutation(api.systemSettings.saveCompanyBank); } catch (e) { saveCompanyBank = null; }
+  try {
+    saveCompanyBank = useMutation(api.systemSettings.saveCompanyBank);
+  } catch (e) {
+    saveCompanyBank = null;
+  }
   let deleteCompanyBank: any = null;
-  try { deleteCompanyBank = useMutation(api.systemSettings.deleteCompanyBank); } catch (e) { deleteCompanyBank = null; }
+  try {
+    deleteCompanyBank = useMutation(api.systemSettings.deleteCompanyBank);
+  } catch (e) {
+    deleteCompanyBank = null;
+  }
 
   const toggleMask = (key: string) => {
     setUnmaskedRows((prev) => ({ ...prev, [key]: !prev[key] }));
@@ -107,10 +119,15 @@ export default function CompanyBankPage() {
 
   const handleDelete = async (id: any, isPrim: boolean) => {
     if (isPrim) {
-      alert("Cannot delete the primary disbursement account. Assign another primary bank first.");
+      alert(
+        "Cannot delete the primary disbursement account. Assign another primary bank first.",
+      );
       return;
     }
-    if (!confirm("Are you sure you want to remove this corporate bank account?")) return;
+    if (
+      !confirm("Are you sure you want to remove this corporate bank account?")
+    )
+      return;
     try {
       await deleteCompanyBank({ id });
     } catch (err: any) {
@@ -123,18 +140,24 @@ export default function CompanyBankPage() {
       b.bankName.toLowerCase().includes(searchTerm.toLowerCase()) ||
       b.branchName.toLowerCase().includes(searchTerm.toLowerCase()) ||
       b.ifscCode.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      b.accountNumber.includes(searchTerm)
+      b.accountNumber.includes(searchTerm),
   );
 
   return (
     <div className="space-y-6">
       {/* Breadcrumb */}
       <div className="flex items-center gap-1.5 text-xs text-slate-500 font-medium">
-        <Link href="/admin/system-settings/general/company-info" className="hover:text-blue-600">
+        <Link
+          href="/admin/system-settings/general/company-info"
+          className="hover:text-blue-600"
+        >
           Settings
         </Link>
         <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
-        <Link href="/admin/system-settings/general/company-info" className="hover:text-blue-600">
+        <Link
+          href="/admin/system-settings/general/company-info"
+          className="hover:text-blue-600"
+        >
           General
         </Link>
         <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
@@ -149,7 +172,10 @@ export default function CompanyBankPage() {
             Corporate Bank Accounts & Salary Disbursement
           </p>
           <p className="text-slate-600 leading-relaxed">
-            The Company Bank Details page allows you to configure corporate bank accounts used for salary batch disbursals, statutory transfers (PF/ESI/TDS challans), and bank advice file generation. Sensitive account numbers are securely masked.
+            The Company Bank Details page allows you to configure corporate bank
+            accounts used for salary batch disbursals, statutory transfers
+            (PF/ESI/TDS challans), and bank advice file generation. Sensitive
+            account numbers are securely masked.
           </p>
         </div>
       </div>
@@ -200,8 +226,12 @@ export default function CompanyBankPage() {
             <tbody className="divide-y divide-slate-100">
               {filteredBanks.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="py-10 text-center text-slate-400 font-medium">
-                    No corporate bank accounts configured. Click &quot;Add Bank Account&quot; to configure one.
+                  <td
+                    colSpan={9}
+                    className="py-10 text-center text-slate-400 font-medium"
+                  >
+                    No corporate bank accounts configured. Click &quot;Add Bank
+                    Account&quot; to configure one.
                   </td>
                 </tr>
               ) : (
@@ -209,50 +239,80 @@ export default function CompanyBankPage() {
                   const rowKey = item._id || item.accountNumber;
                   const isUnmasked = !!unmaskedRows[rowKey];
                   return (
-                    <tr key={rowKey} className="hover:bg-slate-50/75 transition">
-                      <td className="py-3 px-5 text-slate-500 font-semibold">{idx + 1}</td>
+                    <tr
+                      key={rowKey}
+                      className="hover:bg-slate-50/75 transition"
+                    >
+                      <td className="py-3 px-5 text-slate-500 font-semibold">
+                        {idx + 1}
+                      </td>
                       <td className="py-3 px-5 font-bold text-slate-900 flex items-center gap-2">
                         <Building className="h-3.5 w-3.5 text-blue-600 shrink-0" />
                         <span>{item.bankName}</span>
                       </td>
-                      <td className="py-3 px-5 font-medium text-slate-800">{item.branchName}</td>
-                      <td className="py-3 px-5 font-mono font-bold text-blue-700">{item.ifscCode}</td>
+                      <td className="py-3 px-5 font-medium text-slate-800">
+                        {item.branchName}
+                      </td>
+                      <td className="py-3 px-5 font-mono font-bold text-blue-700">
+                        {item.ifscCode}
+                      </td>
                       <td className="py-3 px-5 font-mono font-bold text-slate-900">
                         <div className="flex items-center gap-2">
-                          <span>{maskAccount(item.accountNumber, isUnmasked)}</span>
+                          <span>
+                            {maskAccount(item.accountNumber, isUnmasked)}
+                          </span>
                           <button
                             type="button"
                             onClick={() => toggleMask(rowKey)}
                             className="p-1 text-slate-400 hover:text-slate-600 rounded transition"
-                            title={isUnmasked ? "Mask account number" : "Reveal account number"}
+                            title={
+                              isUnmasked
+                                ? "Mask account number"
+                                : "Reveal account number"
+                            }
                           >
-                            {isUnmasked ? <EyeOff className="h-3 w-3" /> : <Eye className="h-3 w-3" />}
+                            {isUnmasked ? (
+                              <EyeOff className="h-3 w-3" />
+                            ) : (
+                              <Eye className="h-3 w-3" />
+                            )}
                           </button>
                         </div>
                       </td>
-                      <td className="py-3 px-5 text-slate-600">{item.accountType}</td>
-                      <td className="py-3 px-5 font-mono text-slate-500">{item.iban || "—"}</td>
+                      <td className="py-3 px-5 text-slate-600">
+                        {item.accountType}
+                      </td>
+                      <td className="py-3 px-5 font-mono text-slate-500">
+                        {item.iban || "—"}
+                      </td>
                       <td className="py-3 px-5">
                         {item.isPrimary ? (
                           <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
-                            <Star className="h-2.5 w-2.5 fill-amber-500 text-amber-500" /> Primary
+                            <Star className="h-2.5 w-2.5 fill-amber-500 text-amber-500" />{" "}
+                            Primary
                           </span>
                         ) : (
-                          <span className="text-[10px] text-slate-400 font-semibold">Secondary</span>
+                          <span className="text-[10px] text-slate-400 font-semibold">
+                            Secondary
+                          </span>
                         )}
                       </td>
                       <td className="py-3 px-5 text-right">
                         {item._id ? (
                           <button
                             type="button"
-                            onClick={() => handleDelete(item._id, item.isPrimary)}
+                            onClick={() =>
+                              handleDelete(item._id, item.isPrimary)
+                            }
                             className="p-1 hover:bg-rose-50 text-rose-600 rounded transition"
                             title="Delete corporate bank"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
                         ) : (
-                          <span className="text-[10px] text-slate-400 font-semibold italic">Standard</span>
+                          <span className="text-[10px] text-slate-400 font-semibold italic">
+                            Standard
+                          </span>
                         )}
                       </td>
                     </tr>
@@ -281,9 +341,12 @@ export default function CompanyBankPage() {
       {showAddModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4">
           <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95 duration-150">
-            <h3 className="text-sm font-black text-slate-900 mb-1">Add Corporate Bank Account</h3>
+            <h3 className="text-sm font-black text-slate-900 mb-1">
+              Add Corporate Bank Account
+            </h3>
             <p className="text-xs text-slate-500 mb-4">
-              Enter authorized company banking credentials for disbursement files.
+              Enter authorized company banking credentials for disbursement
+              files.
             </p>
 
             {errorMessage && (
@@ -335,7 +398,9 @@ export default function CompanyBankPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Account Type</label>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Account Type
+                  </label>
                   <select
                     value={accountType}
                     onChange={(e) => setAccountType(e.target.value)}
@@ -363,7 +428,8 @@ export default function CompanyBankPage() {
                 </div>
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Confirm Account Number <span className="text-rose-500">*</span>
+                    Confirm Account Number{" "}
+                    <span className="text-rose-500">*</span>
                   </label>
                   <input
                     type="text"
@@ -376,7 +442,9 @@ export default function CompanyBankPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">IBAN (Optional)</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  IBAN (Optional)
+                </label>
                 <input
                   type="text"
                   value={iban}
@@ -394,7 +462,10 @@ export default function CompanyBankPage() {
                   onChange={(e) => setIsPrimary(e.target.checked)}
                   className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
                 />
-                <label htmlFor="primaryCheck" className="text-xs font-bold text-slate-700">
+                <label
+                  htmlFor="primaryCheck"
+                  className="text-xs font-bold text-slate-700"
+                >
                   Set as Primary Disbursement Account
                 </label>
               </div>
@@ -412,7 +483,9 @@ export default function CompanyBankPage() {
                   disabled={isSaving}
                   className="flex items-center gap-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg shadow-sm transition disabled:opacity-50"
                 >
-                  {isSaving ? <RefreshCw className="h-3.5 w-3.5 animate-spin" /> : null}
+                  {isSaving ? (
+                    <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+                  ) : null}
                   <span>Save Account</span>
                 </button>
               </div>

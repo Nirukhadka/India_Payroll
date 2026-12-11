@@ -3,12 +3,7 @@
 import { useWorkspace } from "@/lib/useWorkspace";
 import { api } from "@v1/backend/convex/_generated/api";
 import { useQuery } from "convex/react";
-import {
-  AlertCircle,
-  Info,
-  Loader2,
-  Package,
-} from "lucide-react";
+import { AlertCircle, Info, Loader2, Package } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { EmployeeHeader } from "../../employee-header";
@@ -96,13 +91,19 @@ export default function EmployeeOverviewPage() {
       : "";
   const hcCoords = hcSeries.map((item, idx) => {
     const x = hcX[idx] ?? 50;
-    const y = Math.round(hcYBottom - (item.count / hcMax) * (hcYBottom - hcYTop));
+    const y = Math.round(
+      hcYBottom - (item.count / hcMax) * (hcYBottom - hcYTop),
+    );
     return { ...item, x, y };
   });
 
   // Derived chart coordinates for Login Stats (6 buckets across current vs previous month)
-  const loginCurrBuckets = stats?.loginStats.currentMonthBuckets ?? [0, 0, 0, 0, 0, 0];
-  const loginPrevBuckets = stats?.loginStats.previousMonthBuckets ?? [0, 0, 0, 0, 0, 0];
+  const loginCurrBuckets = stats?.loginStats.currentMonthBuckets ?? [
+    0, 0, 0, 0, 0, 0,
+  ];
+  const loginPrevBuckets = stats?.loginStats.previousMonthBuckets ?? [
+    0, 0, 0, 0, 0, 0,
+  ];
   const loginMax = Math.max(...loginCurrBuckets, ...loginPrevBuckets, 1);
   const loginX = [40, 116, 192, 268, 344, 420];
   const loginCurrPoints = buildPolylinePoints(loginCurrBuckets, loginX, 20, 80);
@@ -161,10 +162,10 @@ export default function EmployeeOverviewPage() {
             <div className="flex items-center gap-2">
               <Info className="h-4 w-4 shrink-0 text-[#0284C7]" />
               <p>
-                The <span className="font-semibold">Overview</span> page displays
-                live organization HR activity from your IndiaPay workspace
-                including headcount, helpdesk tickets, login activity, documents,
-                and employee lifecycle events.
+                The <span className="font-semibold">Overview</span> page
+                displays live organization HR activity from your IndiaPay
+                workspace including headcount, helpdesk tickets, login activity,
+                documents, and employee lifecycle events.
               </p>
             </div>
             <button
@@ -181,7 +182,9 @@ export default function EmployeeOverviewPage() {
       {!effectiveWorkspaceId && (
         <div className="mx-4 sm:mx-8 mt-4 rounded border border-amber-200 bg-amber-50 p-4 text-xs text-amber-800 flex items-center gap-2">
           <AlertCircle className="h-4 w-4 shrink-0" />
-          <span>Please select an active workspace to view Employee Overview metrics.</span>
+          <span>
+            Please select an active workspace to view Employee Overview metrics.
+          </span>
         </div>
       )}
 
@@ -207,7 +210,9 @@ export default function EmployeeOverviewPage() {
             ) : hcSeries.length === 0 || hcCounts.every((c) => c === 0) ? (
               <div className="h-[120px] flex flex-col items-center justify-center text-xs text-slate-400">
                 <Package className="h-7 w-7 text-slate-300 mb-1" />
-                <span>No employee headcount records in this reporting window.</span>
+                <span>
+                  No employee headcount records in this reporting window.
+                </span>
               </div>
             ) : (
               <div className="relative h-[120px] w-full">
@@ -216,18 +221,64 @@ export default function EmployeeOverviewPage() {
                   className="w-full h-full"
                   preserveAspectRatio="none"
                 >
-                  <line x1="30" y1="20" x2="620" y2="20" stroke="#F1F5F9" strokeWidth="1" />
-                  <line x1="30" y1="45" x2="620" y2="45" stroke="#F1F5F9" strokeWidth="1" />
-                  <line x1="30" y1="70" x2="620" y2="70" stroke="#F1F5F9" strokeWidth="1" />
-                  <line x1="30" y1="95" x2="620" y2="95" stroke="#E2E8F0" strokeWidth="1" />
+                  <line
+                    x1="30"
+                    y1="20"
+                    x2="620"
+                    y2="20"
+                    stroke="#F1F5F9"
+                    strokeWidth="1"
+                  />
+                  <line
+                    x1="30"
+                    y1="45"
+                    x2="620"
+                    y2="45"
+                    stroke="#F1F5F9"
+                    strokeWidth="1"
+                  />
+                  <line
+                    x1="30"
+                    y1="70"
+                    x2="620"
+                    y2="70"
+                    stroke="#F1F5F9"
+                    strokeWidth="1"
+                  />
+                  <line
+                    x1="30"
+                    y1="95"
+                    x2="620"
+                    y2="95"
+                    stroke="#E2E8F0"
+                    strokeWidth="1"
+                  />
 
-                  <text x="24" y="24" fontSize="9" fill="#94A3B8" textAnchor="end">
+                  <text
+                    x="24"
+                    y="24"
+                    fontSize="9"
+                    fill="#94A3B8"
+                    textAnchor="end"
+                  >
                     {hcMax}
                   </text>
-                  <text x="24" y="59" fontSize="9" fill="#94A3B8" textAnchor="end">
+                  <text
+                    x="24"
+                    y="59"
+                    fontSize="9"
+                    fill="#94A3B8"
+                    textAnchor="end"
+                  >
                     {Math.round(hcMax / 2)}
                   </text>
-                  <text x="24" y="99" fontSize="9" fill="#94A3B8" textAnchor="end">
+                  <text
+                    x="24"
+                    y="99"
+                    fontSize="9"
+                    fill="#94A3B8"
+                    textAnchor="end"
+                  >
                     0
                   </text>
 
@@ -245,7 +296,13 @@ export default function EmployeeOverviewPage() {
                         y={Math.max(12, pt.y - 7)}
                         fontSize="9"
                         fill="#0F172A"
-                        textAnchor={pt.x === 50 ? "start" : pt.x === 600 ? "end" : "middle"}
+                        textAnchor={
+                          pt.x === 50
+                            ? "start"
+                            : pt.x === 600
+                              ? "end"
+                              : "middle"
+                        }
                       >
                         {pt.count}
                       </text>
@@ -255,10 +312,22 @@ export default function EmployeeOverviewPage() {
                   <text x="50" y="112" fontSize="9" fill="#64748B">
                     {hcSeries[0]?.label}
                   </text>
-                  <text x="325" y="112" fontSize="9" fill="#64748B" textAnchor="middle">
+                  <text
+                    x="325"
+                    y="112"
+                    fontSize="9"
+                    fill="#64748B"
+                    textAnchor="middle"
+                  >
                     {hcSeries[1]?.label}
                   </text>
-                  <text x="600" y="112" fontSize="9" fill="#64748B" textAnchor="end">
+                  <text
+                    x="600"
+                    y="112"
+                    fontSize="9"
+                    fill="#64748B"
+                    textAnchor="end"
+                  >
                     {hcSeries[2]?.label}
                   </text>
                 </svg>
@@ -270,7 +339,7 @@ export default function EmployeeOverviewPage() {
           <div className="lg:col-span-4 rounded border border-[#E2E8F0] bg-white p-3.5 shadow-2xs flex flex-col justify-between">
             <div>
               <div className="text-[26px] font-bold text-slate-900 leading-tight">
-                {isLoading ? "—" : (stats?.helpdesk.total3Months ?? 0)}
+                {isLoading ? "—" : stats?.helpdesk.total3Months ?? 0}
               </div>
               <div className="text-[12px] font-medium text-slate-700">
                 Helpdesk Stats of 3 Months
@@ -283,14 +352,14 @@ export default function EmployeeOverviewPage() {
             <div className="mt-4 flex items-center justify-around border-t border-slate-100 pt-3 text-center">
               <div>
                 <div className="text-[16px] font-bold text-slate-800">
-                  {isLoading ? "—" : (stats?.helpdesk.ticketsRaised ?? 0)}
+                  {isLoading ? "—" : stats?.helpdesk.ticketsRaised ?? 0}
                 </div>
                 <div className="text-[10px] text-slate-500">Ticket Raised</div>
               </div>
               <div className="h-6 w-px bg-slate-200" />
               <div>
                 <div className="text-[16px] font-bold text-slate-800">
-                  {isLoading ? "—" : (stats?.helpdesk.ticketsSolved ?? 0)}
+                  {isLoading ? "—" : stats?.helpdesk.ticketsSolved ?? 0}
                 </div>
                 <div className="text-[10px] text-slate-500">Ticket Solved</div>
               </div>
@@ -304,7 +373,7 @@ export default function EmployeeOverviewPage() {
           <div className="lg:col-span-5 rounded border border-[#E2E8F0] bg-white p-3.5 shadow-2xs">
             <div className="flex items-baseline gap-2">
               <span className="text-[24px] font-bold text-slate-900 leading-tight">
-                {isLoading ? "—" : (stats?.loginStats.total3Months ?? 0)}
+                {isLoading ? "—" : stats?.loginStats.total3Months ?? 0}
               </span>
               <span className={`text-[11px] ${loginDelta.colorClass}`}>
                 {isLoading ? "Loading..." : loginDelta.text}
@@ -321,7 +390,9 @@ export default function EmployeeOverviewPage() {
             ) : (stats?.loginStats.total3Months ?? 0) === 0 ? (
               <div className="h-[110px] flex flex-col items-center justify-center text-xs text-slate-400">
                 <Package className="h-6 w-6 text-slate-300 mb-1" />
-                <span>No employee login events recorded in this 3-month window.</span>
+                <span>
+                  No employee login events recorded in this 3-month window.
+                </span>
               </div>
             ) : (
               <>
@@ -331,17 +402,56 @@ export default function EmployeeOverviewPage() {
                     className="w-full h-full"
                     preserveAspectRatio="none"
                   >
-                    <line x1="25" y1="20" x2="430" y2="20" stroke="#F1F5F9" strokeWidth="1" />
-                    <line x1="25" y1="50" x2="430" y2="50" stroke="#F1F5F9" strokeWidth="1" />
-                    <line x1="25" y1="80" x2="430" y2="80" stroke="#E2E8F0" strokeWidth="1" />
+                    <line
+                      x1="25"
+                      y1="20"
+                      x2="430"
+                      y2="20"
+                      stroke="#F1F5F9"
+                      strokeWidth="1"
+                    />
+                    <line
+                      x1="25"
+                      y1="50"
+                      x2="430"
+                      y2="50"
+                      stroke="#F1F5F9"
+                      strokeWidth="1"
+                    />
+                    <line
+                      x1="25"
+                      y1="80"
+                      x2="430"
+                      y2="80"
+                      stroke="#E2E8F0"
+                      strokeWidth="1"
+                    />
 
-                    <text x="20" y="24" fontSize="8" fill="#94A3B8" textAnchor="end">
+                    <text
+                      x="20"
+                      y="24"
+                      fontSize="8"
+                      fill="#94A3B8"
+                      textAnchor="end"
+                    >
                       {loginMax}
                     </text>
-                    <text x="20" y="54" fontSize="8" fill="#94A3B8" textAnchor="end">
+                    <text
+                      x="20"
+                      y="54"
+                      fontSize="8"
+                      fill="#94A3B8"
+                      textAnchor="end"
+                    >
                       {Math.round(loginMax / 2)}
                     </text>
-                    <text x="20" y="84" fontSize="8" fill="#94A3B8" textAnchor="end">
+                    <text
+                      x="20"
+                      y="84"
+                      fontSize="8"
+                      fill="#94A3B8"
+                      textAnchor="end"
+                    >
                       0
                     </text>
 
@@ -355,7 +465,15 @@ export default function EmployeeOverviewPage() {
                     {loginPrevBuckets.map((val, idx) => {
                       const x = loginX[idx] ?? 40;
                       const y = Math.round(80 - (val / loginMax) * 60);
-                      return <circle key={`prev-${idx}`} cx={x} cy={y} r="2.5" fill="#C084FC" />;
+                      return (
+                        <circle
+                          key={`prev-${idx}`}
+                          cx={x}
+                          cy={y}
+                          r="2.5"
+                          fill="#C084FC"
+                        />
+                      );
                     })}
 
                     {/* Cyan Current Month */}
@@ -368,7 +486,15 @@ export default function EmployeeOverviewPage() {
                     {loginCurrBuckets.map((val, idx) => {
                       const x = loginX[idx] ?? 40;
                       const y = Math.round(80 - (val / loginMax) * 60);
-                      return <circle key={`curr-${idx}`} cx={x} cy={y} r="2.5" fill="#38BDF8" />;
+                      return (
+                        <circle
+                          key={`curr-${idx}`}
+                          cx={x}
+                          cy={y}
+                          r="2.5"
+                          fill="#38BDF8"
+                        />
+                      );
                     })}
 
                     {["5", "10", "15", "20", "25", "30"].map((day, i) => (
@@ -387,10 +513,12 @@ export default function EmployeeOverviewPage() {
                 </div>
                 <div className="flex items-center justify-end gap-3 text-[10px] text-slate-500 mt-1">
                   <span className="flex items-center gap-1">
-                    <span className="h-2 w-2 rounded-full bg-[#C084FC]" /> Last month ({stats?.loginStats.previousMonthLogins ?? 0})
+                    <span className="h-2 w-2 rounded-full bg-[#C084FC]" /> Last
+                    month ({stats?.loginStats.previousMonthLogins ?? 0})
                   </span>
                   <span className="flex items-center gap-1">
-                    <span className="h-2 w-2 rounded-full bg-[#38BDF8]" /> Current month ({stats?.loginStats.currentMonthLogins ?? 0})
+                    <span className="h-2 w-2 rounded-full bg-[#38BDF8]" />{" "}
+                    Current month ({stats?.loginStats.currentMonthLogins ?? 0})
                   </span>
                 </div>
               </>
@@ -402,7 +530,7 @@ export default function EmployeeOverviewPage() {
             <div>
               <div className="flex items-baseline gap-2">
                 <span className="text-[24px] font-bold text-slate-900 leading-tight">
-                  {isLoading ? "—" : (stats?.lettersStats.total3Months ?? 0)}
+                  {isLoading ? "—" : stats?.lettersStats.total3Months ?? 0}
                 </span>
                 <span className={`text-[11px] ${lettersDelta.colorClass}`}>
                   {isLoading ? "Loading..." : lettersDelta.text}
@@ -419,15 +547,25 @@ export default function EmployeeOverviewPage() {
               </div>
             ) : (stats?.lettersStats.total3Months ?? 0) === 0 ? (
               <div className="h-[80px] flex flex-col items-center justify-center text-center text-[11px] text-slate-400 border-b border-slate-100">
-                <span>No letter-generation history in this 3-month window.</span>
+                <span>
+                  No letter-generation history in this 3-month window.
+                </span>
               </div>
             ) : (
               <div className="relative h-[80px] w-full border-b border-slate-100 flex items-end justify-around pb-1 pt-3 text-[10px] text-slate-500">
                 {letterSeries.map((m) => {
-                  const barHeight = Math.max(4, Math.round((m.count / letterMax) * 44));
+                  const barHeight = Math.max(
+                    4,
+                    Math.round((m.count / letterMax) * 44),
+                  );
                   return (
-                    <div key={m.periodMonth} className="flex flex-col items-center gap-1">
-                      <span className="text-[10px] font-semibold text-slate-700">{m.count}</span>
+                    <div
+                      key={m.periodMonth}
+                      className="flex flex-col items-center gap-1"
+                    >
+                      <span className="text-[10px] font-semibold text-slate-700">
+                        {m.count}
+                      </span>
                       <div
                         className="w-6 rounded-t bg-[#38BDF8]"
                         style={{ height: `${barHeight}px` }}
@@ -538,7 +676,10 @@ export default function EmployeeOverviewPage() {
               ) : (
                 <div className="mt-3 space-y-2.5">
                   {stats?.lifecycleFeeds.newJoiners.map((emp) => (
-                    <div key={emp._id} className="flex items-center justify-between">
+                    <div
+                      key={emp._id}
+                      className="flex items-center justify-between"
+                    >
                       <div className="flex items-center gap-2.5">
                         <div className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-200 text-slate-600 font-bold text-xs">
                           {getInitials(emp.name)}
@@ -552,7 +693,9 @@ export default function EmployeeOverviewPage() {
                           </div>
                         </div>
                       </div>
-                      <span className="text-[11px] text-slate-400">{emp.joiningDate}</span>
+                      <span className="text-[11px] text-slate-400">
+                        {emp.joiningDate}
+                      </span>
                     </div>
                   ))}
                 </div>
@@ -571,7 +714,8 @@ export default function EmployeeOverviewPage() {
                 <div className="py-6 flex justify-center">
                   <Loader2 className="h-5 w-5 animate-spin text-[#0284C7]" />
                 </div>
-              ) : (stats?.lifecycleFeeds.upcomingBirthdays.length ?? 0) === 0 ? (
+              ) : (stats?.lifecycleFeeds.upcomingBirthdays.length ?? 0) ===
+                0 ? (
                 <div className="flex flex-col items-center justify-center py-6 text-center">
                   <Package className="h-10 w-10 text-slate-300 stroke-[1.2]" />
                   <span className="mt-2 text-xs text-slate-500">
@@ -581,7 +725,10 @@ export default function EmployeeOverviewPage() {
               ) : (
                 <div className="mt-2.5 space-y-2">
                   {stats?.lifecycleFeeds.upcomingBirthdays.map((emp) => (
-                    <div key={emp._id} className="flex items-center justify-between text-xs">
+                    <div
+                      key={emp._id}
+                      className="flex items-center justify-between text-xs"
+                    >
                       <div className="flex items-center gap-2">
                         <div className="flex h-7 w-7 items-center justify-center rounded-full bg-slate-100 text-slate-500 font-semibold text-[10px]">
                           {getInitials(emp.name)}
@@ -595,7 +742,9 @@ export default function EmployeeOverviewPage() {
                           </div>
                         </div>
                       </div>
-                      <span className="text-[11px] text-slate-500">{emp.date}</span>
+                      <span className="text-[11px] text-slate-500">
+                        {emp.date}
+                      </span>
                     </div>
                   ))}
                 </div>
@@ -624,8 +773,13 @@ export default function EmployeeOverviewPage() {
               ) : (
                 <div className="mt-2.5 space-y-2">
                   {stats?.lifecycleFeeds.confirmationsDue.map((item) => (
-                    <div key={item._id} className="flex items-center justify-between text-xs">
-                      <span className="font-medium text-slate-900">{item.name}</span>
+                    <div
+                      key={item._id}
+                      className="flex items-center justify-between text-xs"
+                    >
+                      <span className="font-medium text-slate-900">
+                        {item.name}
+                      </span>
                       <span className="text-slate-500">{item.dueDate}</span>
                     </div>
                   ))}
@@ -655,7 +809,8 @@ export default function EmployeeOverviewPage() {
                 <div className="py-6 flex justify-center">
                   <Loader2 className="h-5 w-5 animate-spin text-[#0284C7]" />
                 </div>
-              ) : (stats?.lifecycleFeeds.resignedEmployees.length ?? 0) === 0 ? (
+              ) : (stats?.lifecycleFeeds.resignedEmployees.length ?? 0) ===
+                0 ? (
                 <div className="flex flex-col items-center justify-center py-6 text-center">
                   <Package className="h-10 w-10 text-slate-300 stroke-[1.2]" />
                   <span className="mt-2 text-xs text-slate-500">
@@ -665,9 +820,16 @@ export default function EmployeeOverviewPage() {
               ) : (
                 <div className="mt-2.5 space-y-2">
                   {stats?.lifecycleFeeds.resignedEmployees.map((item) => (
-                    <div key={item._id} className="flex items-center justify-between text-xs">
-                      <span className="font-medium text-slate-900">{item.name}</span>
-                      <span className="text-slate-500">{item.lastWorkingDate}</span>
+                    <div
+                      key={item._id}
+                      className="flex items-center justify-between text-xs"
+                    >
+                      <span className="font-medium text-slate-900">
+                        {item.name}
+                      </span>
+                      <span className="text-slate-500">
+                        {item.lastWorkingDate}
+                      </span>
                     </div>
                   ))}
                 </div>
@@ -686,7 +848,8 @@ export default function EmployeeOverviewPage() {
                 <div className="py-6 flex justify-center">
                   <Loader2 className="h-5 w-5 animate-spin text-[#0284C7]" />
                 </div>
-              ) : (stats?.lifecycleFeeds.joiningAnniversaries.length ?? 0) === 0 ? (
+              ) : (stats?.lifecycleFeeds.joiningAnniversaries.length ?? 0) ===
+                0 ? (
                 <div className="flex flex-col items-center justify-center py-6 text-center">
                   <Package className="h-10 w-10 text-slate-300 stroke-[1.2]" />
                   <span className="mt-2 text-xs text-slate-500">
@@ -696,9 +859,16 @@ export default function EmployeeOverviewPage() {
               ) : (
                 <div className="mt-2.5 space-y-2">
                   {stats?.lifecycleFeeds.joiningAnniversaries.map((item) => (
-                    <div key={item._id} className="flex items-center justify-between text-xs">
-                      <span className="font-medium text-slate-900">{item.name}</span>
-                      <span className="text-slate-500">{item.tenureYears} yr(s)</span>
+                    <div
+                      key={item._id}
+                      className="flex items-center justify-between text-xs"
+                    >
+                      <span className="font-medium text-slate-900">
+                        {item.name}
+                      </span>
+                      <span className="text-slate-500">
+                        {item.tenureYears} yr(s)
+                      </span>
                     </div>
                   ))}
                 </div>

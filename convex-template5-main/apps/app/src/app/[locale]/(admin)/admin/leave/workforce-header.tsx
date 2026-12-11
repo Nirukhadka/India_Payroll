@@ -1,17 +1,9 @@
 "use client";
 
-import {
-  Calendar,
-  ChevronDown,
-  ChevronRight,
-  Clock,
-  ExternalLink,
-  History,
-  Settings,
-  Users,
-} from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { ContextControls } from "../_hr-kit/hr-kit";
 import { AdminTopbar } from "../admin-topbar";
 
 export interface WorkforceHeaderProps {
@@ -23,8 +15,6 @@ export function WorkforceHeader({
   currentCategory = "overview",
   currentPageTitle = "Leave Overview",
 }: WorkforceHeaderProps) {
-  const [payrollMonth, setPayrollMonth] = useState("Nov'26");
-  const [employeeFilter, setEmployeeFilter] = useState("All");
   const [activeDropdown, setActiveDropdown] = useState<
     "leave" | "admin-tools" | null
   >(null);
@@ -166,54 +156,17 @@ export function WorkforceHeader({
           <span className="font-medium text-slate-700">
             Workforce Management
           </span>
+          {currentPageTitle && (
+            <>
+              <span>&gt;</span>
+              <span className="font-medium text-slate-700">
+                {currentPageTitle}
+              </span>
+            </>
+          )}
         </div>
 
-        {/* Right: Payroll Month + Employee Filter + History Clock */}
-        <div className="flex items-center gap-2.5 sm:gap-3">
-          {/* Payroll Month Picker */}
-          <div className="flex items-center gap-1.5 rounded border border-[#CBD5E0] bg-white px-2.5 py-1 text-xs shadow-2xs hover:border-slate-400 transition-colors">
-            <Calendar className="h-3.5 w-3.5 text-slate-400" />
-            <span className="text-slate-500 font-normal">Payroll Month:</span>
-            <select
-              value={payrollMonth}
-              onChange={(e) => setPayrollMonth(e.target.value)}
-              aria-label="Payroll Month"
-              className="bg-transparent font-medium text-slate-800 outline-none cursor-pointer"
-            >
-              <option value="Nov'26">Nov&apos;26</option>
-              <option value="Oct'26">Oct&apos;26</option>
-              <option value="Sep'26">Sep&apos;26</option>
-            </select>
-            <ChevronDown className="h-3 w-3 text-slate-400 pointer-events-none" />
-          </div>
-
-          {/* Employee Filter */}
-          <div className="flex items-center gap-1.5 rounded border border-[#CBD5E0] bg-white px-2.5 py-1 text-xs shadow-2xs hover:border-slate-400 transition-colors">
-            <Users className="h-3.5 w-3.5 text-slate-400" />
-            <select
-              value={employeeFilter}
-              onChange={(e) => setEmployeeFilter(e.target.value)}
-              aria-label="Employee Filter"
-              className="bg-transparent font-medium text-slate-800 outline-none cursor-pointer"
-            >
-              <option value="All">All</option>
-              <option value="Engineering">Engineering</option>
-              <option value="HR">Human Resources</option>
-              <option value="Sales">Sales</option>
-            </select>
-            <ChevronDown className="h-3 w-3 text-slate-400 pointer-events-none" />
-          </div>
-
-          {/* History / Recent Clock */}
-          <button
-            type="button"
-            title="Recent Activity"
-            aria-label="Recent Activity"
-            className="flex h-7 w-7 items-center justify-center rounded border border-[#CBD5E0] bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition active:scale-95 shadow-2xs"
-          >
-            <History className="h-3.5 w-3.5 text-slate-600" />
-          </button>
-        </div>
+        <ContextControls />
       </div>
     </div>
   );

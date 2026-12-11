@@ -37,21 +37,43 @@ import {
   type ReportParameterSchema,
 } from "./report-parameter-schemas";
 
+const INDIAN_STATES = [
+  "Andhra Pradesh",
+  "Delhi",
+  "Gujarat",
+  "Haryana",
+  "Himachal Pradesh",
+  "Karnataka",
+  "Kerala",
+  "Maharashtra",
+  "Rajasthan",
+  "Tamil Nadu",
+  "Telangana",
+  "Uttar Pradesh",
+  "West Bengal",
+];
+
 export default function ReportsGalleryPage() {
   const { current, workspaces } = useWorkspace();
   const effectiveWorkspaceId = current ?? workspaces[0]?._id;
 
   const [activeTab, setActiveTab] = useState<"all" | "favorites">("all");
   const [searchTerm, setSearchTerm] = useState("");
-  const [selectedState, setSelectedState] = useState("Karnataka");
-  const [isHelpOpen, setIsHelpOpen] = useState(false);
+  const [selectedStates, setSelectedStates] = useState<string[]>([
+    "Karnataka",
+  ]);
+  const [draftStates, setDraftStates] = useState<string[]>([]);
+  const [isLocationModalOpen, setIsLocationModalOpen] = useState(false);
+  const [isHelpOpen, setIsHelpOpen] = useState(true);
   const [actionSuccessMsg, setActionSuccessMsg] = useState<string | null>(null);
 
   // Selected report execution modal
   const [selectedReport, setSelectedReport] =
     useState<ReportItemDefinition | null>(null);
-  const [reportPeriodMonth, setReportPeriodMonth] = useState("2026-11");
-  const [reportDepartment, setReportDepartment] = useState("Engineering");
+  const [reportPeriodMonth, setReportPeriodMonth] = useState(() =>
+    new Date().toISOString().slice(0, 7),
+  );
+  const [reportDepartment, setReportDepartment] = useState("All");
   const [exportFormat, setExportFormat] = useState<"PDF" | "XLSX" | "CSV">(
     "XLSX",
   );
@@ -68,6 +90,8 @@ export default function ReportsGalleryPage() {
     if (saved !== null) {
       setIsHelpOpen(saved === "true");
     }
+    const states = localStorage.getItem("indiapay_reports_states");
+    if (states) setSelectedStates(JSON.parse(states) as string[]);
   }, []);
 
   const handleToggleHelp = () => {
@@ -123,7 +147,7 @@ export default function ReportsGalleryPage() {
           reportId: selectedReport.id,
           periodMonth: dynamicParamValues.payrollMonth || reportPeriodMonth,
           department: reportDepartment,
-          statutoryState: selectedState,
+          statutoryState: selectedStates[0] ?? "All",
           fromDate: dynamicParamValues.fromDate,
           toDate: dynamicParamValues.toDate,
           financialYear: dynamicParamValues.financialYear,
@@ -181,54 +205,46 @@ export default function ReportsGalleryPage() {
     }
   };
 
-  // Filter Categories & Reports
+  // Filter Categories & Reports (state-specific categories follow the
+  // "Organize reports as per company location" selection, like greytHR)
+  const STATE_SPECIFIC = ["Karnataka", "Tamil Nadu", "Maharashtra"];
   const filteredCategories: ReportCategoryDefinition[] = REPORTS_REGISTRY.map(
     (cat) => {
       let repList = cat.reports;
 
-      // Filter by State / Statutory Jurisdiction
-      if (selectedState !== "All") {
-        if (
-          cat.category.includes("Karnataka") &&
-          selectedState !== "Karnataka"
-        ) {
-          repList = [];
-        } else if (
-          cat.category.includes("Tamil Nadu") &&
-          selectedState !== "Tamil Nadu"
-        ) {
-          repList = [];
-        } else if (
-          cat.category.includes("Maharashtra") &&
-          selectedState !== "Maharashtra"
-        ) {
-          repList = [];
-        }
+      const catState = STATE_SPECIFIC.find((s) => cat.category.includes(s));
+      if (catState && !selectedStates.includes(catState)) {
+        repList = [];
       }
 
-      // Filter by Tab (Favorites vs All)
       if (activeTab === "favorites") {
         repList = repList.filter((r) => favoriteIds.has(r.id));
       }
 
-      // Filter by Search Query
       if (searchTerm.trim()) {
         const q = searchTerm.toLowerCase();
         repList = repList.filter(
           (r) =>
             r.name.toLowerCase().includes(q) ||
-            r.id.toLowerCase().includes(q) ||
-            r.description.toLowerCase().includes(q) ||
             cat.category.toLowerCase().includes(q),
         );
       }
 
-      return {
-        ...cat,
-        reports: repList,
-      };
+      return { ...cat, reports: repList };
     },
   ).filter((cat) => cat.reports.length > 0);
+
+  // greytHR masonry: each card goes into the currently shortest of 3 columns
+  const columns = ["left", "middle", "right"].map((id) => ({
+    id,
+    cats: [] as ReportCategoryDefinition[],
+    height: 0,
+  }));
+  for (const cat of filteredCategories) {
+    const col = columns.reduce((a, b) => (b.height < a.height ? b : a));
+    col.cats.push(cat);
+    col.height += 3 + cat.reports.length;
+  }
 
   // Export handler generating actual CSV / XLSX data
   const handleExecuteExport = async () => {
@@ -309,7 +325,7 @@ export default function ReportsGalleryPage() {
   };
 
   return (
-    <div className="flex min-h-screen w-full flex-col bg-[#F4F6F9] text-slate-800">
+    <div className="flex min-h-screen w-full flex-col bg-[#F5F6F8] text-slate-800">
       {/* Top Header matching greytHR */}
       <ReportsHeader
         currentPageTitle="Reports Gallery"
@@ -318,231 +334,244 @@ export default function ReportsGalleryPage() {
       />
 
       <div className="w-full px-6 py-4 space-y-4 pb-16">
-        {/* Pale Blue Help Banner matching greytHR */}
-        <div className="relative rounded-lg border border-[#BAE6FD] bg-[#F0F9FF] px-5 py-4 text-xs text-slate-700 shadow-2xs">
-          <div className="flex items-start justify-between">
-            <div className="space-y-1 pr-6">
-              <p className="font-normal text-slate-700 leading-relaxed">
+        {isHelpOpen ? (
+          <div className="relative rounded border border-[#D6E4F0] bg-[#F0F7FC] px-4 py-3 text-xs text-slate-700">
+            <button
+              type="button"
+              onClick={handleToggleHelp}
+              className="absolute right-4 top-3 text-xs font-medium text-[#3B5BDB] hover:underline"
+            >
+              Hide Help
+            </button>
+            <div className="space-y-1.5 pr-20 leading-relaxed">
+              <p>
                 The <span className="font-semibold">Reports Gallery</span> page
                 helps you to view and generate reports under various categories.
                 You can download the reports in PDF, XLS, or Doc formats. All
                 the reports are completely customizable.
               </p>
-              <p className="font-normal text-slate-700 leading-relaxed">
+              <p>
                 The page also lets you mark the report as a favorite you
                 frequently generate. The{" "}
                 <span className="font-semibold">Favorites</span> option saves
                 you time by giving you access to your favorite reports
                 separately.
               </p>
-              <div className="flex items-center gap-4 pt-1 font-medium text-sky-700">
-                <span>
-                  Explore the Reports Gallery page with{" "}
-                  <a
-                    href="https://admin-help.greythr.com"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="underline hover:text-sky-900"
-                  >
-                    Help-Doc
-                  </a>{" "}
-                  and{" "}
-                  <a
-                    href="https://greythr.freshdesk.com"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="underline hover:text-sky-900"
-                  >
-                    FAQs
-                  </a>
-                  .
-                </span>
-              </div>
+              <p>
+                Explore the Reports Gallery page with{" "}
+                <span className="text-sky-600">Help-Doc</span> and{" "}
+                <span className="text-sky-600">FAQs</span>.
+              </p>
             </div>
+          </div>
+        ) : (
+          <div className="flex justify-end">
             <button
               type="button"
               onClick={handleToggleHelp}
-              className="text-xs font-semibold text-sky-700 hover:text-sky-900 transition-colors whitespace-nowrap"
+              className="text-xs font-medium text-[#3B5BDB] hover:underline"
             >
-              {isHelpOpen ? "Show Help" : "Hide Help"}
+              Show Help
             </button>
           </div>
-        </div>
+        )}
 
-        {/* Action Success Alert */}
         {actionSuccessMsg && (
-          <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-medium text-emerald-800 shadow-2xs">
+          <div className="flex items-center gap-2 rounded border border-emerald-200 bg-emerald-50 px-4 py-2 text-xs font-medium text-emerald-800">
             <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
             <span>{actionSuccessMsg}</span>
           </div>
         )}
 
-        {/* Reports Gallery Toolbar matching reference:
-            LEFT: Search input with placeholder 'Search'
-            CENTER: All Reports | Favorites (star icon)
-            RIGHT: Statutory state/jurisdiction selector | Settings icon
-        */}
-        <div className="flex flex-col md:flex-row items-center justify-between gap-4 bg-white rounded border border-[#E2E8F0] px-4 py-2.5 shadow-2xs">
-          {/* LEFT: Search input */}
-          <div className="relative w-full md:w-72">
-            <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-slate-400" />
-            <input
-              type="text"
-              placeholder="Search"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full rounded border border-slate-200 bg-slate-50 pl-8 pr-7 py-1.5 text-xs text-slate-800 placeholder-slate-400 outline-none focus:bg-white focus:border-sky-500 transition-all"
-            />
-            {searchTerm && (
+        {/* Toolbar: search (left) | All Reports / Favorites (centre) | state chip + gear (right) */}
+        <div className="grid grid-cols-1 items-center gap-3 pt-2 md:grid-cols-3">
+          <input
+            type="text"
+            placeholder="search"
+            aria-label="Search reports"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="w-full rounded border border-[#CBD5E0] bg-white px-2.5 py-1.5 text-xs text-slate-800 placeholder-slate-400 outline-none focus:border-[#3B5BDB] md:w-56"
+          />
+
+          {/* greytHR highlights the option you can switch to */}
+          <div className="flex justify-center">
+            {(
+              [
+                ["all", "All Reports"],
+                ["favorites", "Favorites"],
+              ] as const
+            ).map(([key, label]) => (
               <button
+                key={key}
                 type="button"
-                onClick={() => setSearchTerm("")}
-                className="absolute right-2.5 top-2.5 text-slate-400 hover:text-slate-600"
+                onClick={() => setActiveTab(key)}
+                className={`flex items-center gap-1 border px-3 py-1.5 text-xs first:rounded-l last:rounded-r ${
+                  activeTab === key
+                    ? "border-[#CBD5E0] bg-white text-slate-600"
+                    : "border-[#3B5BDB] bg-[#3B5BDB] text-white"
+                }`}
               >
-                <X className="h-3.5 w-3.5" />
+                {key === "favorites" && (
+                  <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
+                )}
+                {label}
               </button>
-            )}
+            ))}
           </div>
 
-          {/* CENTER: All Reports & Favorites tabs */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center justify-end gap-2">
             <button
               type="button"
-              onClick={() => setActiveTab("all")}
-              className={`px-4 py-1.5 text-xs font-semibold rounded transition-all ${
-                activeTab === "all"
-                  ? "bg-[#0284C7] text-white shadow-2xs font-bold"
-                  : "bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900"
-              }`}
+              onClick={() => {
+                setDraftStates(selectedStates);
+                setIsLocationModalOpen(true);
+              }}
+              className="flex w-40 items-center justify-between rounded border border-[#CBD5E0] bg-white px-2.5 py-1.5 text-xs text-slate-700"
+              title={selectedStates.join(", ")}
             >
-              All Reports
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab("favorites")}
-              className={`flex items-center gap-1.5 px-4 py-1.5 text-xs font-semibold rounded transition-all ${
-                activeTab === "favorites"
-                  ? "bg-[#0284C7] text-white shadow-2xs font-bold"
-                  : "bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900"
-              }`}
-            >
-              <Star
-                className={`h-3.5 w-3.5 ${activeTab === "favorites" ? "fill-amber-300 text-amber-300" : "text-amber-500 fill-amber-400"}`}
-              />
-              <span>Favorites</span>
-            </button>
-          </div>
-
-          {/* RIGHT: Statutory State/Jurisdiction selector & Settings Icon */}
-          <div className="flex items-center gap-3 w-full md:w-auto justify-end">
-            <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded px-2.5 py-1 text-xs">
-              <span className="text-slate-500 font-medium">State:</span>
-              <select
-                value={selectedState}
-                onChange={(e) => setSelectedState(e.target.value)}
-                aria-label="Jurisdiction State Selector"
-                className="bg-transparent font-semibold text-slate-800 outline-none cursor-pointer"
-              >
-                <option value="Karnataka">Karnataka</option>
-                <option value="Tamil Nadu">Tamil Nadu</option>
-                <option value="Maharashtra">Maharashtra</option>
-                <option value="All">All States</option>
-              </select>
-            </div>
-
-            <button
-              type="button"
-              title="Reports Configuration"
-              aria-label="Reports Configuration"
-              className="p-1.5 rounded text-slate-500 hover:bg-slate-100 hover:text-slate-800 border border-slate-200 transition-colors"
-            >
-              <Settings className="h-4 w-4" />
+              <span className="truncate">
+                {selectedStates.length ? `${selectedStates[0]} ...` : "Select"}
+              </span>
+              <Settings className="h-3.5 w-3.5 text-slate-400" />
             </button>
           </div>
         </div>
 
-        {/* 3-Column Category Grid Matching greytHR Reference:
-            - Responsive 3-column layout on desktop, 2-col on tablet, 1-col on mobile
-            - White background with thin light-blue border (#BFDBFE)
-            - Teal/blue category header (#0284C7 / #0369A1)
-            - Stacked document icon (Files) on left of white category title
-            - Report names listed vertically with individual star icon beside each report
-        */}
         {filteredCategories.length === 0 ? (
-          <div className="rounded-lg border border-[#E2E8F0] bg-white p-12 text-center shadow-2xs">
-            <Inbox className="h-8 w-8 text-slate-300 mx-auto mb-2" />
-            <h3 className="font-bold text-slate-800 text-sm">
-              No reports found
-            </h3>
-            <p className="text-xs text-slate-400 mt-1">
+          <div className="rounded border border-[#E4E7EC] bg-white p-12 text-center">
+            <Inbox className="mx-auto mb-2 h-8 w-8 text-slate-300" />
+            <p className="text-xs text-slate-500">
               {activeTab === "favorites"
-                ? "You haven't marked any reports as favorites yet. Click the star icon on any report in All Reports."
-                : "No reports match your search query."}
+                ? "No favorite reports. Click the star next to a report to add it to Favorites."
+                : "No records to view"}
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 items-start">
-            {filteredCategories.map((catGroup) => (
-              <div
-                key={catGroup.category}
-                className="rounded border border-[#BFDBFE] bg-white shadow-2xs overflow-hidden transition-all hover:border-sky-300"
-              >
-                {/* Category Card Header with teal/blue background and stacked document icon */}
-                <div className="bg-[#0284C7] px-3.5 py-2.5 flex items-center justify-between text-white">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <Files className="h-4 w-4 text-white/90 shrink-0" />
-                    <h3 className="font-bold text-white text-xs tracking-wide truncate">
-                      {catGroup.category}
-                    </h3>
+          <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-3">
+            {columns.map((col) => (
+              <div key={col.id} className="flex flex-col gap-5">
+                {col.cats.map((catGroup) => (
+                  <div
+                    key={catGroup.category}
+                    className="overflow-hidden rounded-sm border border-[#B9D4E6] bg-white"
+                  >
+                    <div className="flex items-center gap-2 bg-[#0F72A5] px-3 py-2 text-white">
+                      <Files className="h-4 w-4 shrink-0" />
+                      <h3 className="truncate text-[13px] font-semibold">
+                        {catGroup.category}
+                      </h3>
+                    </div>
+                    <ul className="py-1.5">
+                      {catGroup.reports.map((report) => {
+                        const isFav = favoriteIds.has(report.id);
+                        return (
+                          <li key={report.id} className="px-3 py-1 text-[13px]">
+                            <button
+                              type="button"
+                              onClick={() => setSelectedReport(report)}
+                              className="text-left text-slate-800 hover:text-[#0F72A5] hover:underline"
+                            >
+                              {report.name}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={(e) =>
+                                handleToggleFavorite(e, report.id)
+                              }
+                              className="ml-1 inline-flex align-[-2px] text-slate-400 hover:text-amber-500"
+                              title={
+                                isFav ? "Remove Favorite" : "Add to Favorites"
+                              }
+                              aria-label={
+                                isFav
+                                  ? `Remove ${report.name} from Favorites`
+                                  : `Add ${report.name} to Favorites`
+                              }
+                            >
+                              <Star
+                                className={`h-3.5 w-3.5 ${isFav ? "fill-amber-400 text-amber-400" : ""}`}
+                              />
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
                   </div>
-                  <span className="text-[10px] bg-white/20 text-white font-semibold px-2 py-0.5 rounded-full shrink-0">
-                    {catGroup.reports.length}
-                  </span>
-                </div>
-
-                {/* List of Reports in Category */}
-                <ul className="divide-y divide-slate-100">
-                  {catGroup.reports.map((report) => {
-                    const isFav = favoriteIds.has(report.id);
-                    return (
-                      <li
-                        key={report.id}
-                        onClick={() => setSelectedReport(report)}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter" || e.key === " ") {
-                            setSelectedReport(report);
-                          }
-                        }}
-                        className="px-3.5 py-2.5 hover:bg-[#F0F9FF] cursor-pointer transition-colors group flex items-center justify-between gap-2 text-xs"
-                      >
-                        <span className="font-normal text-slate-800 group-hover:text-sky-700 transition-colors flex-1 pr-2 leading-snug">
-                          {report.name}
-                        </span>
-
-                        {/* Star Favorite Button */}
-                        <button
-                          type="button"
-                          onClick={(e) => handleToggleFavorite(e, report.id)}
-                          className="text-slate-300 hover:text-amber-500 transition-colors p-1 shrink-0"
-                          title={isFav ? "Remove Favorite" : "Add to Favorites"}
-                          aria-label={
-                            isFav
-                              ? `Remove ${report.name} from Favorites`
-                              : `Add ${report.name} to Favorites`
-                          }
-                        >
-                          <Star
-                            className={`h-3.5 w-3.5 ${
-                              isFav ? "fill-amber-400 text-amber-500" : ""
-                            }`}
-                          />
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
+                ))}
               </div>
             ))}
+          </div>
+        )}
+
+        {/* Organize reports as per company location */}
+        {isLocationModalOpen && (
+          <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/40 pt-32">
+            <div className="w-full max-w-md rounded bg-white shadow-xl">
+              <div className="flex items-center justify-between border-b border-[#E4E7EC] px-4 py-3">
+                <h3 className="text-base font-semibold text-slate-700">
+                  Organize reports as per company location
+                </h3>
+                <button
+                  type="button"
+                  aria-label="Close"
+                  onClick={() => setIsLocationModalOpen(false)}
+                  className="text-slate-400 hover:text-slate-700"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              <div className="space-y-4 px-4 py-4 text-xs text-slate-600">
+                <p>
+                  Choose location(s) based on where your organization is
+                  established. As per the location(s) you choose, the relevant
+                  statutory reports are sorted out and displayed.
+                </p>
+                <div className="flex items-start gap-3">
+                  <span className="w-14 pt-1.5 text-right">States</span>
+                  <div className="flex flex-1 flex-wrap gap-1.5 rounded border border-[#CBD5E0] p-1.5">
+                    {INDIAN_STATES.map((st) => {
+                      const on = draftStates.includes(st);
+                      return (
+                        <button
+                          key={st}
+                          type="button"
+                          onClick={() =>
+                            setDraftStates((prev) =>
+                              on ? prev.filter((x) => x !== st) : [...prev, st],
+                            )
+                          }
+                          className={`rounded border px-1.5 py-0.5 ${
+                            on
+                              ? "border-slate-400 bg-slate-100 text-slate-800"
+                              : "border-transparent text-slate-400 hover:text-slate-700"
+                          }`}
+                        >
+                          {on && "× "}
+                          {st}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+              <div className="flex justify-center border-t border-[#E4E7EC] bg-[#F5F6F8] py-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedStates(draftStates);
+                    localStorage.setItem(
+                      "indiapay_reports_states",
+                      JSON.stringify(draftStates),
+                    );
+                    setIsLocationModalOpen(false);
+                  }}
+                  className="rounded bg-[#3B5BDB] px-5 py-1.5 text-xs font-medium text-white hover:bg-[#3451c7]"
+                >
+                  Save
+                </button>
+              </div>
+            </div>
           </div>
         )}
 
@@ -762,15 +791,15 @@ export default function ReportsGalleryPage() {
                       </thead>
                       <tbody className="divide-y divide-slate-100 bg-white">
                         {(reportPreviewData as Record<string, unknown>[]).map(
-                          (row: Record<string, unknown>, idx: number) => (
+                          (row: Record<string, unknown>) => (
                             <tr
-                              key={idx}
+                              key={Object.values(row).map(String).join("|")}
                               className="hover:bg-slate-50/80 transition-colors"
                             >
-                              {Object.values(row).map(
-                                (val: unknown, cellIdx: number) => (
+                              {Object.entries(row).map(
+                                ([col, val]: [string, unknown]) => (
                                   <td
-                                    key={cellIdx}
+                                    key={col}
                                     className="px-3.5 py-2 whitespace-nowrap font-medium text-slate-800"
                                   >
                                     {String(val ?? "—")}

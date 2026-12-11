@@ -193,15 +193,11 @@ export default function PayslipsPage() {
     : "Sep 2026";
 
   return (
-    <div className="flex min-h-screen w-full flex-col bg-[#F9FAFB] dark:bg-black">
-      {/* Top Controls Area */}
-      <div className="border-b border-border/80 bg-card px-6 py-3.5">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          {/* Left Heading */}
-          <div className="flex items-center gap-3">
-            <GreytHRIcon className="h-5 w-5 shrink-0" />
-            <h1 className="text-base font-semibold text-primary">Payslips</h1>
-          </div>
+    <div className="flex min-h-full w-full flex-col">
+      {/* Top Controls Area: tabs centred, period + download on the right */}
+      <div className="px-4 pt-3">
+        <div className="grid grid-cols-1 items-center gap-3 lg:grid-cols-3">
+          <div className="hidden lg:block" />
 
           {/* Center Tabs */}
           <div className="flex justify-center">
@@ -232,7 +228,7 @@ export default function PayslipsPage() {
           </div>
 
           {/* Right Download & Period Dropdown matching user screenshot */}
-          <div className="flex flex-wrap items-center gap-2.5 self-end sm:self-auto">
+          <div className="flex flex-wrap items-center justify-center gap-2.5 lg:justify-end">
             <div className="flex items-center gap-1.5 text-xs font-semibold text-gray-700 dark:text-gray-300">
               <span className="text-[11px] uppercase tracking-wider text-gray-500">
                 SELECT PERIOD:
@@ -270,7 +266,7 @@ export default function PayslipsPage() {
       </div>
 
       {/* Main Content Area */}
-      <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col p-6 md:p-8">
+      <div className="flex w-full flex-1 flex-col px-4 py-3">
         {!workspaceId ? (
           <div className="flex min-h-[400px] items-center justify-center">
             <Loader2 className="h-6 w-6 animate-spin text-[#0091FF]" />
@@ -654,10 +650,6 @@ export default function PayslipsPage() {
           </div>
         )}
 
-        {/* Footer */}
-        <div className="mt-auto pt-10 pb-4 text-center text-[11px] text-muted-foreground">
-          main-2544 | Privacy Policy | Terms Of Service
-        </div>
       </div>
     </div>
   );

@@ -1659,18 +1659,6 @@ export const REPORT_PARAMETER_SCHEMAS: Record<string, ReportParameterSchema> = {
           {
             "label": "All Units (Consolidated)",
             "value": "ALL_UNITS"
-          },
-          {
-            "label": "BLR-HQ-001 (Bangalore Main)",
-            "value": "BLR-HQ-001"
-          },
-          {
-            "label": "MUM-BR-002 (Mumbai Tech Hub)",
-            "value": "MUM-BR-002"
-          },
-          {
-            "label": "CHN-BR-003 (Chennai Branch)",
-            "value": "CHN-BR-003"
           }
         ]
       }
@@ -1751,18 +1739,6 @@ export const REPORT_PARAMETER_SCHEMAS: Record<string, ReportParameterSchema> = {
           {
             "label": "All Units (Consolidated)",
             "value": "ALL_UNITS"
-          },
-          {
-            "label": "BLR-HQ-001 (Bangalore Main)",
-            "value": "BLR-HQ-001"
-          },
-          {
-            "label": "MUM-BR-002 (Mumbai Tech Hub)",
-            "value": "MUM-BR-002"
-          },
-          {
-            "label": "CHN-BR-003 (Chennai Branch)",
-            "value": "CHN-BR-003"
           }
         ]
       }
@@ -1843,18 +1819,6 @@ export const REPORT_PARAMETER_SCHEMAS: Record<string, ReportParameterSchema> = {
           {
             "label": "All Units (Consolidated)",
             "value": "ALL_UNITS"
-          },
-          {
-            "label": "BLR-HQ-001 (Bangalore Main)",
-            "value": "BLR-HQ-001"
-          },
-          {
-            "label": "MUM-BR-002 (Mumbai Tech Hub)",
-            "value": "MUM-BR-002"
-          },
-          {
-            "label": "CHN-BR-003 (Chennai Branch)",
-            "value": "CHN-BR-003"
           }
         ]
       }
@@ -1935,18 +1899,6 @@ export const REPORT_PARAMETER_SCHEMAS: Record<string, ReportParameterSchema> = {
           {
             "label": "All Units (Consolidated)",
             "value": "ALL_UNITS"
-          },
-          {
-            "label": "BLR-HQ-001 (Bangalore Main)",
-            "value": "BLR-HQ-001"
-          },
-          {
-            "label": "MUM-BR-002 (Mumbai Tech Hub)",
-            "value": "MUM-BR-002"
-          },
-          {
-            "label": "CHN-BR-003 (Chennai Branch)",
-            "value": "CHN-BR-003"
           }
         ]
       }
@@ -2027,18 +1979,6 @@ export const REPORT_PARAMETER_SCHEMAS: Record<string, ReportParameterSchema> = {
           {
             "label": "All Units (Consolidated)",
             "value": "ALL_UNITS"
-          },
-          {
-            "label": "BLR-HQ-001 (Bangalore Main)",
-            "value": "BLR-HQ-001"
-          },
-          {
-            "label": "MUM-BR-002 (Mumbai Tech Hub)",
-            "value": "MUM-BR-002"
-          },
-          {
-            "label": "CHN-BR-003 (Chennai Branch)",
-            "value": "CHN-BR-003"
           }
         ]
       }
@@ -2119,18 +2059,6 @@ export const REPORT_PARAMETER_SCHEMAS: Record<string, ReportParameterSchema> = {
           {
             "label": "All Units (Consolidated)",
             "value": "ALL_UNITS"
-          },
-          {
-            "label": "BLR-HQ-001 (Bangalore Main)",
-            "value": "BLR-HQ-001"
-          },
-          {
-            "label": "MUM-BR-002 (Mumbai Tech Hub)",
-            "value": "MUM-BR-002"
-          },
-          {
-            "label": "CHN-BR-003 (Chennai Branch)",
-            "value": "CHN-BR-003"
           }
         ]
       }
@@ -2211,18 +2139,6 @@ export const REPORT_PARAMETER_SCHEMAS: Record<string, ReportParameterSchema> = {
           {
             "label": "All Units (Consolidated)",
             "value": "ALL_UNITS"
-          },
-          {
-            "label": "BLR-HQ-001 (Bangalore Main)",
-            "value": "BLR-HQ-001"
-          },
-          {
-            "label": "MUM-BR-002 (Mumbai Tech Hub)",
-            "value": "MUM-BR-002"
-          },
-          {
-            "label": "CHN-BR-003 (Chennai Branch)",
-            "value": "CHN-BR-003"
           }
         ]
       }
@@ -2303,18 +2219,6 @@ export const REPORT_PARAMETER_SCHEMAS: Record<string, ReportParameterSchema> = {
           {
             "label": "All Units (Consolidated)",
             "value": "ALL_UNITS"
-          },
-          {
-            "label": "BLR-HQ-001 (Bangalore Main)",
-            "value": "BLR-HQ-001"
-          },
-          {
-            "label": "MUM-BR-002 (Mumbai Tech Hub)",
-            "value": "MUM-BR-002"
-          },
-          {
-            "label": "CHN-BR-003 (Chennai Branch)",
-            "value": "CHN-BR-003"
           }
         ]
       }
@@ -2395,18 +2299,6 @@ export const REPORT_PARAMETER_SCHEMAS: Record<string, ReportParameterSchema> = {
           {
             "label": "All Units (Consolidated)",
             "value": "ALL_UNITS"
-          },
-          {
-            "label": "BLR-HQ-001 (Bangalore Main)",
-            "value": "BLR-HQ-001"
-          },
-          {
-            "label": "MUM-BR-002 (Mumbai Tech Hub)",
-            "value": "MUM-BR-002"
-          },
-          {
-            "label": "CHN-BR-003 (Chennai Branch)",
-            "value": "CHN-BR-003"
           }
         ]
       }
@@ -2487,18 +2379,6 @@ export const REPORT_PARAMETER_SCHEMAS: Record<string, ReportParameterSchema> = {
           {
             "label": "All Units (Consolidated)",
             "value": "ALL_UNITS"
-          },
-          {
-            "label": "BLR-HQ-001 (Bangalore Main)",
-            "value": "BLR-HQ-001"
-          },
-          {
-            "label": "MUM-BR-002 (Mumbai Tech Hub)",
-            "value": "MUM-BR-002"
-          },
-          {
-            "label": "CHN-BR-003 (Chennai Branch)",
-            "value": "CHN-BR-003"
           }
         ]
       }
@@ -2579,18 +2459,6 @@ export const REPORT_PARAMETER_SCHEMAS: Record<string, ReportParameterSchema> = {
           {
             "label": "All Units (Consolidated)",
             "value": "ALL_UNITS"
-          },
-          {
-            "label": "BLR-HQ-001 (Bangalore Main)",
-            "value": "BLR-HQ-001"
-          },
-          {
-            "label": "MUM-BR-002 (Mumbai Tech Hub)",
-            "value": "MUM-BR-002"
-          },
-          {
-            "label": "CHN-BR-003 (Chennai Branch)",
-            "value": "CHN-BR-003"
           }
         ]
       }
@@ -2671,18 +2539,6 @@ export const REPORT_PARAMETER_SCHEMAS: Record<string, ReportParameterSchema> = {
           {
             "label": "All Units (Consolidated)",
             "value": "ALL_UNITS"
-          },
-          {
-            "label": "BLR-HQ-001 (Bangalore Main)",
-            "value": "BLR-HQ-001"
-          },
-          {
-            "label": "MUM-BR-002 (Mumbai Tech Hub)",
-            "value": "MUM-BR-002"
-          },
-          {
-            "label": "CHN-BR-003 (Chennai Branch)",
-            "value": "CHN-BR-003"
           }
         ]
       }
@@ -2763,18 +2619,6 @@ export const REPORT_PARAMETER_SCHEMAS: Record<string, ReportParameterSchema> = {
           {
             "label": "All Units (Consolidated)",
             "value": "ALL_UNITS"
-          },
-          {
-            "label": "BLR-HQ-001 (Bangalore Main)",
-            "value": "BLR-HQ-001"
-          },
-          {
-            "label": "MUM-BR-002 (Mumbai Tech Hub)",
-            "value": "MUM-BR-002"
-          },
-          {
-            "label": "CHN-BR-003 (Chennai Branch)",
-            "value": "CHN-BR-003"
           }
         ]
       }
@@ -2855,18 +2699,6 @@ export const REPORT_PARAMETER_SCHEMAS: Record<string, ReportParameterSchema> = {
           {
             "label": "All Units (Consolidated)",
             "value": "ALL_UNITS"
-          },
-          {
-            "label": "BLR-HQ-001 (Bangalore Main)",
-            "value": "BLR-HQ-001"
-          },
-          {
-            "label": "MUM-BR-002 (Mumbai Tech Hub)",
-            "value": "MUM-BR-002"
-          },
-          {
-            "label": "CHN-BR-003 (Chennai Branch)",
-            "value": "CHN-BR-003"
           }
         ]
       }
@@ -2947,18 +2779,6 @@ export const REPORT_PARAMETER_SCHEMAS: Record<string, ReportParameterSchema> = {
           {
             "label": "All Units (Consolidated)",
             "value": "ALL_UNITS"
-          },
-          {
-            "label": "BLR-HQ-001 (Bangalore Main)",
-            "value": "BLR-HQ-001"
-          },
-          {
-            "label": "MUM-BR-002 (Mumbai Tech Hub)",
-            "value": "MUM-BR-002"
-          },
-          {
-            "label": "CHN-BR-003 (Chennai Branch)",
-            "value": "CHN-BR-003"
           }
         ]
       }
@@ -3039,18 +2859,6 @@ export const REPORT_PARAMETER_SCHEMAS: Record<string, ReportParameterSchema> = {
           {
             "label": "All Units (Consolidated)",
             "value": "ALL_UNITS"
-          },
-          {
-            "label": "BLR-HQ-001 (Bangalore Main)",
-            "value": "BLR-HQ-001"
-          },
-          {
-            "label": "MUM-BR-002 (Mumbai Tech Hub)",
-            "value": "MUM-BR-002"
-          },
-          {
-            "label": "CHN-BR-003 (Chennai Branch)",
-            "value": "CHN-BR-003"
           }
         ]
       }
@@ -3131,18 +2939,6 @@ export const REPORT_PARAMETER_SCHEMAS: Record<string, ReportParameterSchema> = {
           {
             "label": "All Units (Consolidated)",
             "value": "ALL_UNITS"
-          },
-          {
-            "label": "BLR-HQ-001 (Bangalore Main)",
-            "value": "BLR-HQ-001"
-          },
-          {
-            "label": "MUM-BR-002 (Mumbai Tech Hub)",
-            "value": "MUM-BR-002"
-          },
-          {
-            "label": "CHN-BR-003 (Chennai Branch)",
-            "value": "CHN-BR-003"
           }
         ]
       }
@@ -3223,18 +3019,6 @@ export const REPORT_PARAMETER_SCHEMAS: Record<string, ReportParameterSchema> = {
           {
             "label": "All Units (Consolidated)",
             "value": "ALL_UNITS"
-          },
-          {
-            "label": "BLR-HQ-001 (Bangalore Main)",
-            "value": "BLR-HQ-001"
-          },
-          {
-            "label": "MUM-BR-002 (Mumbai Tech Hub)",
-            "value": "MUM-BR-002"
-          },
-          {
-            "label": "CHN-BR-003 (Chennai Branch)",
-            "value": "CHN-BR-003"
           }
         ]
       }
@@ -3315,18 +3099,6 @@ export const REPORT_PARAMETER_SCHEMAS: Record<string, ReportParameterSchema> = {
           {
             "label": "All Units (Consolidated)",
             "value": "ALL_UNITS"
-          },
-          {
-            "label": "BLR-HQ-001 (Bangalore Main)",
-            "value": "BLR-HQ-001"
-          },
-          {
-            "label": "MUM-BR-002 (Mumbai Tech Hub)",
-            "value": "MUM-BR-002"
-          },
-          {
-            "label": "CHN-BR-003 (Chennai Branch)",
-            "value": "CHN-BR-003"
           }
         ]
       }
@@ -3407,18 +3179,6 @@ export const REPORT_PARAMETER_SCHEMAS: Record<string, ReportParameterSchema> = {
           {
             "label": "All Units (Consolidated)",
             "value": "ALL_UNITS"
-          },
-          {
-            "label": "BLR-HQ-001 (Bangalore Main)",
-            "value": "BLR-HQ-001"
-          },
-          {
-            "label": "MUM-BR-002 (Mumbai Tech Hub)",
-            "value": "MUM-BR-002"
-          },
-          {
-            "label": "CHN-BR-003 (Chennai Branch)",
-            "value": "CHN-BR-003"
           }
         ]
       }
@@ -3499,18 +3259,6 @@ export const REPORT_PARAMETER_SCHEMAS: Record<string, ReportParameterSchema> = {
           {
             "label": "All Units (Consolidated)",
             "value": "ALL_UNITS"
-          },
-          {
-            "label": "BLR-HQ-001 (Bangalore Main)",
-            "value": "BLR-HQ-001"
-          },
-          {
-            "label": "MUM-BR-002 (Mumbai Tech Hub)",
-            "value": "MUM-BR-002"
-          },
-          {
-            "label": "CHN-BR-003 (Chennai Branch)",
-            "value": "CHN-BR-003"
           }
         ]
       }
@@ -3591,18 +3339,6 @@ export const REPORT_PARAMETER_SCHEMAS: Record<string, ReportParameterSchema> = {
           {
             "label": "All Units (Consolidated)",
             "value": "ALL_UNITS"
-          },
-          {
-            "label": "BLR-HQ-001 (Bangalore Main)",
-            "value": "BLR-HQ-001"
-          },
-          {
-            "label": "MUM-BR-002 (Mumbai Tech Hub)",
-            "value": "MUM-BR-002"
-          },
-          {
-            "label": "CHN-BR-003 (Chennai Branch)",
-            "value": "CHN-BR-003"
           }
         ]
       }
@@ -3683,18 +3419,6 @@ export const REPORT_PARAMETER_SCHEMAS: Record<string, ReportParameterSchema> = {
           {
             "label": "All Units (Consolidated)",
             "value": "ALL_UNITS"
-          },
-          {
-            "label": "BLR-HQ-001 (Bangalore Main)",
-            "value": "BLR-HQ-001"
-          },
-          {
-            "label": "MUM-BR-002 (Mumbai Tech Hub)",
-            "value": "MUM-BR-002"
-          },
-          {
-            "label": "CHN-BR-003 (Chennai Branch)",
-            "value": "CHN-BR-003"
           }
         ]
       }
@@ -3775,18 +3499,6 @@ export const REPORT_PARAMETER_SCHEMAS: Record<string, ReportParameterSchema> = {
           {
             "label": "All Units (Consolidated)",
             "value": "ALL_UNITS"
-          },
-          {
-            "label": "BLR-HQ-001 (Bangalore Main)",
-            "value": "BLR-HQ-001"
-          },
-          {
-            "label": "MUM-BR-002 (Mumbai Tech Hub)",
-            "value": "MUM-BR-002"
-          },
-          {
-            "label": "CHN-BR-003 (Chennai Branch)",
-            "value": "CHN-BR-003"
           }
         ]
       }
@@ -3867,18 +3579,6 @@ export const REPORT_PARAMETER_SCHEMAS: Record<string, ReportParameterSchema> = {
           {
             "label": "All Units (Consolidated)",
             "value": "ALL_UNITS"
-          },
-          {
-            "label": "BLR-HQ-001 (Bangalore Main)",
-            "value": "BLR-HQ-001"
-          },
-          {
-            "label": "MUM-BR-002 (Mumbai Tech Hub)",
-            "value": "MUM-BR-002"
-          },
-          {
-            "label": "CHN-BR-003 (Chennai Branch)",
-            "value": "CHN-BR-003"
           }
         ]
       }
@@ -3959,18 +3659,6 @@ export const REPORT_PARAMETER_SCHEMAS: Record<string, ReportParameterSchema> = {
           {
             "label": "All Units (Consolidated)",
             "value": "ALL_UNITS"
-          },
-          {
-            "label": "BLR-HQ-001 (Bangalore Main)",
-            "value": "BLR-HQ-001"
-          },
-          {
-            "label": "MUM-BR-002 (Mumbai Tech Hub)",
-            "value": "MUM-BR-002"
-          },
-          {
-            "label": "CHN-BR-003 (Chennai Branch)",
-            "value": "CHN-BR-003"
           }
         ]
       }
@@ -4051,18 +3739,6 @@ export const REPORT_PARAMETER_SCHEMAS: Record<string, ReportParameterSchema> = {
           {
             "label": "All Units (Consolidated)",
             "value": "ALL_UNITS"
-          },
-          {
-            "label": "BLR-HQ-001 (Bangalore Main)",
-            "value": "BLR-HQ-001"
-          },
-          {
-            "label": "MUM-BR-002 (Mumbai Tech Hub)",
-            "value": "MUM-BR-002"
-          },
-          {
-            "label": "CHN-BR-003 (Chennai Branch)",
-            "value": "CHN-BR-003"
           }
         ]
       }
@@ -4143,18 +3819,6 @@ export const REPORT_PARAMETER_SCHEMAS: Record<string, ReportParameterSchema> = {
           {
             "label": "All Units (Consolidated)",
             "value": "ALL_UNITS"
-          },
-          {
-            "label": "BLR-HQ-001 (Bangalore Main)",
-            "value": "BLR-HQ-001"
-          },
-          {
-            "label": "MUM-BR-002 (Mumbai Tech Hub)",
-            "value": "MUM-BR-002"
-          },
-          {
-            "label": "CHN-BR-003 (Chennai Branch)",
-            "value": "CHN-BR-003"
           }
         ]
       }
@@ -4235,18 +3899,6 @@ export const REPORT_PARAMETER_SCHEMAS: Record<string, ReportParameterSchema> = {
           {
             "label": "All Units (Consolidated)",
             "value": "ALL_UNITS"
-          },
-          {
-            "label": "BLR-HQ-001 (Bangalore Main)",
-            "value": "BLR-HQ-001"
-          },
-          {
-            "label": "MUM-BR-002 (Mumbai Tech Hub)",
-            "value": "MUM-BR-002"
-          },
-          {
-            "label": "CHN-BR-003 (Chennai Branch)",
-            "value": "CHN-BR-003"
           }
         ]
       }
@@ -4327,18 +3979,6 @@ export const REPORT_PARAMETER_SCHEMAS: Record<string, ReportParameterSchema> = {
           {
             "label": "All Units (Consolidated)",
             "value": "ALL_UNITS"
-          },
-          {
-            "label": "BLR-HQ-001 (Bangalore Main)",
-            "value": "BLR-HQ-001"
-          },
-          {
-            "label": "MUM-BR-002 (Mumbai Tech Hub)",
-            "value": "MUM-BR-002"
-          },
-          {
-            "label": "CHN-BR-003 (Chennai Branch)",
-            "value": "CHN-BR-003"
           }
         ]
       }
@@ -4419,18 +4059,6 @@ export const REPORT_PARAMETER_SCHEMAS: Record<string, ReportParameterSchema> = {
           {
             "label": "All Units (Consolidated)",
             "value": "ALL_UNITS"
-          },
-          {
-            "label": "BLR-HQ-001 (Bangalore Main)",
-            "value": "BLR-HQ-001"
-          },
-          {
-            "label": "MUM-BR-002 (Mumbai Tech Hub)",
-            "value": "MUM-BR-002"
-          },
-          {
-            "label": "CHN-BR-003 (Chennai Branch)",
-            "value": "CHN-BR-003"
           }
         ]
       }
@@ -4511,18 +4139,6 @@ export const REPORT_PARAMETER_SCHEMAS: Record<string, ReportParameterSchema> = {
           {
             "label": "All Units (Consolidated)",
             "value": "ALL_UNITS"
-          },
-          {
-            "label": "BLR-HQ-001 (Bangalore Main)",
-            "value": "BLR-HQ-001"
-          },
-          {
-            "label": "MUM-BR-002 (Mumbai Tech Hub)",
-            "value": "MUM-BR-002"
-          },
-          {
-            "label": "CHN-BR-003 (Chennai Branch)",
-            "value": "CHN-BR-003"
           }
         ]
       }
@@ -4603,18 +4219,6 @@ export const REPORT_PARAMETER_SCHEMAS: Record<string, ReportParameterSchema> = {
           {
             "label": "All Units (Consolidated)",
             "value": "ALL_UNITS"
-          },
-          {
-            "label": "BLR-HQ-001 (Bangalore Main)",
-            "value": "BLR-HQ-001"
-          },
-          {
-            "label": "MUM-BR-002 (Mumbai Tech Hub)",
-            "value": "MUM-BR-002"
-          },
-          {
-            "label": "CHN-BR-003 (Chennai Branch)",
-            "value": "CHN-BR-003"
           }
         ]
       }
@@ -4695,18 +4299,6 @@ export const REPORT_PARAMETER_SCHEMAS: Record<string, ReportParameterSchema> = {
           {
             "label": "All Units (Consolidated)",
             "value": "ALL_UNITS"
-          },
-          {
-            "label": "BLR-HQ-001 (Bangalore Main)",
-            "value": "BLR-HQ-001"
-          },
-          {
-            "label": "MUM-BR-002 (Mumbai Tech Hub)",
-            "value": "MUM-BR-002"
-          },
-          {
-            "label": "CHN-BR-003 (Chennai Branch)",
-            "value": "CHN-BR-003"
           }
         ]
       }
@@ -4787,18 +4379,6 @@ export const REPORT_PARAMETER_SCHEMAS: Record<string, ReportParameterSchema> = {
           {
             "label": "All Units (Consolidated)",
             "value": "ALL_UNITS"
-          },
-          {
-            "label": "BLR-HQ-001 (Bangalore Main)",
-            "value": "BLR-HQ-001"
-          },
-          {
-            "label": "MUM-BR-002 (Mumbai Tech Hub)",
-            "value": "MUM-BR-002"
-          },
-          {
-            "label": "CHN-BR-003 (Chennai Branch)",
-            "value": "CHN-BR-003"
           }
         ]
       }
@@ -4879,18 +4459,6 @@ export const REPORT_PARAMETER_SCHEMAS: Record<string, ReportParameterSchema> = {
           {
             "label": "All Units (Consolidated)",
             "value": "ALL_UNITS"
-          },
-          {
-            "label": "BLR-HQ-001 (Bangalore Main)",
-            "value": "BLR-HQ-001"
-          },
-          {
-            "label": "MUM-BR-002 (Mumbai Tech Hub)",
-            "value": "MUM-BR-002"
-          },
-          {
-            "label": "CHN-BR-003 (Chennai Branch)",
-            "value": "CHN-BR-003"
           }
         ]
       }
@@ -4992,18 +4560,6 @@ export const REPORT_PARAMETER_SCHEMAS: Record<string, ReportParameterSchema> = {
           {
             "label": "All Units (Consolidated)",
             "value": "ALL_UNITS"
-          },
-          {
-            "label": "BLR-HQ-001 (Bangalore Main)",
-            "value": "BLR-HQ-001"
-          },
-          {
-            "label": "MUM-BR-002 (Mumbai Tech Hub)",
-            "value": "MUM-BR-002"
-          },
-          {
-            "label": "CHN-BR-003 (Chennai Branch)",
-            "value": "CHN-BR-003"
           }
         ]
       }
@@ -5084,18 +4640,6 @@ export const REPORT_PARAMETER_SCHEMAS: Record<string, ReportParameterSchema> = {
           {
             "label": "All Units (Consolidated)",
             "value": "ALL_UNITS"
-          },
-          {
-            "label": "BLR-HQ-001 (Bangalore Main)",
-            "value": "BLR-HQ-001"
-          },
-          {
-            "label": "MUM-BR-002 (Mumbai Tech Hub)",
-            "value": "MUM-BR-002"
-          },
-          {
-            "label": "CHN-BR-003 (Chennai Branch)",
-            "value": "CHN-BR-003"
           }
         ]
       }
@@ -11700,18 +11244,6 @@ export const REPORT_PARAMETER_SCHEMAS: Record<string, ReportParameterSchema> = {
           {
             "label": "All Units (Consolidated)",
             "value": "ALL_UNITS"
-          },
-          {
-            "label": "BLR-HQ-001 (Bangalore Main)",
-            "value": "BLR-HQ-001"
-          },
-          {
-            "label": "MUM-BR-002 (Mumbai Tech Hub)",
-            "value": "MUM-BR-002"
-          },
-          {
-            "label": "CHN-BR-003 (Chennai Branch)",
-            "value": "CHN-BR-003"
           }
         ]
       }
@@ -11792,18 +11324,6 @@ export const REPORT_PARAMETER_SCHEMAS: Record<string, ReportParameterSchema> = {
           {
             "label": "All Units (Consolidated)",
             "value": "ALL_UNITS"
-          },
-          {
-            "label": "BLR-HQ-001 (Bangalore Main)",
-            "value": "BLR-HQ-001"
-          },
-          {
-            "label": "MUM-BR-002 (Mumbai Tech Hub)",
-            "value": "MUM-BR-002"
-          },
-          {
-            "label": "CHN-BR-003 (Chennai Branch)",
-            "value": "CHN-BR-003"
           }
         ]
       }
@@ -12717,18 +12237,6 @@ export const REPORT_PARAMETER_SCHEMAS: Record<string, ReportParameterSchema> = {
           {
             "label": "All Units (Consolidated)",
             "value": "ALL_UNITS"
-          },
-          {
-            "label": "BLR-HQ-001 (Bangalore Main)",
-            "value": "BLR-HQ-001"
-          },
-          {
-            "label": "MUM-BR-002 (Mumbai Tech Hub)",
-            "value": "MUM-BR-002"
-          },
-          {
-            "label": "CHN-BR-003 (Chennai Branch)",
-            "value": "CHN-BR-003"
           }
         ]
       }
@@ -12830,18 +12338,6 @@ export const REPORT_PARAMETER_SCHEMAS: Record<string, ReportParameterSchema> = {
           {
             "label": "All Units (Consolidated)",
             "value": "ALL_UNITS"
-          },
-          {
-            "label": "BLR-HQ-001 (Bangalore Main)",
-            "value": "BLR-HQ-001"
-          },
-          {
-            "label": "MUM-BR-002 (Mumbai Tech Hub)",
-            "value": "MUM-BR-002"
-          },
-          {
-            "label": "CHN-BR-003 (Chennai Branch)",
-            "value": "CHN-BR-003"
           }
         ]
       }
@@ -12922,18 +12418,6 @@ export const REPORT_PARAMETER_SCHEMAS: Record<string, ReportParameterSchema> = {
           {
             "label": "All Units (Consolidated)",
             "value": "ALL_UNITS"
-          },
-          {
-            "label": "BLR-HQ-001 (Bangalore Main)",
-            "value": "BLR-HQ-001"
-          },
-          {
-            "label": "MUM-BR-002 (Mumbai Tech Hub)",
-            "value": "MUM-BR-002"
-          },
-          {
-            "label": "CHN-BR-003 (Chennai Branch)",
-            "value": "CHN-BR-003"
           }
         ]
       }
@@ -13014,18 +12498,6 @@ export const REPORT_PARAMETER_SCHEMAS: Record<string, ReportParameterSchema> = {
           {
             "label": "All Units (Consolidated)",
             "value": "ALL_UNITS"
-          },
-          {
-            "label": "BLR-HQ-001 (Bangalore Main)",
-            "value": "BLR-HQ-001"
-          },
-          {
-            "label": "MUM-BR-002 (Mumbai Tech Hub)",
-            "value": "MUM-BR-002"
-          },
-          {
-            "label": "CHN-BR-003 (Chennai Branch)",
-            "value": "CHN-BR-003"
           }
         ]
       }
@@ -13106,18 +12578,6 @@ export const REPORT_PARAMETER_SCHEMAS: Record<string, ReportParameterSchema> = {
           {
             "label": "All Units (Consolidated)",
             "value": "ALL_UNITS"
-          },
-          {
-            "label": "BLR-HQ-001 (Bangalore Main)",
-            "value": "BLR-HQ-001"
-          },
-          {
-            "label": "MUM-BR-002 (Mumbai Tech Hub)",
-            "value": "MUM-BR-002"
-          },
-          {
-            "label": "CHN-BR-003 (Chennai Branch)",
-            "value": "CHN-BR-003"
           }
         ]
       }
@@ -13198,18 +12658,6 @@ export const REPORT_PARAMETER_SCHEMAS: Record<string, ReportParameterSchema> = {
           {
             "label": "All Units (Consolidated)",
             "value": "ALL_UNITS"
-          },
-          {
-            "label": "BLR-HQ-001 (Bangalore Main)",
-            "value": "BLR-HQ-001"
-          },
-          {
-            "label": "MUM-BR-002 (Mumbai Tech Hub)",
-            "value": "MUM-BR-002"
-          },
-          {
-            "label": "CHN-BR-003 (Chennai Branch)",
-            "value": "CHN-BR-003"
           }
         ]
       }
@@ -13290,18 +12738,6 @@ export const REPORT_PARAMETER_SCHEMAS: Record<string, ReportParameterSchema> = {
           {
             "label": "All Units (Consolidated)",
             "value": "ALL_UNITS"
-          },
-          {
-            "label": "BLR-HQ-001 (Bangalore Main)",
-            "value": "BLR-HQ-001"
-          },
-          {
-            "label": "MUM-BR-002 (Mumbai Tech Hub)",
-            "value": "MUM-BR-002"
-          },
-          {
-            "label": "CHN-BR-003 (Chennai Branch)",
-            "value": "CHN-BR-003"
           }
         ]
       }
@@ -13382,18 +12818,6 @@ export const REPORT_PARAMETER_SCHEMAS: Record<string, ReportParameterSchema> = {
           {
             "label": "All Units (Consolidated)",
             "value": "ALL_UNITS"
-          },
-          {
-            "label": "BLR-HQ-001 (Bangalore Main)",
-            "value": "BLR-HQ-001"
-          },
-          {
-            "label": "MUM-BR-002 (Mumbai Tech Hub)",
-            "value": "MUM-BR-002"
-          },
-          {
-            "label": "CHN-BR-003 (Chennai Branch)",
-            "value": "CHN-BR-003"
           }
         ]
       }
@@ -13474,18 +12898,6 @@ export const REPORT_PARAMETER_SCHEMAS: Record<string, ReportParameterSchema> = {
           {
             "label": "All Units (Consolidated)",
             "value": "ALL_UNITS"
-          },
-          {
-            "label": "BLR-HQ-001 (Bangalore Main)",
-            "value": "BLR-HQ-001"
-          },
-          {
-            "label": "MUM-BR-002 (Mumbai Tech Hub)",
-            "value": "MUM-BR-002"
-          },
-          {
-            "label": "CHN-BR-003 (Chennai Branch)",
-            "value": "CHN-BR-003"
           }
         ]
       }
@@ -13566,18 +12978,6 @@ export const REPORT_PARAMETER_SCHEMAS: Record<string, ReportParameterSchema> = {
           {
             "label": "All Units (Consolidated)",
             "value": "ALL_UNITS"
-          },
-          {
-            "label": "BLR-HQ-001 (Bangalore Main)",
-            "value": "BLR-HQ-001"
-          },
-          {
-            "label": "MUM-BR-002 (Mumbai Tech Hub)",
-            "value": "MUM-BR-002"
-          },
-          {
-            "label": "CHN-BR-003 (Chennai Branch)",
-            "value": "CHN-BR-003"
           }
         ]
       }
@@ -13658,18 +13058,6 @@ export const REPORT_PARAMETER_SCHEMAS: Record<string, ReportParameterSchema> = {
           {
             "label": "All Units (Consolidated)",
             "value": "ALL_UNITS"
-          },
-          {
-            "label": "BLR-HQ-001 (Bangalore Main)",
-            "value": "BLR-HQ-001"
-          },
-          {
-            "label": "MUM-BR-002 (Mumbai Tech Hub)",
-            "value": "MUM-BR-002"
-          },
-          {
-            "label": "CHN-BR-003 (Chennai Branch)",
-            "value": "CHN-BR-003"
           }
         ]
       }
@@ -13750,18 +13138,6 @@ export const REPORT_PARAMETER_SCHEMAS: Record<string, ReportParameterSchema> = {
           {
             "label": "All Units (Consolidated)",
             "value": "ALL_UNITS"
-          },
-          {
-            "label": "BLR-HQ-001 (Bangalore Main)",
-            "value": "BLR-HQ-001"
-          },
-          {
-            "label": "MUM-BR-002 (Mumbai Tech Hub)",
-            "value": "MUM-BR-002"
-          },
-          {
-            "label": "CHN-BR-003 (Chennai Branch)",
-            "value": "CHN-BR-003"
           }
         ]
       }
@@ -13842,18 +13218,6 @@ export const REPORT_PARAMETER_SCHEMAS: Record<string, ReportParameterSchema> = {
           {
             "label": "All Units (Consolidated)",
             "value": "ALL_UNITS"
-          },
-          {
-            "label": "BLR-HQ-001 (Bangalore Main)",
-            "value": "BLR-HQ-001"
-          },
-          {
-            "label": "MUM-BR-002 (Mumbai Tech Hub)",
-            "value": "MUM-BR-002"
-          },
-          {
-            "label": "CHN-BR-003 (Chennai Branch)",
-            "value": "CHN-BR-003"
           }
         ]
       }
@@ -13934,18 +13298,6 @@ export const REPORT_PARAMETER_SCHEMAS: Record<string, ReportParameterSchema> = {
           {
             "label": "All Units (Consolidated)",
             "value": "ALL_UNITS"
-          },
-          {
-            "label": "BLR-HQ-001 (Bangalore Main)",
-            "value": "BLR-HQ-001"
-          },
-          {
-            "label": "MUM-BR-002 (Mumbai Tech Hub)",
-            "value": "MUM-BR-002"
-          },
-          {
-            "label": "CHN-BR-003 (Chennai Branch)",
-            "value": "CHN-BR-003"
           }
         ]
       }
@@ -14026,18 +13378,6 @@ export const REPORT_PARAMETER_SCHEMAS: Record<string, ReportParameterSchema> = {
           {
             "label": "All Units (Consolidated)",
             "value": "ALL_UNITS"
-          },
-          {
-            "label": "BLR-HQ-001 (Bangalore Main)",
-            "value": "BLR-HQ-001"
-          },
-          {
-            "label": "MUM-BR-002 (Mumbai Tech Hub)",
-            "value": "MUM-BR-002"
-          },
-          {
-            "label": "CHN-BR-003 (Chennai Branch)",
-            "value": "CHN-BR-003"
           }
         ]
       }
@@ -14118,18 +13458,6 @@ export const REPORT_PARAMETER_SCHEMAS: Record<string, ReportParameterSchema> = {
           {
             "label": "All Units (Consolidated)",
             "value": "ALL_UNITS"
-          },
-          {
-            "label": "BLR-HQ-001 (Bangalore Main)",
-            "value": "BLR-HQ-001"
-          },
-          {
-            "label": "MUM-BR-002 (Mumbai Tech Hub)",
-            "value": "MUM-BR-002"
-          },
-          {
-            "label": "CHN-BR-003 (Chennai Branch)",
-            "value": "CHN-BR-003"
           }
         ]
       }
@@ -14210,18 +13538,6 @@ export const REPORT_PARAMETER_SCHEMAS: Record<string, ReportParameterSchema> = {
           {
             "label": "All Units (Consolidated)",
             "value": "ALL_UNITS"
-          },
-          {
-            "label": "BLR-HQ-001 (Bangalore Main)",
-            "value": "BLR-HQ-001"
-          },
-          {
-            "label": "MUM-BR-002 (Mumbai Tech Hub)",
-            "value": "MUM-BR-002"
-          },
-          {
-            "label": "CHN-BR-003 (Chennai Branch)",
-            "value": "CHN-BR-003"
           }
         ]
       }
@@ -14302,18 +13618,6 @@ export const REPORT_PARAMETER_SCHEMAS: Record<string, ReportParameterSchema> = {
           {
             "label": "All Units (Consolidated)",
             "value": "ALL_UNITS"
-          },
-          {
-            "label": "BLR-HQ-001 (Bangalore Main)",
-            "value": "BLR-HQ-001"
-          },
-          {
-            "label": "MUM-BR-002 (Mumbai Tech Hub)",
-            "value": "MUM-BR-002"
-          },
-          {
-            "label": "CHN-BR-003 (Chennai Branch)",
-            "value": "CHN-BR-003"
           }
         ]
       }
@@ -14394,18 +13698,6 @@ export const REPORT_PARAMETER_SCHEMAS: Record<string, ReportParameterSchema> = {
           {
             "label": "All Units (Consolidated)",
             "value": "ALL_UNITS"
-          },
-          {
-            "label": "BLR-HQ-001 (Bangalore Main)",
-            "value": "BLR-HQ-001"
-          },
-          {
-            "label": "MUM-BR-002 (Mumbai Tech Hub)",
-            "value": "MUM-BR-002"
-          },
-          {
-            "label": "CHN-BR-003 (Chennai Branch)",
-            "value": "CHN-BR-003"
           }
         ]
       }
@@ -14486,18 +13778,6 @@ export const REPORT_PARAMETER_SCHEMAS: Record<string, ReportParameterSchema> = {
           {
             "label": "All Units (Consolidated)",
             "value": "ALL_UNITS"
-          },
-          {
-            "label": "BLR-HQ-001 (Bangalore Main)",
-            "value": "BLR-HQ-001"
-          },
-          {
-            "label": "MUM-BR-002 (Mumbai Tech Hub)",
-            "value": "MUM-BR-002"
-          },
-          {
-            "label": "CHN-BR-003 (Chennai Branch)",
-            "value": "CHN-BR-003"
           }
         ]
       }
@@ -14599,18 +13879,6 @@ export const REPORT_PARAMETER_SCHEMAS: Record<string, ReportParameterSchema> = {
           {
             "label": "All Units (Consolidated)",
             "value": "ALL_UNITS"
-          },
-          {
-            "label": "BLR-HQ-001 (Bangalore Main)",
-            "value": "BLR-HQ-001"
-          },
-          {
-            "label": "MUM-BR-002 (Mumbai Tech Hub)",
-            "value": "MUM-BR-002"
-          },
-          {
-            "label": "CHN-BR-003 (Chennai Branch)",
-            "value": "CHN-BR-003"
           }
         ]
       }
@@ -14691,18 +13959,6 @@ export const REPORT_PARAMETER_SCHEMAS: Record<string, ReportParameterSchema> = {
           {
             "label": "All Units (Consolidated)",
             "value": "ALL_UNITS"
-          },
-          {
-            "label": "BLR-HQ-001 (Bangalore Main)",
-            "value": "BLR-HQ-001"
-          },
-          {
-            "label": "MUM-BR-002 (Mumbai Tech Hub)",
-            "value": "MUM-BR-002"
-          },
-          {
-            "label": "CHN-BR-003 (Chennai Branch)",
-            "value": "CHN-BR-003"
           }
         ]
       }
@@ -14783,18 +14039,6 @@ export const REPORT_PARAMETER_SCHEMAS: Record<string, ReportParameterSchema> = {
           {
             "label": "All Units (Consolidated)",
             "value": "ALL_UNITS"
-          },
-          {
-            "label": "BLR-HQ-001 (Bangalore Main)",
-            "value": "BLR-HQ-001"
-          },
-          {
-            "label": "MUM-BR-002 (Mumbai Tech Hub)",
-            "value": "MUM-BR-002"
-          },
-          {
-            "label": "CHN-BR-003 (Chennai Branch)",
-            "value": "CHN-BR-003"
           }
         ]
       }
@@ -15244,18 +14488,6 @@ export const REPORT_PARAMETER_SCHEMAS: Record<string, ReportParameterSchema> = {
           {
             "label": "All Units (Consolidated)",
             "value": "ALL_UNITS"
-          },
-          {
-            "label": "BLR-HQ-001 (Bangalore Main)",
-            "value": "BLR-HQ-001"
-          },
-          {
-            "label": "MUM-BR-002 (Mumbai Tech Hub)",
-            "value": "MUM-BR-002"
-          },
-          {
-            "label": "CHN-BR-003 (Chennai Branch)",
-            "value": "CHN-BR-003"
           }
         ]
       }
@@ -15336,18 +14568,6 @@ export const REPORT_PARAMETER_SCHEMAS: Record<string, ReportParameterSchema> = {
           {
             "label": "All Units (Consolidated)",
             "value": "ALL_UNITS"
-          },
-          {
-            "label": "BLR-HQ-001 (Bangalore Main)",
-            "value": "BLR-HQ-001"
-          },
-          {
-            "label": "MUM-BR-002 (Mumbai Tech Hub)",
-            "value": "MUM-BR-002"
-          },
-          {
-            "label": "CHN-BR-003 (Chennai Branch)",
-            "value": "CHN-BR-003"
           }
         ]
       }
@@ -15428,18 +14648,6 @@ export const REPORT_PARAMETER_SCHEMAS: Record<string, ReportParameterSchema> = {
           {
             "label": "All Units (Consolidated)",
             "value": "ALL_UNITS"
-          },
-          {
-            "label": "BLR-HQ-001 (Bangalore Main)",
-            "value": "BLR-HQ-001"
-          },
-          {
-            "label": "MUM-BR-002 (Mumbai Tech Hub)",
-            "value": "MUM-BR-002"
-          },
-          {
-            "label": "CHN-BR-003 (Chennai Branch)",
-            "value": "CHN-BR-003"
           }
         ]
       }
@@ -15520,18 +14728,6 @@ export const REPORT_PARAMETER_SCHEMAS: Record<string, ReportParameterSchema> = {
           {
             "label": "All Units (Consolidated)",
             "value": "ALL_UNITS"
-          },
-          {
-            "label": "BLR-HQ-001 (Bangalore Main)",
-            "value": "BLR-HQ-001"
-          },
-          {
-            "label": "MUM-BR-002 (Mumbai Tech Hub)",
-            "value": "MUM-BR-002"
-          },
-          {
-            "label": "CHN-BR-003 (Chennai Branch)",
-            "value": "CHN-BR-003"
           }
         ]
       }
@@ -15612,18 +14808,6 @@ export const REPORT_PARAMETER_SCHEMAS: Record<string, ReportParameterSchema> = {
           {
             "label": "All Units (Consolidated)",
             "value": "ALL_UNITS"
-          },
-          {
-            "label": "BLR-HQ-001 (Bangalore Main)",
-            "value": "BLR-HQ-001"
-          },
-          {
-            "label": "MUM-BR-002 (Mumbai Tech Hub)",
-            "value": "MUM-BR-002"
-          },
-          {
-            "label": "CHN-BR-003 (Chennai Branch)",
-            "value": "CHN-BR-003"
           }
         ]
       }
@@ -15704,18 +14888,6 @@ export const REPORT_PARAMETER_SCHEMAS: Record<string, ReportParameterSchema> = {
           {
             "label": "All Units (Consolidated)",
             "value": "ALL_UNITS"
-          },
-          {
-            "label": "BLR-HQ-001 (Bangalore Main)",
-            "value": "BLR-HQ-001"
-          },
-          {
-            "label": "MUM-BR-002 (Mumbai Tech Hub)",
-            "value": "MUM-BR-002"
-          },
-          {
-            "label": "CHN-BR-003 (Chennai Branch)",
-            "value": "CHN-BR-003"
           }
         ]
       }
@@ -15796,18 +14968,6 @@ export const REPORT_PARAMETER_SCHEMAS: Record<string, ReportParameterSchema> = {
           {
             "label": "All Units (Consolidated)",
             "value": "ALL_UNITS"
-          },
-          {
-            "label": "BLR-HQ-001 (Bangalore Main)",
-            "value": "BLR-HQ-001"
-          },
-          {
-            "label": "MUM-BR-002 (Mumbai Tech Hub)",
-            "value": "MUM-BR-002"
-          },
-          {
-            "label": "CHN-BR-003 (Chennai Branch)",
-            "value": "CHN-BR-003"
           }
         ]
       }
@@ -15888,18 +15048,6 @@ export const REPORT_PARAMETER_SCHEMAS: Record<string, ReportParameterSchema> = {
           {
             "label": "All Units (Consolidated)",
             "value": "ALL_UNITS"
-          },
-          {
-            "label": "BLR-HQ-001 (Bangalore Main)",
-            "value": "BLR-HQ-001"
-          },
-          {
-            "label": "MUM-BR-002 (Mumbai Tech Hub)",
-            "value": "MUM-BR-002"
-          },
-          {
-            "label": "CHN-BR-003 (Chennai Branch)",
-            "value": "CHN-BR-003"
           }
         ]
       }
@@ -15980,18 +15128,6 @@ export const REPORT_PARAMETER_SCHEMAS: Record<string, ReportParameterSchema> = {
           {
             "label": "All Units (Consolidated)",
             "value": "ALL_UNITS"
-          },
-          {
-            "label": "BLR-HQ-001 (Bangalore Main)",
-            "value": "BLR-HQ-001"
-          },
-          {
-            "label": "MUM-BR-002 (Mumbai Tech Hub)",
-            "value": "MUM-BR-002"
-          },
-          {
-            "label": "CHN-BR-003 (Chennai Branch)",
-            "value": "CHN-BR-003"
           }
         ]
       }
@@ -16072,18 +15208,6 @@ export const REPORT_PARAMETER_SCHEMAS: Record<string, ReportParameterSchema> = {
           {
             "label": "All Units (Consolidated)",
             "value": "ALL_UNITS"
-          },
-          {
-            "label": "BLR-HQ-001 (Bangalore Main)",
-            "value": "BLR-HQ-001"
-          },
-          {
-            "label": "MUM-BR-002 (Mumbai Tech Hub)",
-            "value": "MUM-BR-002"
-          },
-          {
-            "label": "CHN-BR-003 (Chennai Branch)",
-            "value": "CHN-BR-003"
           }
         ]
       }
@@ -16164,18 +15288,6 @@ export const REPORT_PARAMETER_SCHEMAS: Record<string, ReportParameterSchema> = {
           {
             "label": "All Units (Consolidated)",
             "value": "ALL_UNITS"
-          },
-          {
-            "label": "BLR-HQ-001 (Bangalore Main)",
-            "value": "BLR-HQ-001"
-          },
-          {
-            "label": "MUM-BR-002 (Mumbai Tech Hub)",
-            "value": "MUM-BR-002"
-          },
-          {
-            "label": "CHN-BR-003 (Chennai Branch)",
-            "value": "CHN-BR-003"
           }
         ]
       }
@@ -16256,18 +15368,6 @@ export const REPORT_PARAMETER_SCHEMAS: Record<string, ReportParameterSchema> = {
           {
             "label": "All Units (Consolidated)",
             "value": "ALL_UNITS"
-          },
-          {
-            "label": "BLR-HQ-001 (Bangalore Main)",
-            "value": "BLR-HQ-001"
-          },
-          {
-            "label": "MUM-BR-002 (Mumbai Tech Hub)",
-            "value": "MUM-BR-002"
-          },
-          {
-            "label": "CHN-BR-003 (Chennai Branch)",
-            "value": "CHN-BR-003"
           }
         ]
       }
@@ -16348,18 +15448,6 @@ export const REPORT_PARAMETER_SCHEMAS: Record<string, ReportParameterSchema> = {
           {
             "label": "All Units (Consolidated)",
             "value": "ALL_UNITS"
-          },
-          {
-            "label": "BLR-HQ-001 (Bangalore Main)",
-            "value": "BLR-HQ-001"
-          },
-          {
-            "label": "MUM-BR-002 (Mumbai Tech Hub)",
-            "value": "MUM-BR-002"
-          },
-          {
-            "label": "CHN-BR-003 (Chennai Branch)",
-            "value": "CHN-BR-003"
           }
         ]
       }
@@ -16440,18 +15528,6 @@ export const REPORT_PARAMETER_SCHEMAS: Record<string, ReportParameterSchema> = {
           {
             "label": "All Units (Consolidated)",
             "value": "ALL_UNITS"
-          },
-          {
-            "label": "BLR-HQ-001 (Bangalore Main)",
-            "value": "BLR-HQ-001"
-          },
-          {
-            "label": "MUM-BR-002 (Mumbai Tech Hub)",
-            "value": "MUM-BR-002"
-          },
-          {
-            "label": "CHN-BR-003 (Chennai Branch)",
-            "value": "CHN-BR-003"
           }
         ]
       }
@@ -16532,18 +15608,6 @@ export const REPORT_PARAMETER_SCHEMAS: Record<string, ReportParameterSchema> = {
           {
             "label": "All Units (Consolidated)",
             "value": "ALL_UNITS"
-          },
-          {
-            "label": "BLR-HQ-001 (Bangalore Main)",
-            "value": "BLR-HQ-001"
-          },
-          {
-            "label": "MUM-BR-002 (Mumbai Tech Hub)",
-            "value": "MUM-BR-002"
-          },
-          {
-            "label": "CHN-BR-003 (Chennai Branch)",
-            "value": "CHN-BR-003"
           }
         ]
       }
@@ -16624,18 +15688,6 @@ export const REPORT_PARAMETER_SCHEMAS: Record<string, ReportParameterSchema> = {
           {
             "label": "All Units (Consolidated)",
             "value": "ALL_UNITS"
-          },
-          {
-            "label": "BLR-HQ-001 (Bangalore Main)",
-            "value": "BLR-HQ-001"
-          },
-          {
-            "label": "MUM-BR-002 (Mumbai Tech Hub)",
-            "value": "MUM-BR-002"
-          },
-          {
-            "label": "CHN-BR-003 (Chennai Branch)",
-            "value": "CHN-BR-003"
           }
         ]
       }
@@ -16716,18 +15768,246 @@ export const REPORT_PARAMETER_SCHEMAS: Record<string, ReportParameterSchema> = {
           {
             "label": "All Units (Consolidated)",
             "value": "ALL_UNITS"
+          }
+        ]
+      }
+    ]
+  },
+  "form_13_register_of_wages_overtime_fine_deduction": {
+    "reportId": "form_13_register_of_wages_overtime_fine_deduction",
+    "category": "Labour Reports",
+    "reportName": "Form 13 - Register of Wages, Overtime, Fine, Deduction for Damage and Loss",
+    "isDraftStatutory": false,
+    "supportedFormats": [
+      "PDF",
+      "XLSX",
+      "CSV"
+    ],
+    "fields": [
+      {
+        "name": "payrollMonth",
+        "label": "Payroll Period / Month",
+        "type": "select",
+        "required": true,
+        "defaultValue": "2026-11",
+        "options": [
+          {
+            "label": "November 2026",
+            "value": "2026-11"
           },
           {
-            "label": "BLR-HQ-001 (Bangalore Main)",
-            "value": "BLR-HQ-001"
+            "label": "October 2026",
+            "value": "2026-10"
           },
           {
-            "label": "MUM-BR-002 (Mumbai Tech Hub)",
-            "value": "MUM-BR-002"
+            "label": "September 2026",
+            "value": "2026-09"
           },
           {
-            "label": "CHN-BR-003 (Chennai Branch)",
-            "value": "CHN-BR-003"
+            "label": "August 2026",
+            "value": "2026-08"
+          }
+        ]
+      },
+      {
+        "name": "statutoryState",
+        "label": "Statutory Jurisdiction / State",
+        "type": "select",
+        "required": true,
+        "defaultValue": "Central",
+        "options": [
+          {
+            "label": "Central Jurisdiction",
+            "value": "Central"
+          },
+          {
+            "label": "Karnataka",
+            "value": "Karnataka"
+          },
+          {
+            "label": "Tamil Nadu",
+            "value": "Tamil Nadu"
+          },
+          {
+            "label": "Maharashtra",
+            "value": "Maharashtra"
+          },
+          {
+            "label": "All States",
+            "value": "All"
+          }
+        ]
+      },
+      {
+        "name": "establishmentCode",
+        "label": "Establishment / Unit Code",
+        "type": "select",
+        "required": false,
+        "defaultValue": "ALL_UNITS",
+        "options": [
+          {
+            "label": "All Units (Consolidated)",
+            "value": "ALL_UNITS"
+          }
+        ]
+      }
+    ]
+  },
+  "form_no_14_attendance_register_muster_roll": {
+    "reportId": "form_no_14_attendance_register_muster_roll",
+    "category": "Labour Reports",
+    "reportName": "Form No. 14 - Attendance Register (Muster Roll)",
+    "isDraftStatutory": false,
+    "supportedFormats": [
+      "PDF",
+      "XLSX",
+      "CSV"
+    ],
+    "fields": [
+      {
+        "name": "payrollMonth",
+        "label": "Payroll Period / Month",
+        "type": "select",
+        "required": true,
+        "defaultValue": "2026-11",
+        "options": [
+          {
+            "label": "November 2026",
+            "value": "2026-11"
+          },
+          {
+            "label": "October 2026",
+            "value": "2026-10"
+          },
+          {
+            "label": "September 2026",
+            "value": "2026-09"
+          },
+          {
+            "label": "August 2026",
+            "value": "2026-08"
+          }
+        ]
+      },
+      {
+        "name": "statutoryState",
+        "label": "Statutory Jurisdiction / State",
+        "type": "select",
+        "required": true,
+        "defaultValue": "Central",
+        "options": [
+          {
+            "label": "Central Jurisdiction",
+            "value": "Central"
+          },
+          {
+            "label": "Karnataka",
+            "value": "Karnataka"
+          },
+          {
+            "label": "Tamil Nadu",
+            "value": "Tamil Nadu"
+          },
+          {
+            "label": "Maharashtra",
+            "value": "Maharashtra"
+          },
+          {
+            "label": "All States",
+            "value": "All"
+          }
+        ]
+      },
+      {
+        "name": "establishmentCode",
+        "label": "Establishment / Unit Code",
+        "type": "select",
+        "required": false,
+        "defaultValue": "ALL_UNITS",
+        "options": [
+          {
+            "label": "All Units (Consolidated)",
+            "value": "ALL_UNITS"
+          }
+        ]
+      }
+    ]
+  },
+  "form_xvi_wage_slip": {
+    "reportId": "form_xvi_wage_slip",
+    "category": "Labour Reports",
+    "reportName": "Form XVI - Wage Slip",
+    "isDraftStatutory": false,
+    "supportedFormats": [
+      "PDF",
+      "XLSX",
+      "CSV"
+    ],
+    "fields": [
+      {
+        "name": "payrollMonth",
+        "label": "Payroll Period / Month",
+        "type": "select",
+        "required": true,
+        "defaultValue": "2026-11",
+        "options": [
+          {
+            "label": "November 2026",
+            "value": "2026-11"
+          },
+          {
+            "label": "October 2026",
+            "value": "2026-10"
+          },
+          {
+            "label": "September 2026",
+            "value": "2026-09"
+          },
+          {
+            "label": "August 2026",
+            "value": "2026-08"
+          }
+        ]
+      },
+      {
+        "name": "statutoryState",
+        "label": "Statutory Jurisdiction / State",
+        "type": "select",
+        "required": true,
+        "defaultValue": "Central",
+        "options": [
+          {
+            "label": "Central Jurisdiction",
+            "value": "Central"
+          },
+          {
+            "label": "Karnataka",
+            "value": "Karnataka"
+          },
+          {
+            "label": "Tamil Nadu",
+            "value": "Tamil Nadu"
+          },
+          {
+            "label": "Maharashtra",
+            "value": "Maharashtra"
+          },
+          {
+            "label": "All States",
+            "value": "All"
+          }
+        ]
+      },
+      {
+        "name": "establishmentCode",
+        "label": "Establishment / Unit Code",
+        "type": "select",
+        "required": false,
+        "defaultValue": "ALL_UNITS",
+        "options": [
+          {
+            "label": "All Units (Consolidated)",
+            "value": "ALL_UNITS"
           }
         ]
       }
@@ -16808,18 +16088,6 @@ export const REPORT_PARAMETER_SCHEMAS: Record<string, ReportParameterSchema> = {
           {
             "label": "All Units (Consolidated)",
             "value": "ALL_UNITS"
-          },
-          {
-            "label": "BLR-HQ-001 (Bangalore Main)",
-            "value": "BLR-HQ-001"
-          },
-          {
-            "label": "MUM-BR-002 (Mumbai Tech Hub)",
-            "value": "MUM-BR-002"
-          },
-          {
-            "label": "CHN-BR-003 (Chennai Branch)",
-            "value": "CHN-BR-003"
           }
         ]
       }
@@ -16900,18 +16168,6 @@ export const REPORT_PARAMETER_SCHEMAS: Record<string, ReportParameterSchema> = {
           {
             "label": "All Units (Consolidated)",
             "value": "ALL_UNITS"
-          },
-          {
-            "label": "BLR-HQ-001 (Bangalore Main)",
-            "value": "BLR-HQ-001"
-          },
-          {
-            "label": "MUM-BR-002 (Mumbai Tech Hub)",
-            "value": "MUM-BR-002"
-          },
-          {
-            "label": "CHN-BR-003 (Chennai Branch)",
-            "value": "CHN-BR-003"
           }
         ]
       }
@@ -16992,18 +16248,6 @@ export const REPORT_PARAMETER_SCHEMAS: Record<string, ReportParameterSchema> = {
           {
             "label": "All Units (Consolidated)",
             "value": "ALL_UNITS"
-          },
-          {
-            "label": "BLR-HQ-001 (Bangalore Main)",
-            "value": "BLR-HQ-001"
-          },
-          {
-            "label": "MUM-BR-002 (Mumbai Tech Hub)",
-            "value": "MUM-BR-002"
-          },
-          {
-            "label": "CHN-BR-003 (Chennai Branch)",
-            "value": "CHN-BR-003"
           }
         ]
       }
@@ -17084,18 +16328,6 @@ export const REPORT_PARAMETER_SCHEMAS: Record<string, ReportParameterSchema> = {
           {
             "label": "All Units (Consolidated)",
             "value": "ALL_UNITS"
-          },
-          {
-            "label": "BLR-HQ-001 (Bangalore Main)",
-            "value": "BLR-HQ-001"
-          },
-          {
-            "label": "MUM-BR-002 (Mumbai Tech Hub)",
-            "value": "MUM-BR-002"
-          },
-          {
-            "label": "CHN-BR-003 (Chennai Branch)",
-            "value": "CHN-BR-003"
           }
         ]
       }
@@ -17176,18 +16408,6 @@ export const REPORT_PARAMETER_SCHEMAS: Record<string, ReportParameterSchema> = {
           {
             "label": "All Units (Consolidated)",
             "value": "ALL_UNITS"
-          },
-          {
-            "label": "BLR-HQ-001 (Bangalore Main)",
-            "value": "BLR-HQ-001"
-          },
-          {
-            "label": "MUM-BR-002 (Mumbai Tech Hub)",
-            "value": "MUM-BR-002"
-          },
-          {
-            "label": "CHN-BR-003 (Chennai Branch)",
-            "value": "CHN-BR-003"
           }
         ]
       }

@@ -292,7 +292,7 @@ export default function PayrollOverviewPage() {
             PF wage ceiling limit revision is effective from September 2026
             Payroll. To modify, please{" "}
             <Link
-              href="/admin/payroll/setup"
+              href="/admin/system-settings/payroll/preferences"
               className="text-[#0d6efd] font-medium hover:underline"
             >
               click here

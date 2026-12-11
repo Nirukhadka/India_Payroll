@@ -1,6 +1,5 @@
 "use client";
 
-import { GreytHRIcon } from "@/components/greythr-icon";
 import { useWorkspace } from "@/lib/useWorkspace";
 import { api } from "@v1/backend/convex/_generated/api";
 import { useQuery } from "convex/react";
@@ -129,9 +128,18 @@ export default function LeaveCalendarPage() {
   const { current: workspaceId } = useWorkspace();
   const [filterType, setFilterType] = useState<"me" | "team">("me");
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedDate, setSelectedDate] = useState<string>("2026-10-28");
-  const [viewMonth, setViewMonth] = useState<number>(9); // 0-indexed: 9 = October
-  const [viewYear, setViewYear] = useState<number>(2026);
+  // Local (not UTC) YYYY-MM-DD for today, so the calendar opens on the current month
+  const [todayStr] = useState<string>(() => {
+    const t = new Date();
+    return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
+  });
+  const [selectedDate, setSelectedDate] = useState<string>(todayStr);
+  const [viewMonth, setViewMonth] = useState<number>(() =>
+    new Date().getMonth(),
+  );
+  const [viewYear, setViewYear] = useState<number>(() =>
+    new Date().getFullYear(),
+  );
 
   const scoped = workspaceId ? { workspaceId } : "skip";
   const myLeaves = useQuery(api.leaves.getMyLeaves, scoped);
@@ -227,17 +235,8 @@ export default function LeaveCalendarPage() {
         map.set(h.date, { name: h.name, type: h.type });
       }
     }
-    // Ensure October 2026 reference holidays from screenshot are present
-    if (viewYear === 2026 && viewMonth === 9) {
-      if (!map.has("2026-10-02"))
-        map.set("2026-10-02", { name: "Gandhi Jayanti", type: "gazetted" });
-      if (!map.has("2026-10-20"))
-        map.set("2026-10-20", { name: "Mahanavami", type: "gazetted" });
-      if (!map.has("2026-10-21"))
-        map.set("2026-10-21", { name: "Dussehra", type: "gazetted" });
-    }
     return map;
-  }, [holidays, viewYear, viewMonth]);
+  }, [holidays]);
 
   // Find active leaves on selected date
   const leavesOnSelectedDate = useMemo(() => {
@@ -251,16 +250,10 @@ export default function LeaveCalendarPage() {
   }, [myLeaves, selectedDate]);
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#0B0F17] px-6 py-6 flex flex-col justify-between">
-      <div className="mx-auto w-full max-w-6xl space-y-5">
-        {/* Top Header */}
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <GreytHRIcon />
-            <h1 className="text-lg font-semibold text-slate-800 dark:text-slate-100">
-              Leave Calendar
-            </h1>
-          </div>
+    <div className="px-4 py-3">
+      <div className="w-full space-y-5">
+        {/* Action row */}
+        <div className="flex items-center justify-end">
 
           <button
             type="button"
@@ -328,6 +321,7 @@ export default function LeaveCalendarPage() {
             <div className="grid grid-cols-7 border-l border-t border-slate-100 dark:border-slate-800">
               {calendarDays.map((cell, idx) => {
                 const isSelected = cell.dateStr === selectedDate;
+                const isToday = cell.dateStr === todayStr;
                 const holiday = holidaysMap.get(cell.dateStr);
                 const isGeneralHoliday = holiday?.type === "gazetted";
                 const isRestrictedHoliday = holiday?.type === "restricted";
@@ -351,6 +345,10 @@ export default function LeaveCalendarPage() {
                               ? "font-bold text-[#0091FF]"
                               : "text-slate-700 dark:text-slate-300"
                             : "text-slate-300 dark:text-slate-600"
+                        } ${
+                          isToday
+                            ? "inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#0091FF] font-bold text-white"
+                            : ""
                         }`}
                       >
                         {String(cell.dayNumber).padStart(2, "0")}
@@ -370,15 +368,6 @@ export default function LeaveCalendarPage() {
                         />
                       )}
                     </div>
-
-                    {/* Badge for selected date like 28 in greytHR reference */}
-                    {isSelected && (
-                      <div className="self-center mt-1 flex items-center justify-center">
-                        <span className="h-5 w-5 rounded-full bg-slate-100 dark:bg-slate-800 text-[10px] font-semibold text-slate-600 dark:text-slate-300 flex items-center justify-center">
-                          1
-                        </span>
-                      </div>
-                    )}
                   </button>
                 );
               })}
@@ -463,11 +452,6 @@ export default function LeaveCalendarPage() {
           </div>
         </div>
       </div>
-
-      {/* greytHR Signature Footer */}
-      <footer className="mt-16 text-center text-[11px] text-slate-400 dark:text-slate-500">
-        main-2544 | Privacy Policy | Terms Of Service
-      </footer>
     </div>
   );
 }

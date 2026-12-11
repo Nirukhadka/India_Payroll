@@ -1,6 +1,5 @@
 "use client";
 
-import { GreytHRIcon } from "@/components/greythr-icon";
 import { useWorkspace } from "@/lib/useWorkspace";
 import { api } from "@v1/backend/convex/_generated/api";
 import { useQuery } from "convex/react";
@@ -12,61 +11,6 @@ interface HolidayItem {
   dayName: string; // e.g. "Mon"
   name: string;
 }
-
-// Exact 2026 Statutory Holidays from greytHR Reference Screenshot
-const REFERENCE_HOLIDAYS_2026: Record<number, HolidayItem[]> = {
-  0: [
-    { date: "2026-01-26", dayNum: "26", dayName: "Mon", name: "Republic Day" },
-  ],
-  1: [],
-  2: [],
-  3: [],
-  4: [
-    {
-      date: "2026-05-01",
-      dayNum: "01",
-      dayName: "Fri",
-      name: "May Day (Labour Day) / Buddha Purnima",
-    },
-  ],
-  5: [],
-  6: [],
-  7: [
-    {
-      date: "2026-08-15",
-      dayNum: "15",
-      dayName: "Sat",
-      name: "Independence Day",
-    },
-    { date: "2026-08-26", dayNum: "26", dayName: "Wed", name: "Onam" },
-    { date: "2026-08-28", dayNum: "28", dayName: "Fri", name: "Rakshabandhan" },
-  ],
-  8: [
-    {
-      date: "2026-09-14",
-      dayNum: "14",
-      dayName: "Mon",
-      name: "Ganesh Chaturthi",
-    },
-  ],
-  9: [
-    {
-      date: "2026-10-02",
-      dayNum: "02",
-      dayName: "Fri",
-      name: "Gandhi Jayanti",
-    },
-    { date: "2026-10-20", dayNum: "20", dayName: "Tue", name: "Mahanavami" },
-  ],
-  10: [
-    { date: "2026-11-06", dayNum: "06", dayName: "Fri", name: "Diwali" },
-    { date: "2026-11-07", dayNum: "07", dayName: "Sat", name: "Diwali" },
-  ],
-  11: [
-    { date: "2026-12-25", dayNum: "25", dayName: "Fri", name: "Christmas Day" },
-    { date: "2026-12-31", dayNum: "31", dayName: "Thu", name: "New Year" },
-  ],
-};
 
 const MONTH_NAMES = [
   "JAN",
@@ -87,7 +31,7 @@ const DAY_ABBR = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 export default function HolidayCalendarPage() {
   const { current: workspaceId } = useWorkspace();
-  const [selectedYear, setSelectedYear] = useState<number>(2026);
+  const [selectedYear, setSelectedYear] = useState<number>(() => new Date().getFullYear());
 
   const scoped = workspaceId ? { workspaceId, year: selectedYear } : "skip";
   const backendHolidays = useQuery(api.leaves.getHolidays, scoped);
@@ -109,14 +53,7 @@ export default function HolidayCalendarPage() {
       11: [],
     };
 
-    if (selectedYear === 2026) {
-      // Use exact reference holidays as baseline
-      for (let m = 0; m < 12; m++) {
-        grouped[m] = [...(REFERENCE_HOLIDAYS_2026[m] || [])];
-      }
-    }
-
-    // Merge any custom holidays added in backend database
+    // Holidays configured for this workspace
     if (backendHolidays) {
       for (const h of backendHolidays) {
         const parts = h.date.split("-");
@@ -154,16 +91,10 @@ export default function HolidayCalendarPage() {
   }, [backendHolidays, selectedYear]);
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#0B0F17] px-6 py-6">
-      <div className="mx-auto w-full max-w-6xl space-y-6">
-        {/* Top Header matching greytHR Screenshot 4 */}
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <GreytHRIcon />
-            <h1 className="text-lg font-semibold text-slate-800 dark:text-slate-100">
-              Holiday Calendar
-            </h1>
-          </div>
+    <div className="px-4 py-3">
+      <div className="w-full space-y-6">
+        {/* Action row */}
+        <div className="flex items-center justify-end">
 
           <div className="flex items-center gap-2">
             <select
@@ -171,9 +102,14 @@ export default function HolidayCalendarPage() {
               onChange={(e) => setSelectedYear(Number(e.target.value))}
               className="rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-xs text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-[#0091FF]"
             >
-              <option value={2026}>2026</option>
-              <option value={2025}>2025</option>
-              <option value={2024}>2024</option>
+              {[1, 0, -1, -2].map((offset) => {
+                const y = new Date().getFullYear() + offset;
+                return (
+                  <option key={y} value={y}>
+                    {y}
+                  </option>
+                );
+              })}
             </select>
           </div>
         </div>

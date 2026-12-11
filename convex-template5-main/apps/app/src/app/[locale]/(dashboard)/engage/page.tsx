@@ -637,19 +637,8 @@ export default function EngagePage() {
           : "Posts";
 
   return (
-    <div className="flex h-full w-full bg-[#f8fafc] px-6 py-6 dark:bg-black">
-      <div className="mx-auto w-full max-w-7xl space-y-4">
-        {/* Breadcrumb: Engage */}
-        <div className="flex items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-400">
-          <svg
-            className="h-3.5 w-3.5 text-blue-500 fill-current"
-            viewBox="0 0 24 24"
-          >
-            <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 14l-5-5 1.41-1.41L12 14.17l7.59-7.59L21 8l-9 9z" />
-          </svg>
-          <span>Engage</span>
-        </div>
-
+    <div className="flex h-full w-full px-4 py-3">
+      <div className="w-full space-y-4">
         {/* 1. greytHR Welcome Panel */}
         <div className="flex flex-col justify-between gap-4 rounded-xl border border-slate-200/80 bg-white p-5 shadow-sm sm:flex-row sm:items-center dark:border-border dark:bg-card">
           <div className="flex items-center gap-3.5">

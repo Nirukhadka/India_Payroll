@@ -375,45 +375,14 @@ export default function HelpdeskPage() {
   }
 
   return (
-    <div className="flex h-full w-full flex-col bg-[#F8FAFC] dark:bg-black min-h-screen">
-      <div className="mx-auto w-full max-w-6xl px-4 py-5 md:px-8 space-y-4">
-        {/* Breadcrumb / Top Bar */}
-        <div className="flex items-center justify-between pb-1">
-          <div className="flex items-center gap-2">
-            {/* greytHR folded colorful icon */}
-            <svg
-              className="h-5 w-5"
-              viewBox="0 0 24 24"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
-              aria-hidden="true"
-            >
-              <path
-                d="M4 6C4 4.89543 4.89543 4 6 4H15L20 9V18C20 19.1046 19.1046 20 18 20H6C4.89543 20 4 19.1046 4 18V6Z"
-                fill="#818CF8"
-                fillOpacity="0.2"
-              />
-              <path
-                d="M14 4V9H19"
-                stroke="#6366F1"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              <path
-                d="M8 13H16M8 17H13"
-                stroke="#4F46E5"
-                strokeWidth="2"
-                strokeLinecap="round"
-              />
-            </svg>
-            <h1 className="text-base font-medium text-slate-800 dark:text-slate-100">
-              Helpdesk
-            </h1>
-          </div>
+    <div className="flex h-full w-full flex-col">
+      <div className="w-full px-4 py-3 space-y-4">
+        {/* Action row: centered Active / Closed switch, New Request on the right */}
+        <div className="grid grid-cols-3 items-center">
+          <div />
 
           {/* Centered Active / Closed Pills */}
-          <div className="flex items-center">
+          <div className="flex items-center justify-center">
             <button
               type="button"
               onClick={() => setActiveTab("active")}
@@ -439,7 +408,7 @@ export default function HelpdeskPage() {
           </div>
 
           {/* New Request Button */}
-          <div>
+          <div className="flex justify-end">
             <button
               type="button"
               onClick={handleOpenModal}
@@ -715,10 +684,6 @@ export default function HelpdeskPage() {
           )}
         </div>
 
-        {/* Footer */}
-        <div className="text-center text-[11px] text-slate-400 py-3">
-          main-2544 | Privacy Policy | Terms Of Service
-        </div>
       </div>
 
       {/* ── NEW REQUEST MODAL (EXACT GREYTHR MATCH) ─────────────────────────── */}

@@ -166,7 +166,9 @@ export default function EmployeeDirectoryPage() {
                       {emp.employeeIdNumber ? (
                         emp.employeeIdNumber
                       ) : (
-                        <span className="italic text-slate-400">Not assigned</span>
+                        <span className="italic text-slate-400">
+                          Not assigned
+                        </span>
                       )}
                     </td>
                     <td className="py-3 px-4">
@@ -181,7 +183,9 @@ export default function EmployeeDirectoryPage() {
                       {emp.joiningDate ? (
                         emp.joiningDate
                       ) : (
-                        <span className="italic text-slate-400">Not available</span>
+                        <span className="italic text-slate-400">
+                          Not available
+                        </span>
                       )}
                     </td>
                     <td className="py-3 px-4">

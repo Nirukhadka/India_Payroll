@@ -52,6 +52,9 @@ import type * as multiWorkspaceRbacRegression from "../multiWorkspaceRbacRegress
 import type * as notifications from "../notifications.js";
 import type * as offboarding from "../offboarding.js";
 import type * as orgs from "../orgs.js";
+import type * as parity from "../parity.js";
+import type * as parityPeople from "../parityPeople.js";
+import type * as parityPayroll from "../parityPayroll.js";
 import type * as passwordProviders from "../passwordProviders.js";
 import type * as payroll from "../payroll.js";
 import type * as payrollGovernance from "../payrollGovernance.js";
@@ -144,6 +147,9 @@ declare const fullApi: ApiFromModules<{
   notifications: typeof notifications;
   offboarding: typeof offboarding;
   orgs: typeof orgs;
+  parity: typeof parity;
+  parityPeople: typeof parityPeople;
+  parityPayroll: typeof parityPayroll;
   passwordProviders: typeof passwordProviders;
   payroll: typeof payroll;
   payrollGovernance: typeof payrollGovernance;

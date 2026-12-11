@@ -8,88 +8,17 @@ import type { Id } from "@v1/backend/convex/_generated/dataModel";
 import { Button } from "@v1/ui/button";
 import { useMutation, useQuery } from "convex/react";
 import {
-  Activity,
   AlertCircle,
   ArrowRight,
-  Banknote,
-  Briefcase,
-  Building2,
-  Calendar,
-  CalendarClock,
-  CalendarDays,
   CheckCircle2,
   ChevronRight,
-  ClipboardCheck,
-  Clock,
-  FileText,
-  Gift,
-  GitFork,
-  HelpCircle,
-  Layers,
   Loader2,
-  Moon,
-  Scale,
-  ShieldAlert,
-  ShieldCheck,
-  Smile,
   Sparkles,
-  Sun,
-  TrendingDown,
-  TrendingUp,
-  UserCheck,
   UserCircle,
-  Users,
-  Wallet,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { GreytHRAdminDashboard } from "../_components/greyt-admin-dashboard";
-
-// ── Shared Stat Card ─────────────────────────────────────────────────────────
-
-function Stat({
-  icon: Icon,
-  label,
-  value,
-  sub,
-  highlight,
-}: {
-  icon: React.ComponentType<{ className?: string }>;
-  label: string;
-  value: React.ReactNode;
-  sub?: string;
-  highlight?: boolean;
-}) {
-  return (
-    <div
-      className={`rounded-lg border p-4 transition-all ${
-        highlight
-          ? "border-amber-500/30 bg-amber-500/5 dark:bg-amber-500/10"
-          : "border-border bg-card"
-      }`}
-    >
-      <div className="mb-2 flex items-center justify-between">
-        <div className="flex items-center gap-2 text-primary/60">
-          <Icon className="h-4 w-4" />
-          <span className="text-xs uppercase tracking-wide font-medium">
-            {label}
-          </span>
-        </div>
-      </div>
-      <p className="text-2xl font-semibold tracking-tight text-primary">
-        {value ?? "—"}
-      </p>
-      {sub && <p className="mt-1 text-xs text-primary/50">{sub}</p>}
-    </div>
-  );
-}
-
-// ── Role 2: Admin Dashboard (Full Access) ────────────────────────────────────
-
-function AdminDashboard({ workspaceId }: { workspaceId: Id<"workspaces"> }) {
-  return <GreytHRAdminDashboard workspaceId={workspaceId} />;
-}
 
 // ── greytHR Visual Reference Vector Illustrations ───────────────────────────
 
@@ -920,60 +849,32 @@ function MemberDashboard({ workspaceId }: { workspaceId: Id<"workspaces"> }) {
 
   // State B: Linked Account with greytHR Parity Home Dashboard
   return (
-    <div className="space-y-6">
-      {/* 1. Breadcrumb: Home */}
-      <div className="flex items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-400">
-        <svg
-          className="h-3.5 w-3.5 text-blue-500 fill-current"
-          viewBox="0 0 24 24"
-        >
-          <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 14l-5-5 1.41-1.41L12 14.17l7.59-7.59L21 8l-9 9z" />
-        </svg>
-        <span>Home</span>
+    <div className="space-y-5">
+      {/* 1. Greeting (directly on page background) + illustration */}
+      <div className="flex items-start justify-between gap-6">
+        <h1 className="pt-6 text-3xl font-semibold tracking-tight text-slate-800 dark:text-slate-100">
+          {timeGreeting}
+        </h1>
+        <WelcomeScenicIllustration className="hidden h-32 w-80 shrink-0 md:block" />
       </div>
 
-      {/* 2. Welcome Section */}
-      <div className="relative overflow-hidden rounded-xl border border-slate-200/80 bg-white p-6 sm:p-8 shadow-sm dark:border-border dark:bg-card">
-        <div className="flex flex-col justify-between gap-6 md:flex-row md:items-center">
-          <div className="space-y-2 z-10 max-w-lg">
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-800 dark:text-slate-100">
-              {timeGreeting}
-            </h1>
-            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
-              Don&apos;t worry about failures, worry about the chances you miss
-              when you don&apos;t even try.
+      {/* 2. Promo banner */}
+      <div className="mx-auto flex w-full max-w-[390px] items-center justify-between gap-3 rounded-[4px] border border-[#E4E7EC] bg-white px-3 py-2 dark:border-border dark:bg-card">
+        <div className="flex items-center gap-2">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-amber-50 text-amber-600 dark:bg-amber-950/40 dark:text-amber-400">
+            <Sparkles className="h-4 w-4" />
+          </div>
+          <div className="leading-tight">
+            <p className="text-[10px] text-slate-500 dark:text-slate-400">
+              <span className="font-semibold text-slate-700 dark:text-slate-200">
+                IndiaPay
+              </span>{" "}
+              Services
             </p>
-            <p className="text-xs font-medium text-slate-400 dark:text-slate-500">
-              - Jack Canfield
-            </p>
-          </div>
-
-          <div className="shrink-0 flex items-center justify-center md:justify-end">
-            <WelcomeScenicIllustration className="w-64 sm:w-80 h-28 sm:h-36" />
-          </div>
-        </div>
-      </div>
-
-      {/* 3. Reference-Style Promotional Banner */}
-      <div className="mx-auto flex w-full max-w-4xl flex-col items-center justify-between gap-4 rounded-xl border border-slate-200/80 bg-white px-6 py-3.5 shadow-sm sm:flex-row dark:border-border dark:bg-card">
-        <div className="flex items-center gap-3">
-          <span className="text-sm font-medium text-slate-600 dark:text-slate-300 whitespace-nowrap">
-            <span className="font-semibold text-slate-800 dark:text-slate-100">
-              IndiaPay
-            </span>{" "}
-            Services
-          </span>
-        </div>
-
-        <div className="flex items-center gap-3 text-center sm:text-left">
-          <div className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-amber-50 text-amber-600 sm:flex dark:bg-amber-950/40 dark:text-amber-400">
-            <Sparkles className="h-5 w-5" />
-          </div>
-          <div>
             <h4 className="text-xs font-bold text-slate-800 dark:text-slate-100">
               Your Gateway to Possibilities
             </h4>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+            <p className="text-[10px] text-slate-500 dark:text-slate-400">
               Loans, Taxes, Salary Advances,{" "}
               <span className="font-semibold text-purple-600 dark:text-purple-400">
                 All within IndiaPay!
@@ -981,199 +882,124 @@ function MemberDashboard({ workspaceId }: { workspaceId: Id<"workspaces"> }) {
             </p>
           </div>
         </div>
-
         <Link href="/salary/loans-and-advances" className="shrink-0">
           <Button
             size="sm"
-            className="bg-[#4361ee] hover:bg-[#3b53cc] text-white text-xs font-semibold px-5 rounded-md shadow-sm"
+            className="h-7 rounded-md bg-[#4361ee] px-4 text-xs font-semibold text-white hover:bg-[#3b53cc]"
           >
             Explore
           </Button>
         </Link>
       </div>
 
-      {/* 4. Main Dashboard Cards Grid (Exact 3-Column greytHR ESS Layout) */}
-      <div className="mx-auto grid w-full max-w-5xl grid-cols-1 items-start gap-5 md:grid-cols-2 lg:grid-cols-3">
-        {/* Column 1: Review, IT Declaration, POI */}
-        <div className="flex flex-col gap-5">
-          {/* Card 1: Review */}
+      {/* 3. Cards grid (4 columns, greytHR ESS layout) */}
+      <div className="mx-auto grid w-full max-w-[1050px] grid-cols-1 items-stretch gap-4 md:grid-cols-2 lg:grid-cols-4">
+        {/* Column 1: Review, Track */}
+        <div className="flex flex-col gap-4">
           <Link
             href="/todo"
-            className="group flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white p-5 shadow-sm transition hover:border-slate-300 hover:shadow dark:border-border dark:bg-card min-h-[240px]"
+            className="rounded-[4px] border border-[#E4E7EC] bg-white p-4 dark:border-border dark:bg-card block transition hover:border-slate-300"
           >
-            <div>
-              <h3 className="text-xs font-semibold text-slate-700 dark:text-slate-200">
-                Review
-              </h3>
-              <div className="pt-6 pb-4 flex flex-col items-center justify-center text-center">
-                <ReviewClipboardIllustration />
-                <p className="mt-4 text-xs font-normal text-slate-500 dark:text-slate-400">
-                  {pendingLeavesCount > 0
-                    ? `${pendingLeavesCount} pending leave request(s) to review`
-                    : "Hurrah! You've nothing to review."}
-                </p>
-              </div>
+            <h3 className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+              Review
+            </h3>
+            <div className="flex flex-col items-center py-4 text-center">
+              <ReviewClipboardIllustration />
+              <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">
+                Hurrah! You&apos;ve nothing to review.
+              </p>
             </div>
           </Link>
 
-          {/* Card 6: IT Declaration */}
+          <div className="rounded-[4px] border border-[#E4E7EC] bg-white p-4 dark:border-border dark:bg-card">
+            <h3 className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+              Track
+            </h3>
+            <div className="flex flex-col items-center py-4 text-center">
+              <TrackEmptyIllustration />
+              <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">
+                {pendingLeavesCount > 0
+                  ? `${pendingLeavesCount} pending leave request(s) awaiting approval`
+                  : "All good! You've nothing new to track."}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Column 2: Upcoming Holidays, IT Declaration */}
+        <div className="flex flex-col gap-4">
+          <div className="rounded-[4px] border border-[#E4E7EC] bg-white p-4 dark:border-border dark:bg-card">
+            <div className="flex items-center justify-between pb-1">
+              <h3 className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                Upcoming Holidays
+              </h3>
+              <Link
+                href="/leave/holiday-calendar"
+                className="text-slate-400 transition hover:text-slate-600"
+                title="Holiday Calendar"
+                aria-label="Holiday Calendar"
+              >
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+            <div className="mt-1 divide-y divide-slate-100 dark:divide-border/40">
+              {displayHolidays.map((h) => (
+                <div
+                  key={`${h.name}-${h.date}`}
+                  className="py-2 first:pt-1 last:pb-0"
+                >
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
+                      {formatHolidayDate(h.date)}
+                    </span>
+                    <span className="text-[11px] text-slate-400">
+                      {formatHolidayDay(h.date)}
+                    </span>
+                  </div>
+                  <p className="mt-0.5 truncate text-xs text-slate-600 dark:text-slate-400">
+                    {h.name}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+
           <Link
             href="/salary/it-declaration"
-            className="group flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white p-5 shadow-sm transition hover:border-slate-300 dark:border-border dark:bg-card"
+            className="rounded-[4px] border border-[#E4E7EC] bg-white p-4 dark:border-border dark:bg-card block transition hover:border-slate-300"
           >
-            <div>
-              <h3 className="text-xs font-semibold text-slate-700 dark:text-slate-200 mb-2">
-                IT Declaration
-              </h3>
-              <div className="flex items-start gap-3 py-0.5">
-                <ITDeclarationIllustration />
-                <p className="text-xs text-slate-500 leading-relaxed dark:text-slate-400">
-                  Hold on! You can submit your Income Tax (IT) declaration once
-                  released.
-                </p>
-              </div>
-            </div>
-          </Link>
-
-          {/* Card 7: POI */}
-          <Link
-            href="/salary/proof-of-investment"
-            className="group flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white p-5 shadow-sm transition hover:border-slate-300 dark:border-border dark:bg-card"
-          >
-            <div>
-              <h3 className="text-xs font-semibold text-slate-700 dark:text-slate-200 mb-2">
-                POI
-              </h3>
-              <div className="flex items-start gap-3 py-0.5">
-                <POIIllustration />
-                <p className="text-xs text-slate-500 leading-relaxed dark:text-slate-400">
-                  Hold on! You can submit your Proof of Investments (POI) once
-                  released.
-                </p>
-              </div>
-            </div>
-          </Link>
-        </div>
-
-        {/* Column 2: Upcoming Holidays, Quick Access, Track */}
-        <div className="flex flex-col gap-5">
-          {/* Card 2: Upcoming Holidays */}
-          <div className="flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-border dark:bg-card">
-            <div>
-              <div className="flex items-center justify-between pb-2">
-                <h3 className="text-xs font-semibold text-slate-700 dark:text-slate-200">
-                  Upcoming Holidays
-                </h3>
-                <Link
-                  href="/leave/holiday-calendar"
-                  className="text-slate-400 hover:text-slate-600 transition"
-                  title="Holiday Calendar"
-                >
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </Link>
-              </div>
-
-              <div className="mt-2 divide-y divide-slate-100 dark:divide-border/40">
-                {displayHolidays.map((h) => (
-                  <div
-                    key={`${h.name}-${h.date}`}
-                    className="py-2 first:pt-1 last:pb-1"
-                  >
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
-                        {formatHolidayDate(h.date)}
-                      </span>
-                      <span className="text-[11px] text-slate-400">
-                        {formatHolidayDay(h.date)}
-                      </span>
-                    </div>
-                    <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5 truncate">
-                      {h.name}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          {/* Card 4: Quick Access (with warm beige info box matching reference) */}
-          <div className="flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-border dark:bg-card">
-            <h3 className="text-xs font-semibold text-slate-700 dark:text-slate-200 mb-3">
-              Quick Access
+            <h3 className="mb-2 text-xs font-semibold text-slate-700 dark:text-slate-200">
+              IT Declaration
             </h3>
-            <div className="grid grid-cols-5 gap-3 items-stretch">
-              <div className="col-span-3 space-y-1.5">
-                <Link
-                  href="/salary/reimbursement"
-                  className="flex items-center justify-between text-xs text-slate-600 hover:text-blue-600 py-0.5 transition group dark:text-slate-400"
-                >
-                  <span>Reimbursement Payslip</span>
-                  <ChevronRight className="h-3 w-3 text-slate-300 group-hover:text-blue-600 transition" />
-                </Link>
-                <Link
-                  href="/salary/it-statement"
-                  className="flex items-center justify-between text-xs text-slate-600 hover:text-blue-600 py-0.5 transition group dark:text-slate-400"
-                >
-                  <span>IT Statement</span>
-                  <ChevronRight className="h-3 w-3 text-slate-300 group-hover:text-blue-600 transition" />
-                </Link>
-                <Link
-                  href="/salary/ytd-reports"
-                  className="flex items-center justify-between text-xs text-slate-600 hover:text-blue-600 py-0.5 transition group dark:text-slate-400"
-                >
-                  <span>YTD Reports</span>
-                  <ChevronRight className="h-3 w-3 text-slate-300 group-hover:text-blue-600 transition" />
-                </Link>
-                <Link
-                  href="/salary/loans-and-advances"
-                  className="flex items-center justify-between text-xs text-slate-600 hover:text-blue-600 py-0.5 transition group dark:text-slate-400"
-                >
-                  <span>Loan Statement</span>
-                  <ChevronRight className="h-3 w-3 text-slate-300 group-hover:text-blue-600 transition" />
-                </Link>
-              </div>
-              <div className="col-span-2 rounded-lg bg-[#FBF4EB] p-2.5 text-[11px] leading-relaxed text-slate-600 dark:bg-amber-950/20 dark:text-slate-300">
-                Use quick access to view important salary details.
-              </div>
+            <div className="flex items-start gap-3">
+              <ITDeclarationIllustration />
+              <p className="text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+                Hold on! You can submit your Income Tax (IT) declaration once
+                released.
+              </p>
             </div>
-          </div>
-
-          {/* Card 5: Track */}
-          <div className="flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-border dark:bg-card">
-            <div>
-              <h3 className="text-xs font-semibold text-slate-700 dark:text-slate-200">
-                Track
-              </h3>
-              <div className="py-2 flex flex-col items-center justify-center text-center">
-                <TrackEmptyIllustration />
-                <p className="mt-2 text-xs font-normal text-slate-500 dark:text-slate-400">
-                  All good! You&apos;ve nothing new to track.
-                </p>
-              </div>
-            </div>
-          </div>
+          </Link>
         </div>
 
-        {/* Column 3: Payslip (Tall Card) */}
-        <div className="flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-border dark:bg-card min-h-[300px]">
+        {/* Column 3: Payslip (tall card spanning both rows) */}
+        <div className="rounded-[4px] border border-[#E4E7EC] bg-white p-4 dark:border-border dark:bg-card flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between pb-3">
               <Link
                 href="/salary"
-                className="text-xs font-semibold text-slate-700 hover:text-[#0091FF] transition dark:text-slate-200"
+                className="text-xs font-semibold text-slate-700 transition hover:text-[#0091FF] dark:text-slate-200"
               >
                 Payslip
               </Link>
               <Link
                 href="/salary"
-                className="text-slate-400 hover:text-slate-600 transition"
+                className="text-slate-400 transition hover:text-slate-600"
                 title="View Payslips"
                 aria-label="View Payslips page"
               >
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
-
             {latestPayslip ? (
               <div className="space-y-4">
                 <div className="flex items-center justify-between gap-3 px-1">
@@ -1253,9 +1079,8 @@ function MemberDashboard({ workspaceId }: { workspaceId: Id<"workspaces"> }) {
               </div>
             )}
           </div>
-
           {latestPayslip && (
-            <div className="flex items-center justify-between pt-3 mt-2 border-t border-slate-100 dark:border-border/60">
+            <div className="flex items-center justify-between pt-3 mt-3 border-t border-slate-100 dark:border-border/60">
               <button
                 type="button"
                 onClick={() => {
@@ -1289,6 +1114,66 @@ function MemberDashboard({ workspaceId }: { workspaceId: Id<"workspaces"> }) {
               </button>
             </div>
           )}
+        </div>
+
+        {/* Column 4: Quick Access, POI */}
+        <div className="flex flex-col gap-4">
+          <div className="rounded-[4px] border border-[#E4E7EC] bg-white p-4 dark:border-border dark:bg-card">
+            <h3 className="mb-3 text-xs font-semibold text-slate-700 dark:text-slate-200">
+              Quick Access
+            </h3>
+            <div className="space-y-3">
+              <div className="space-y-1.5">
+                <Link
+                  href="/salary/reimbursement"
+                  className="flex items-center justify-between text-xs text-slate-600 hover:text-blue-600 py-0.5 transition group dark:text-slate-400"
+                >
+                  <span>Reimbursement Payslip</span>
+                  <ChevronRight className="h-3 w-3 text-slate-300 group-hover:text-blue-600 transition" />
+                </Link>
+                <Link
+                  href="/salary/it-statement"
+                  className="flex items-center justify-between text-xs text-slate-600 hover:text-blue-600 py-0.5 transition group dark:text-slate-400"
+                >
+                  <span>IT Statement</span>
+                  <ChevronRight className="h-3 w-3 text-slate-300 group-hover:text-blue-600 transition" />
+                </Link>
+                <Link
+                  href="/salary/ytd-reports"
+                  className="flex items-center justify-between text-xs text-slate-600 hover:text-blue-600 py-0.5 transition group dark:text-slate-400"
+                >
+                  <span>YTD Reports</span>
+                  <ChevronRight className="h-3 w-3 text-slate-300 group-hover:text-blue-600 transition" />
+                </Link>
+                <Link
+                  href="/salary/loans-and-advances"
+                  className="flex items-center justify-between text-xs text-slate-600 hover:text-blue-600 py-0.5 transition group dark:text-slate-400"
+                >
+                  <span>Loan Statement</span>
+                  <ChevronRight className="h-3 w-3 text-slate-300 group-hover:text-blue-600 transition" />
+                </Link>
+              </div>
+              <div className="rounded-md bg-[#FBF4EB] p-2.5 text-[11px] leading-relaxed text-slate-600 dark:bg-amber-950/20 dark:text-slate-300">
+                Use quick access to view important salary details.
+              </div>
+            </div>
+          </div>
+
+          <Link
+            href="/salary/proof-of-investment"
+            className="rounded-[4px] border border-[#E4E7EC] bg-white p-4 dark:border-border dark:bg-card block transition hover:border-slate-300"
+          >
+            <h3 className="mb-2 text-xs font-semibold text-slate-700 dark:text-slate-200">
+              POI
+            </h3>
+            <div className="flex items-start gap-3">
+              <POIIllustration />
+              <p className="text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+                Hold on! You can submit your Proof of Investments (POI) once
+                released.
+              </p>
+            </div>
+          </Link>
         </div>
       </div>
 
@@ -1348,10 +1233,8 @@ export default function Home() {
 
   // Employee/Member renders ESS dashboard
   return (
-    <div className="flex h-full w-full bg-[#f8fafc] px-6 py-6 dark:bg-black">
-      <div className="mx-auto w-full max-w-7xl">
-        <MemberDashboard workspaceId={effectiveWorkspaceId} />
-      </div>
+    <div className="w-full px-4 py-3">
+      <MemberDashboard workspaceId={effectiveWorkspaceId} />
     </div>
   );
 }

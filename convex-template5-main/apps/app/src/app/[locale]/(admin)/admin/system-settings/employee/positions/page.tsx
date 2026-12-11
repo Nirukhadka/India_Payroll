@@ -20,12 +20,48 @@ import Link from "next/link";
 import { useState } from "react";
 
 const DEFAULT_POSITIONS = [
-  { code: "JR_DEV", title: "Junior Developer", department: "Engineering", level: "L1", isActive: true },
-  { code: "SR_DEV", title: "Senior Developer", department: "Engineering", level: "L3", isActive: true },
-  { code: "TECH_LEAD", title: "Technical Lead", department: "Engineering", level: "L4", isActive: true },
-  { code: "HR_EXEC", title: "HR Executive", department: "Human Resources", level: "L2", isActive: true },
-  { code: "FIN_MGR", title: "Finance Manager", department: "Finance", level: "L4", isActive: true },
-  { code: "QA_ENG", title: "QA Engineer", department: "Quality Assurance", level: "L2", isActive: true },
+  {
+    code: "JR_DEV",
+    title: "Junior Developer",
+    department: "Engineering",
+    level: "L1",
+    isActive: true,
+  },
+  {
+    code: "SR_DEV",
+    title: "Senior Developer",
+    department: "Engineering",
+    level: "L3",
+    isActive: true,
+  },
+  {
+    code: "TECH_LEAD",
+    title: "Technical Lead",
+    department: "Engineering",
+    level: "L4",
+    isActive: true,
+  },
+  {
+    code: "HR_EXEC",
+    title: "HR Executive",
+    department: "Human Resources",
+    level: "L2",
+    isActive: true,
+  },
+  {
+    code: "FIN_MGR",
+    title: "Finance Manager",
+    department: "Finance",
+    level: "L4",
+    isActive: true,
+  },
+  {
+    code: "QA_ENG",
+    title: "QA Engineer",
+    department: "Quality Assurance",
+    level: "L2",
+    isActive: true,
+  },
 ];
 
 export default function EmployeePositionsPage() {
@@ -102,11 +138,17 @@ export default function EmployeePositionsPage() {
     <div className="space-y-6">
       {/* Breadcrumb */}
       <div className="flex items-center gap-1.5 text-xs text-slate-500 font-medium">
-        <Link href="/admin/system-settings/general/company-info" className="hover:text-blue-600">
+        <Link
+          href="/admin/system-settings/general/company-info"
+          className="hover:text-blue-600"
+        >
           Settings
         </Link>
         <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
-        <Link href="/admin/system-settings/employee/preferences" className="hover:text-blue-600">
+        <Link
+          href="/admin/system-settings/employee/preferences"
+          className="hover:text-blue-600"
+        >
           Employee
         </Link>
         <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
@@ -121,7 +163,9 @@ export default function EmployeePositionsPage() {
             Employee Position & Hierarchy Configuration
           </p>
           <p className="text-slate-600 leading-relaxed">
-            Manage organizational job designations, corporate bands, and job levels used for head-count reporting, role-based workflows, and compensation brackets.
+            Manage organizational job designations, corporate bands, and job
+            levels used for head-count reporting, role-based workflows, and
+            compensation brackets.
           </p>
         </div>
       </div>
@@ -184,20 +228,32 @@ export default function EmployeePositionsPage() {
             <tbody className="divide-y divide-slate-100">
               {filteredPositions.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-10 text-center text-slate-400 font-medium">
+                  <td
+                    colSpan={6}
+                    className="py-10 text-center text-slate-400 font-medium"
+                  >
                     No positions match your search criteria.
                   </td>
                 </tr>
               ) : (
                 filteredPositions.map((pos: any, idx: number) => (
-                  <tr key={pos.code} className="hover:bg-slate-50/75 transition">
-                    <td className="py-3 px-5 text-slate-500 font-semibold">{idx + 1}</td>
-                    <td className="py-3 px-5 font-mono font-bold text-blue-700">{pos.code}</td>
+                  <tr
+                    key={pos.code}
+                    className="hover:bg-slate-50/75 transition"
+                  >
+                    <td className="py-3 px-5 text-slate-500 font-semibold">
+                      {idx + 1}
+                    </td>
+                    <td className="py-3 px-5 font-mono font-bold text-blue-700">
+                      {pos.code}
+                    </td>
                     <td className="py-3 px-5 font-bold text-slate-900 flex items-center gap-2">
                       <Briefcase className="h-3.5 w-3.5 text-slate-400 shrink-0" />
                       <span>{pos.title}</span>
                     </td>
-                    <td className="py-3 px-5 text-slate-700 font-medium">{pos.department}</td>
+                    <td className="py-3 px-5 text-slate-700 font-medium">
+                      {pos.department}
+                    </td>
                     <td className="py-3 px-5 font-mono font-bold text-slate-600 bg-slate-50 px-2 rounded">
                       {pos.level}
                     </td>
@@ -218,7 +274,8 @@ export default function EmployeePositionsPage() {
           <span>Total Positions: {filteredPositions.length}</span>
           {saveSuccess && (
             <span className="flex items-center gap-1 text-emerald-600 font-bold">
-              <CheckCircle className="h-3.5 w-3.5" /> Position saved successfully
+              <CheckCircle className="h-3.5 w-3.5" /> Position saved
+              successfully
             </span>
           )}
         </div>
@@ -228,7 +285,9 @@ export default function EmployeePositionsPage() {
       {showAddModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4">
           <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95 duration-150">
-            <h3 className="text-sm font-black text-slate-900 mb-1">Add Employee Position</h3>
+            <h3 className="text-sm font-black text-slate-900 mb-1">
+              Add Employee Position
+            </h3>
             <p className="text-xs text-slate-500 mb-4">
               Create a new official position designation for employee profiles.
             </p>
@@ -269,7 +328,9 @@ export default function EmployeePositionsPage() {
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Department</label>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Department
+                  </label>
                   <select
                     value={department}
                     onChange={(e) => setDepartment(e.target.value)}
@@ -283,7 +344,9 @@ export default function EmployeePositionsPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Band / Level</label>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Band / Level
+                  </label>
                   <select
                     value={level}
                     onChange={(e) => setLevel(e.target.value)}
@@ -311,7 +374,9 @@ export default function EmployeePositionsPage() {
                   disabled={isSaving}
                   className="flex items-center gap-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg shadow-sm transition disabled:opacity-50"
                 >
-                  {isSaving ? <RefreshCw className="h-3.5 w-3.5 animate-spin" /> : null}
+                  {isSaving ? (
+                    <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+                  ) : null}
                   <span>Save Position</span>
                 </button>
               </div>
