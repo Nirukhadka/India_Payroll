@@ -246,7 +246,7 @@ export default function LoansManagementPage() {
 
         {/* Action Header & Tabs */}
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E4E9F0] pb-3">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {[
               { id: "active", label: "Active Loans" },
               { id: "pending", label: "Pending Approvals" },
@@ -268,7 +268,7 @@ export default function LoansManagementPage() {
             ))}
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <div className="relative">
               <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-slate-400" />
               <input
@@ -292,7 +292,7 @@ export default function LoansManagementPage() {
         </div>
 
         {/* Main Loans Table */}
-        <div className="rounded-lg border border-[#E4E9F0] bg-white p-6 shadow-xs space-y-4">
+        <div className="rounded-lg border border-[#E4E9F0] bg-white p-4 sm:p-6 shadow-xs space-y-4 overflow-x-auto">
           <table className="w-full text-left text-xs text-[#394657] border-collapse">
             <thead>
               <tr className="border-b border-[#E4E9F0] bg-[#F8FAFC] text-[11px] uppercase tracking-wider text-[#5A6A7C]">

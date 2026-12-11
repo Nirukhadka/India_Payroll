@@ -54,13 +54,23 @@ const modules: Record<string, () => Promise<any>> =
       };
 
 // Identity helper — getAuthUserId reads `subject = userId|sessionId`.
-const as = (userId: string) => ({ subject: `${userId}|sess_${userId}` });
+const userSessions = new Map<string, string>();
+const as = (userId: string) => ({
+  subject: `${userId}|${userSessions.get(userId) ?? `sess_${userId}`}`,
+});
 
 async function seedWorkspace(t: ReturnType<typeof convexTest>) {
   return t.run(async (ctx) => {
     const owner = await ctx.db.insert("users", { email: "owner@t.test" });
     const member = await ctx.db.insert("users", { email: "member@t.test" });
     const outsider = await ctx.db.insert("users", { email: "outsider@t.test" });
+    for (const u of [owner, member, outsider]) {
+      const sid = await ctx.db.insert("authSessions", {
+        userId: u,
+        expirationTime: Date.now() + 3600_000,
+      });
+      userSessions.set(u, sid);
+    }
     const ws = await ctx.db.insert("workspaces", {
       name: "WS",
       ownerId: owner,
@@ -753,6 +763,13 @@ describe("Admin vs Member RBAC — dev account role verification", () => {
       const member = await ctx.db.insert("users", {
         email: "user@indiapaypayroll.test",
       });
+      for (const u of [owner, admin, member]) {
+        const sid = await ctx.db.insert("authSessions", {
+          userId: u,
+          expirationTime: Date.now() + 3600_000,
+        });
+        userSessions.set(u, sid);
+      }
 
       const ws = await ctx.db.insert("workspaces", {
         name: "IndiaPay Dev Workspace",
@@ -1337,6 +1354,13 @@ describe("Owner Account Provisioning, RBAC & Maker-Checker Suite", () => {
         .unique())!._id,
     );
 
+    await t.run(async (ctx) => {
+      const sid = await ctx.db.insert("authSessions", {
+        userId: ownerUser,
+        expirationTime: Date.now() + 3600_000,
+      });
+      userSessions.set(ownerUser, sid);
+    });
     const asOwner = t.withIdentity(as(ownerUser));
     const workspaces = await asOwner.query(api.orgs.myWorkspaces, {});
     const targetWs = workspaces.find((w) => w._id === (workspaceId as any));
@@ -1370,6 +1394,15 @@ describe("Owner Account Provisioning, RBAC & Maker-Checker Suite", () => {
       return { ownerUser: o, adminUser: a, userUser: u };
     });
 
+    await t.run(async (ctx) => {
+      for (const u of [ownerUser, adminUser, userUser]) {
+        const sid = await ctx.db.insert("authSessions", {
+          userId: u,
+          expirationTime: Date.now() + 3600_000,
+        });
+        userSessions.set(u, sid);
+      }
+    });
     const asOwner = t.withIdentity(as(ownerUser));
     const asAdmin = t.withIdentity(as(adminUser));
     const asUser = t.withIdentity(as(userUser));
@@ -1499,6 +1532,13 @@ describe("Role-Based Dashboard Authorization & Data Isolation Suite", () => {
       const memberUnlinked = await ctx.db.insert("users", {
         email: "member.unlinked@indiapaypayroll.test",
       });
+      for (const u of [owner, admin, memberLinked, memberUnlinked]) {
+        const sid = await ctx.db.insert("authSessions", {
+          userId: u,
+          expirationTime: Date.now() + 3600_000,
+        });
+        userSessions.set(u, sid);
+      }
 
       const ws = await ctx.db.insert("workspaces", {
         name: "Dashboard Test Workspace",
@@ -1837,6 +1877,13 @@ describe("Owner Dashboard vs Payroll Processing Page Discrepancy Reconciliation"
       const member = await ctx.db.insert("users", {
         email: "user@indiapaypayroll.com",
       });
+      for (const u of [owner, admin, member]) {
+        const sid = await ctx.db.insert("authSessions", {
+          userId: u,
+          expirationTime: Date.now() + 3600_000,
+        });
+        userSessions.set(u, sid);
+      }
       const ws = await ctx.db.insert("workspaces", {
         name: "IndiaPay Dev",
         ownerId: owner,
@@ -2296,6 +2343,13 @@ describe("Simplified 2-Role System (Admin & Member Only RBAC)", () => {
         name: "Outsider User",
         email: "outsider-role@indiapay.test",
       });
+      for (const u of [adminUser, memberUser, otherMemberUser, outsiderUser]) {
+        const sid = await ctx.db.insert("authSessions", {
+          userId: u,
+          expirationTime: Date.now() + 3600_000,
+        });
+        userSessions.set(u, sid);
+      }
 
       const ws = await ctx.db.insert("workspaces", {
         name: "IndiaPay Corp",

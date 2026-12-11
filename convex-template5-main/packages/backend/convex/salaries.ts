@@ -31,6 +31,11 @@ export const listByEmployee = query({
     if (!userId) throw new ConvexError("Not authenticated");
     const m = await requireMember(ctx, userId, args.workspaceId);
 
+    const emp = await ctx.db.get(args.employeeId);
+    if (!emp || emp.workspaceId !== args.workspaceId) {
+      throw new ConvexError("Employee not found in workspace");
+    }
+
     // If plain member, restrict to only viewing their own salary history
     if (m.role === "member") {
       const me = await ctx.db

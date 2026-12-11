@@ -1,145 +1,139 @@
 "use client";
 
+import { useWorkspace } from "@/lib/useWorkspace";
 import { api } from "@v1/backend/convex/_generated/api";
-import { useQuery } from "convex/react";
-import { Eye, X } from "lucide-react";
+import { useMutation, useQuery } from "convex/react";
+import { CheckCircle2, Eye, FileText, X } from "lucide-react";
 import { useState } from "react";
-import { useParityConfig } from "../../_components/payroll-parity-ui";
-import { Btn, Card, HelpLinks, HelpStrip, PayrollPage, useWs } from "../../admin/ui";
+import { toast } from "sonner";
+import { PayrollHeader } from "../../payroll-header";
 
-type Tpl = { name: string; desc: string; vertical?: boolean; ytd?: boolean; tds?: boolean; master?: boolean };
-const TEMPLATES: Tpl[] = [
-  { name: "Popular #2", desc: "Income / deduction columns in horizontal layout and configurable Header and Footer Section" },
-  { name: "Teddy", tds: true, desc: "Income / deduction columns in horizontal layout with TDS information and configurable Header and Footer Section" },
-  { name: "Teddy with YTD", tds: true, ytd: true, desc: "Income / deduction columns in horizontal layout with TDS information, Year To Date (YTD) information and configurable Header and Footer Section" },
-  { name: "Teddy with Master", tds: true, master: true, desc: "Income / deduction columns in horizontal layout with TDS information, salary master information and configurable Header and Footer Section" },
-  { name: "Yeti", ytd: true, desc: "Income / deduction columns in horizontal layout with Year To Date (YTD) information and configurable Header and Footer Section" },
-  { name: "Popular #1", master: true, desc: "Income / deduction columns in horizontal layout with salary master information" },
-  { name: "Modern #1", vertical: true, desc: "Income / deduction in vertical format (single column) and configurable Header and Footer Section" },
-  { name: "Modern #2", vertical: true, ytd: true, desc: "Income / deduction in vertical format (single column) with Year To Date (YTD) information" },
-  { name: "Popular #3", master: true, desc: "Income/deduction columns in a horizontal layout with salary master information and configurable Header and Footer Section" },
+const TEMPLATES = [
+  { id: "popular-2", name: "Popular #2", desc: "Classic bordered A4 serif payslip (GreytHR standard)" },
+  { id: "teddy", name: "Teddy", desc: "Compact single-page summary with clean borders" },
+  { id: "teddy-ytd", name: "Teddy with YTD", desc: "Includes Year-To-Date earnings & deductions" },
+  { id: "teddy-master", name: "Teddy with Master", desc: "Includes Master & Actual columns side-by-side" },
+  { id: "yeti", name: "Yeti", desc: "Minimalist monochrome payroll layout" },
+  { id: "popular-1", name: "Popular #1", desc: "Traditional two-column employee header" },
+  { id: "modern-1", name: "Modern #1", desc: "Clean header with accent rule" },
+  { id: "modern-2", name: "Modern #2", desc: "Structured grid with statutory summary" },
+  { id: "popular-3", name: "Popular #3", desc: "Detailed breakdown with leave & attendance" },
 ];
 
-function Thumb({ t }: { t: Tpl }) {
-  const bar = "h-1 rounded bg-slate-300";
-  return (
-    <div className="h-24 w-28 shrink-0 space-y-1 border border-[#E4E7EC] bg-white p-1.5">
-      <div className="h-1.5 w-2/3 rounded bg-slate-500" />
-      <div className={`${bar} w-full`} />
-      <div className={t.vertical ? "space-y-1" : "grid grid-cols-2 gap-1"}>
-        {Array.from({ length: t.vertical ? 8 : 10 }, (_, i) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: decorative
-          <div key={i} className={bar} />
-        ))}
-      </div>
-      {t.tds && <div className="h-2 rounded bg-slate-200" />}
-    </div>
-  );
-}
-
-function Preview({ t, company, onClose }: { t: Tpl; company: string; onClose: () => void }) {
-  const cols = ["Description", t.master && "Master", "Amount", t.ytd && "YTD"].filter(Boolean) as string[];
-  const Section = ({ title, items }: { title: string; items: string[] }) => (
-    <table className="w-full text-[11px]">
-      <thead className="bg-[#EEF1F6]">
-        <tr>
-          {cols.map((c, i) => (
-            <th key={c} className={`px-2 py-1 ${i ? "text-right" : "text-left"}`}>
-              {i ? c : title}
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {items.map((it) => (
-          <tr key={it} className="border-t border-[#EEF1F6]">
-            {cols.map((c, i) => (
-              <td key={c} className={`px-2 py-1 ${i ? "text-right text-slate-400" : ""}`}>
-                {i ? "0.00" : it}
-              </td>
-            ))}
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  );
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <Card className="max-h-[90vh] w-full max-w-3xl overflow-auto">
-        <div className="flex items-center justify-between border-b border-[#E4E7EC] px-4 py-2">
-          <h3 className="text-sm font-semibold">Preview Template: {t.name}</h3>
-          <button type="button" onClick={onClose} aria-label="Close">
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-        <div className="space-y-3 p-4 text-xs">
-          <div className="text-center">
-            <p className="text-sm font-bold">{company}</p>
-            <p className="text-[#5A6A7C]">Payslip for the month</p>
-          </div>
-          <div className={t.vertical ? "space-y-3" : "grid grid-cols-2 gap-3"}>
-            <Section title="Earnings" items={["Basic", "HRA", "Special Allowance"]} />
-            <Section title="Deductions" items={["PF", "Prof Tax", "Income Tax"]} />
-          </div>
-          <p className="border-t border-[#E4E7EC] pt-2 font-semibold">Net Pay</p>
-          {t.tds && <Section title="Income Tax Worksheet" items={["Taxable Income", "Tax Payable", "Tax Deducted Till Date"]} />}
-          <p className="text-center text-[10px] text-[#8A94A6]">Footer section (configurable)</p>
-        </div>
-      </Card>
-    </div>
-  );
-}
-
 export default function PayslipGalleryPage() {
-  const ws = useWs();
-  const company = useQuery(api.systemSettings.getCompanySettings, ws ? { workspaceId: ws } : "skip");
-  const [preview, setPreview] = useState<Tpl>();
-  const selected = useParityConfig<string | null>("payroll.setup.payslip-template", null);
+  const { current, workspaces } = useWorkspace();
+  const workspaceId = current ?? workspaces[0]?._id;
+
+  const setting = useQuery(
+    api.payrollSetup.getPayslipGallerySetting,
+    workspaceId ? { workspaceId } : "skip",
+  );
+  const selectTemplate = useMutation(api.payrollSetup.selectPayslipTemplate);
+  const [previewTpl, setPreviewTpl] = useState<(typeof TEMPLATES)[number] | null>(null);
+
+  const activeId = setting?.selectedTemplateId ?? "popular-2";
 
   return (
-    <PayrollPage tab="setup" title="Payslip Gallery">
-      <HelpStrip>
-        <p>
-          <b>Payslip</b> is a slip of paper distributed to employees every
-          month, which gives the breakup of income, deductions, loss of pay,
-          leave days, etc. A payslip helps an employee understand what salary
-          has been paid out, to whom, and how. These days, payslips can also
-          be emailed to employees or can be published on the website. The{" "}
-          <b>Payslip Gallery</b> page displays the set of commonly used{" "}
-          <b>Payslip templates</b> for you. Select the one that best suits your
-          requirements.
-        </p>
-        <HelpLinks page="Payslip Gallery" />
-      </HelpStrip>
+    <div className="flex min-h-screen w-full flex-col bg-[#F8FAFC] text-slate-800">
+      <PayrollHeader currentTab="setup" currentSubTitle="Payslip Gallery" />
+      <div className="mx-4 sm:mx-8 mt-4 space-y-4 pb-16">
+        <h2 className="text-sm font-bold text-slate-900">Payslip Gallery</h2>
 
-      <div className="grid gap-4 md:grid-cols-2">
-        {TEMPLATES.map((t) => (
-          <Card key={t.name} className="flex gap-4 p-4">
-            <Thumb t={t} />
-            <div className="flex flex-1 flex-col">
-              <h3 className="text-center text-sm font-semibold text-[#5A6A7C]">{t.name}</h3>
-              <p className="mt-2 flex-1 text-[11px] text-[#5A6A7C]">{t.desc}</p>
-              <div className="mt-3 flex justify-center gap-2">
-                <Btn onClick={() => setPreview(t)}>
-                  <Eye className="mr-1 inline h-3 w-3" />
-                  Preview Template
-                </Btn>
-                {selected.value === t.name ? (
-                  <span className="self-center text-xs font-semibold text-[#2F9E44]">Selected</span>
-                ) : (
-                  <Btn primary onClick={() => selected.save(t.name, `${t.name} selected`)}>
-                    Select
-                  </Btn>
-                )}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {TEMPLATES.map((tpl) => {
+            const isSelected = activeId === tpl.id;
+            return (
+              <div
+                key={tpl.id}
+                className={`rounded-lg border bg-white p-4 shadow-2xs space-y-3 ${
+                  isSelected ? "border-[#3557CA] ring-1 ring-[#3557CA]" : "border-slate-200"
+                }`}
+              >
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2 text-xs font-bold text-slate-900">
+                    <FileText className="h-4 w-4 text-[#3557CA]" />
+                    <span>{tpl.name}</span>
+                  </div>
+                  {isSelected && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 border border-emerald-200">
+                      <CheckCircle2 className="h-3 w-3" /> Active
+                    </span>
+                  )}
+                </div>
+                <p className="text-[11px] text-slate-500">{tpl.desc}</p>
+                <div className="flex items-center justify-between pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setPreviewTpl(tpl)}
+                    className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-3 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
+                  >
+                    <Eye className="h-3.5 w-3.5" /> Preview Template
+                  </button>
+                  {!isSelected && (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        if (!workspaceId) return;
+                        await selectTemplate({
+                          workspaceId,
+                          selectedTemplateId: tpl.id,
+                        });
+                        toast.success(`Selected ${tpl.name} as default payslip template.`);
+                      }}
+                      className="rounded bg-[#3557CA] px-3 py-1 text-xs font-semibold text-white hover:bg-[#2a46a8] cursor-pointer"
+                    >
+                      Use Template
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {previewTpl && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4">
+          <div className="w-full max-w-lg rounded-lg bg-white p-6 shadow-xl space-y-4 text-xs">
+            <div className="flex items-center justify-between border-b border-slate-200 pb-2">
+              <h3 className="text-sm font-bold text-slate-900">
+                Preview: {previewTpl.name}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setPreviewTpl(null)}
+                className="text-slate-400 hover:text-slate-700 cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="rounded border border-slate-300 p-4 font-serif text-[11px] space-y-2 bg-white">
+              <div className="text-center font-bold text-sm">
+                IndiaPay Enterprise Private Limited
+              </div>
+              <div className="text-center font-semibold">
+                Payslip for the month of Nov 2026 ({previewTpl.name})
+              </div>
+              <div className="border-t border-b border-slate-300 py-2 grid grid-cols-2 gap-2">
+                <div>Name: Sample Employee</div>
+                <div>Employee No: EMP-001</div>
+              </div>
+              <div className="text-center text-slate-500 italic pt-2">
+                This is a system generated payslip and does not require signature.
               </div>
             </div>
-          </Card>
-        ))}
-      </div>
-
-      {preview && (
-        <Preview t={preview} company={company?.companyName ?? ""} onClose={() => setPreview(undefined)} />
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={() => setPreviewTpl(null)}
+                className="rounded border border-slate-300 px-4 py-1.5 font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
       )}
-    </PayrollPage>
+    </div>
   );
 }

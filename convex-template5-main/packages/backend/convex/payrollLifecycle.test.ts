@@ -57,7 +57,20 @@ const modules: Record<string, () => Promise<any>> =
         "./_generated/server.js": () => import("./_generated/server.js"),
       };
 
-const as = (userId: string) => ({ subject: `${userId}|sess_${userId}` });
+const sessionByUser = new Map<string, string>();
+async function withSession(t: ReturnType<typeof convexTest>, userId: Id<"users">) {
+  let sid = sessionByUser.get(userId);
+  if (!sid) {
+    sid = await t.run(async (ctx: MutationCtx) =>
+      ctx.db.insert("authSessions", {
+        userId,
+        expirationTime: Date.now() + 86400_000,
+      }),
+    );
+    sessionByUser.set(userId, sid);
+  }
+  return t.withIdentity({ subject: `${userId}|${sid}` });
+}
 
 describe("Full IndiaPay End-to-End Payroll Lifecycle & Immutability Audit", () => {
   test("Complete workflow: employee setup → salary → attendance → payroll calculation → approval/finalization → payslip → reports → immutability verification", async () => {
@@ -139,9 +152,9 @@ describe("Full IndiaPay End-to-End Payroll Lifecycle & Immutability Audit", () =
       });
     });
 
-    const asOwner = t.withIdentity(as(ownerId));
-    const asAdmin = t.withIdentity(as(adminId));
-    const asEmp = t.withIdentity(as(empUserId));
+    const asOwner = await withSession(t, ownerId);
+    const asAdmin = await withSession(t, adminId);
+    const asEmp = await withSession(t, empUserId);
 
     // 2. Employee Setup: Create employee with banking & statutory details
     const empId = await asAdmin.mutation(api.employees.add, {
@@ -294,7 +307,7 @@ describe("Full IndiaPay End-to-End Payroll Lifecycle & Immutability Audit", () =
         createdAt: Date.now(),
       });
     });
-    const asOutsider = t.withIdentity(as(outsiderUserId));
+    const asOutsider = await withSession(t, outsiderUserId);
 
     await expect(
       asOutsider.query(api.payroll.getPayslip, {
@@ -456,8 +469,8 @@ describe("Full IndiaPay End-to-End Payroll Lifecycle & Immutability Audit", () =
       });
     });
 
-    const asAdmin = t.withIdentity(as(adminId));
-    const asUnauthorized = t.withIdentity(as(unauthorizedUserId));
+    const asAdmin = await withSession(t, adminId);
+    const asUnauthorized = await withSession(t, unauthorizedUserId);
 
     // Create an approved payroll run with 2 payroll items
     let payrollRunId!: Id<"payrollRuns">;

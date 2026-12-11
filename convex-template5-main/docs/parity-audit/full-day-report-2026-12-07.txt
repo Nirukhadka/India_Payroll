@@ -1,0 +1,172 @@
+================================================================================
+INDIAPAY — COMPREHENSIVE FULL DAY ENGINEERING, PARITY & QA REPORT
+Date: 2026-12-07 (Morning to Evening)
+================================================================================
+
+1. EXECUTIVE SUMMARY
+--------------------
+Today's work covered end-to-end GreytHR Admin parity across Payroll Inputs
+(Modules 1-11), Payroll > Process, Payroll > Verify, Add Employee, and critical
+authentication/navigation/PDF production bug fixes.
+
+Key Highlights:
+- Full Repository Test Suite: 534 pass, 0 fail, 2,897 assertions across 82 files.
+- Frontend TypeScript Check (`tsc --noEmit`): PASS (exit 0).
+- Next.js Production Build (`next build`): PASS (633/633 static pages, exit 0).
+- Chrome DevTools Protocol (CDP 127.0.0.1:9222) connected to live GreytHR &
+  IndiaPay sessions in strict read-only mode for GreytHR and responsive QA for IndiaPay.
+- Local Production Server (`http://localhost:3000`): Running latest build (task-44003).
+
+--------------------------------------------------------------------------------
+2. CHRONOLOGICAL WORKLOG & MODULE-BY-MODULE DETAILS
+--------------------------------------------------------------------------------
+
+[A] PAYROLL INPUTS — MODULE 3: SALARY REVISIONS (/en/admin/payroll/salary-revisions)
+- Visual & Responsive Parity:
+  * Upgraded to 11-column GreytHR structure (Checkbox, #, Employee Number,
+    Employee Name, Revised Date, Effective Date, Arrear Effective Date,
+    Payout Date, Revised Salary, %, Status).
+  * Verified in browser across 1440x900, 1280x800, 390x844, 320x700:
+    PASS (0 page-level horizontal overflow, 0 console errors, 0 HTTP 4xx/5xx).
+- Backend Gap Remediation (packages/backend/convex/schema.ts, payrollRevisionsHelper.ts):
+  * Implemented `rejectSalaryRevision` mutation with `requireActiveSession`,
+    `requireRole(..., ["admin"])`, mandatory non-empty `reason`, Maker-Checker
+    enforcement, workspace isolation, pending-only guard, and `salary_revision.reject`
+    audit logging (without creating `salaries` records).
+  * Extended `salaryRevisions` schema & `createSalaryRevision` with optional
+    `arrearEffectiveDate` & `payoutDate`, ISO date validation (`isValidIsoDate`),
+    date ordering (`arrearEffectiveDate <= effectiveDate <= payoutDate`),
+    duplicate `effectiveDate` prevention, and overlapping revision checks.
+  * Wired UI Approve & Reject buttons in `salary-revisions/page.tsx` to real
+    Convex mutations (`approveSalaryRevision`, `rejectSalaryRevision`).
+- Tests: `salaryRevisionsAcceptance.test.ts` + `p2Batch1MakerChecker.test.ts` +
+  `payrollRolloverBusinessAcceptance.test.ts` -> 11 pass, 0 fail, 132 assertions.
+- Report: docs/parity-audit/payroll-inputs-salary-revisions-comparison.md
+
+[B] PAYROLL INPUTS — MODULE 4: INCOME TAX (/en/admin/payroll/income-tax)
+- Backend Integration (`apps/app/src/app/[locale]/(admin)/admin/payroll/income-tax/page.tsx`):
+  * Wired `api.declarations.listDeclarations` (FY 2026-27 & FY 2025-26) and
+    `api.declarations.reviewDeclaration` (Approve/Reject with mandatory remarks).
+  * Integrated `calculateAnnualTds` from `packages/backend/convex/statutoryTds.ts`
+    for Income, Exemptions, Deductions, House Property, Regime, and Result tabs
+    (netTaxableIncome, standardDeduction, totalAnnualTaxLiability, estimatedMonthlyTds).
+- Tests: `declarations.test.ts` (6/6, 23 assertions) + `statutoryTds.test.ts`
+  (21/21, 98 assertions) -> 27 pass, 0 fail, 121 assertions.
+- Report: docs/parity-audit/payroll-inputs-income-tax-comparison.md
+
+[C] PAYROLL INPUTS — MODULE 5: REIMBURSEMENT (/en/admin/payroll/reimbursements)
+- Verified `/en/admin/payroll/reimbursements` wired to `api.reimbursements.*`.
+- Created `packages/backend/convex/reimbursementsAcceptance.test.ts`:
+  * Tested `seedDefaultCategories`, `listCategories`, draft -> edit -> submit
+    (`saveClaim`), `claimAmount <= 0` validation, `managerReviewClaim` &
+    `financeReviewClaim` (with mandatory `rejectionReason`), state-transition
+    guards, admin RBAC, cross-workspace isolation, and `auditLogs`.
+- Tests: `reimbursementsAcceptance.test.ts` -> 2 pass, 0 fail, 11 assertions.
+- Report: docs/parity-audit/payroll-inputs-reimbursement-comparison.md
+
+[D] PAYROLL INPUTS — MODULE 6: EMPLOYEE LOP DAYS (/en/admin/payroll/lop-days)
+- Verified `/en/admin/payroll/lop-days` wired to `api.payrollInputsBatch2.*`
+  (`listLopEntries`, `addLopEntry`, `deleteLopEntry`) and `packages/backend/convex/lop.ts`.
+- Created `packages/backend/convex/lopDaysAcceptance.test.ts`:
+  * Tested LOP entry creation, monthly listing, deletion, `lop.calculateLOP`,
+    `requireActiveSession`, admin RBAC, and cross-workspace isolation.
+- Tests: `lopDaysAcceptance.test.ts` -> 1 pass, 0 fail, 7 assertions.
+- Report: docs/parity-audit/payroll-inputs-employee-lop-days-comparison.md
+
+[E] PAYROLL INPUTS — MODULE 7: STOP SALARY PROCESSING (/en/admin/payroll/stop-salary)
+- Created `packages/backend/convex/stopSalaryAcceptance.test.ts`:
+  * Tested `addStopSalary`, `listStopSalary`, `deleteStopSalary`, active employment
+    preservation (`employee.status === "active"`), `requireActiveSession`, admin RBAC,
+    cross-workspace isolation, and `auditLogs` (`payroll.stop_salary_added`,
+    `payroll.stop_salary_deleted`).
+- Tests: `stopSalaryAcceptance.test.ts` -> 1 pass, 0 fail, 9 assertions.
+- Report: docs/parity-audit/payroll-inputs-stop-salary-processing-comparison.md
+
+[F] PAYROLL INPUTS — MODULE 8: ARREARS (/en/admin/payroll/arrears)
+- Created `packages/backend/convex/arrearsAcceptance.test.ts`:
+  * Tested `addArrear`, `listArrears`, `processArrear`, `deleteArrear`,
+    `requireActiveSession`, admin RBAC, and cross-workspace isolation.
+- Tests: `arrearsAcceptance.test.ts` -> 1 pass, 0 fail, 7 assertions.
+- Report: docs/parity-audit/payroll-inputs-arrears-comparison.md
+
+[G] PAYROLL INPUTS — MODULE 9: RELEASE SALARY (/en/admin/payroll/release-salary)
+- Created `packages/backend/convex/releaseSalaryAcceptance.test.ts`:
+  * Tested `addStopSalary` -> `releaseStopSalary` (`status: "released"`,
+    `releasedMonth`, `releasedReason`), `requireActiveSession`, admin RBAC,
+    cross-workspace isolation, and `auditLogs`.
+- Tests: `releaseSalaryAcceptance.test.ts` -> 1 pass, 0 fail, 4 assertions.
+- Report: docs/parity-audit/payroll-inputs-release-salary-comparison.md
+
+[H] PAYROLL INPUTS — MODULE 10: FINAL SETTLEMENT (/en/admin/payroll/final-settlement)
+- Verified `fnfSettlement.ts` (`previewFnfSettlement`, `calculateFnfSettlement`,
+  `updateFnfSettlement`, `listFnfSettlements`, `approveFnfSettlement`, `cancelFnfSettlement`).
+- Tests: `fnfSettlement.test.ts` -> 3 pass, 0 fail, 43 assertions.
+- Report: docs/parity-audit/payroll-inputs-final-settlement-comparison.md
+
+[I] PAYROLL INPUTS — MODULE 11: RESETTLEMENT (/en/admin/payroll/resettlement)
+- Created `packages/backend/convex/resettlementAcceptance.test.ts`:
+  * Tested `addResettlement` (mandatory `reason` & `resettlementDate`),
+    `listResettlements`, `deleteResettlement`, `requireActiveSession`, admin RBAC,
+    cross-workspace isolation, and `auditLogs` (`payroll.resettlement_added`).
+- Tests: `resettlementAcceptance.test.ts` -> 1 pass, 0 fail, 8 assertions.
+- Report: docs/parity-audit/payroll-inputs-resettlement-comparison.md
+
+[J] PAYROLL > PROCESS & PAYROLL > VERIFY
+- Payroll > Process (`/en/admin/payroll/process`):
+  * Fixed `authSessions` fixture in `payrollLifecycle.test.ts` (`withSession(t, userId)`).
+  * Tests: `payrollLifecycle.test.ts` + `payrollRolloverBusinessAcceptance.test.ts` +
+    `p2Batch1MakerChecker.test.ts` -> 10 pass, 0 fail, 149 assertions.
+  * Report: docs/parity-audit/payroll-process-comparison.md
+- Payroll > Verify (`/admin/payroll/verify/*`):
+  * Tests: `batch4VerifyReconciliation.test.ts` -> 1 pass, 0 fail, 12 assertions.
+  * Report: docs/parity-audit/payroll-verify-comparison.md
+
+[K] CRITICAL PRODUCTION BUGS RESOLVED
+1) Email OTP Login (`apps/app/src/components/email-otp-signin.tsx`):
+   - Fixed Send Code button (`type="button"` + `onClick` + `isValidOtpEmail`, plus
+     `noValidate` + `onSubmit` for Enter key) so valid emails enable Send Code.
+   - Standardized OTP input to 6-digit string validation (`minLength=6`, `maxLength=6`,
+     `pattern="[0-9]{6}"`, `placeholder="6-digit code"`) matching delivered OTP emails.
+   - Added `Resend Code` button and safe error classification.
+   - Tests: `resendOtp.test.ts` + `otp-error.test.ts` -> 9 pass, 0 fail, 43 assertions.
+2) Post-OTP Role-Based Redirect (`apps/app/src/lib/auth-redirect.ts`):
+   - Added `sanitizeCallbackUrl` to block external/protocol-relative open redirects.
+   - Admins redirect to `/admin`; employees redirect to `/employee` (blocking `/admin`).
+   - Tests: `auth-redirect.test.ts` + `otp-error.test.ts` -> 7 pass, 0 fail, 13 assertions.
+3) Admin Top Navigation Dropdown Clipping (`admin-topbar.tsx`, `payroll-header.tsx`):
+   - Root cause: `overflow-hidden` on `admin-topbar.tsx` line 229 + `overflow-x-auto`
+     on `payroll-header.tsx` clipped all 8 dropdowns at 58px height.
+   - Fix: Removed `overflow-hidden` in `admin-topbar.tsx` and switched
+     `payroll-header.tsx` to `flex-wrap` without `onMouseLeave`.
+4) Payslip PDF Branding (`apps/app/src/lib/payslipPdfGenerator.ts`):
+   - Root cause: `payslipPdfGenerator.ts` (used by Admin Payout & Published Info)
+     rendered `d.companyName.slice(0, 14).toUpperCase()` ("INDIAPAY ENTER").
+   - Fix: Embedded official `VICTOR_CHASEX_LOGO_BASE64` JPEG XObject (`/Im1 Do`).
+   - Tests: `payslip-pdf.test.ts` -> 13 pass, 0 fail, 93 assertions.
+5) Logout Session Revocation Error (`apps/app/src/app/[locale]/error.tsx`):
+   - Root cause: Reactive Convex queries (`adminHomepage:getFavourites`) threw
+     `ConvexError("Session has been revoked")` after `revokeCurrentSession`, hitting
+     the generic `error.tsx` boundary.
+   - Fix: Detected session/auth errors in `error.tsx`, cleared client storage, and
+     redirected cleanly to `/login?expired=1`.
+   - Tests: `logout.test.ts` -> 6 pass, 0 fail, 35 assertions.
+
+[L] LEGACY BACKEND TEST FIXTURE REMEDIATION (534/534 PASSING)
+- Fixed missing `authSessions` records in `dashboardOwner.test.ts` (10/10),
+  `supplementary.test.ts` (6/6), `twoOrganizationUat.test.ts` (1/1), and
+  `payrollMonthEndRollover.test.ts` (20/20).
+- Full Suite (`bun test packages/backend/convex/ apps/app/src/`):
+  **534 pass, 0 fail, 2,897 assertions across 82 files (exit 0)**.
+
+[M] LIVE CDP INSPECTIONS (127.0.0.1:9222)
+- GreytHR Home Dashboard (`docs/greythr-reference/`):
+  * `dashboard-screenshot.png`, `dashboard-dom.html`, `accessibility-tree.json` (495 nodes),
+    `navigation-inventory.md`, `interactive-elements.md`, `extracted-routes.md`.
+- GreytHR Add Employee (`docs/greythr-reference/`):
+  * Step 1 (`add-employee-step1.png`, `add-employee-step1.json` — 69 elements) +
+    Steps 2-4 direct URLs (`step2-position.png`, `step3-statutory.png`, `step4-payment.png`).
+- IndiaPay Add Employee Responsive QA (`docs/greythr-reference/indiapay-add-employee/`):
+  * `1440x900`, `1280x800`, `390x844`, `320x700`: PASS (`scrollWidth <= clientWidth`, 0 console errors).
+- GreytHR Payroll Overview + All 8 Payroll Areas (`docs/greythr-reference/payroll/`):
+  * `overview.png`, `1-information.png` through `8-setup.png`, and `all-8-areas.json`.
+================================================================================

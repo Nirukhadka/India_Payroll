@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 # Local email inbox: Mailpit (SMTP :1025, web UI :8025) + a CF tunnel for the UI.
 set -uo pipefail
+if [ "${ALLOW_DEV_MAILPIT:-0}" != "1" ]; then
+  echo "Refusing to expose Mailpit Quick Tunnel without ALLOW_DEV_MAILPIT=1" >&2
+  exit 1
+fi
 docker rm -f mailpit 2>/dev/null || true
 docker run -d --name mailpit --restart unless-stopped -p 1025:1025 -p 8025:8025 axllent/mailpit 2>&1 | tail -1
 

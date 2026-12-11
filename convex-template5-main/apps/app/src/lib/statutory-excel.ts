@@ -1,4 +1,4 @@
-import * as XLSX from "xlsx";
+import ExcelJS from "exceljs";
 
 /**
  * Statutory Excel & Delimited Text File Generator for:
@@ -6,6 +6,18 @@ import * as XLSX from "xlsx";
  * 2. PF ECR Format (Excel)
  * 3. PF ECR Format (TXT)
  */
+
+/**
+ * Neutralizes spreadsheet formula injection (CSV/XLSX) for untrusted string cells
+ * beginning with =, +, -, @, tab, or carriage return without altering numbers.
+ */
+export function sanitizeSpreadsheetCell<T extends string | number>(value: T): T {
+  if (typeof value !== "string") return value;
+  if (/^[=+\-@\t\r]/.test(value)) {
+    return `'${value}` as T;
+  }
+  return value;
+}
 
 function triggerBlobDownload(blob: Blob, fileName: string) {
   const url = URL.createObjectURL(blob);
@@ -38,8 +50,9 @@ export interface EsiUploadExcelRow {
 export function generateEsiMonthlyUploadWorkbook(
   records: EsiUploadExcelRow[],
   isDraft = false,
-): XLSX.WorkBook {
-  const wb = XLSX.utils.book_new();
+): ExcelJS.Workbook {
+  const wb = new ExcelJS.Workbook();
+  const ws = wb.addWorksheet("Sheet1");
 
   const headers = [
     "IP Number(10Digits)",
@@ -50,19 +63,21 @@ export function generateEsiMonthlyUploadWorkbook(
     "Last Working Day( Format DD/MM/YYYY  or DD-MM-YYYY)",
   ];
 
-  const rows = records.map((r) => [
-    r.insuranceNo,
-    r.name.replace(/[^a-zA-Z\s]/g, "").trim(),
-    r.daysWorked,
-    r.totalMonthlyWages,
-    r.reasonCode || (r.daysWorked === 0 ? "1" : "0"),
-    r.lastWorkingDay || "",
-  ]);
+  ws.addRow(headers);
 
-  const aoa = [headers, ...rows];
+  for (const r of records) {
+    ws.addRow([
+      sanitizeSpreadsheetCell(r.insuranceNo),
+      sanitizeSpreadsheetCell(r.name.replace(/[^a-zA-Z\s]/g, "").trim()),
+      r.daysWorked,
+      r.totalMonthlyWages,
+      sanitizeSpreadsheetCell(r.reasonCode || (r.daysWorked === 0 ? "1" : "0")),
+      sanitizeSpreadsheetCell(r.lastWorkingDay || ""),
+    ]);
+  }
 
   if (isDraft) {
-    aoa.push([
+    ws.addRow([
       "DRAFT PREVIEW ONLY - NOT FOR OFFICIAL STATUTORY SUBMISSION",
       "",
       "",
@@ -72,29 +87,25 @@ export function generateEsiMonthlyUploadWorkbook(
     ]);
   }
 
-  const ws = XLSX.utils.aoa_to_sheet(aoa);
-
-  // Set column widths matching reference
-  ws["!cols"] = [
-    { wch: 22 },
-    { wch: 35 },
-    { wch: 25 },
-    { wch: 20 },
-    { wch: 30 },
-    { wch: 25 },
+  ws.columns = [
+    { width: 22 },
+    { width: 35 },
+    { width: 25 },
+    { width: 20 },
+    { width: 30 },
+    { width: 25 },
   ];
 
-  XLSX.utils.book_append_sheet(wb, ws, "Sheet1");
   return wb;
 }
 
-export function downloadEsiMonthlyUploadExcel(
+export async function downloadEsiMonthlyUploadExcel(
   records: EsiUploadExcelRow[],
   periodMonth: string,
   isDraft = false,
 ) {
   const wb = generateEsiMonthlyUploadWorkbook(records, isDraft);
-  const excelBuffer = XLSX.write(wb, { bookType: "xlsx", type: "array" });
+  const excelBuffer = await wb.xlsx.writeBuffer();
   const blob = new Blob([excelBuffer], {
     type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
   });
@@ -113,15 +124,18 @@ export function downloadEsiMonthlyUploadExcel(
 export interface PfEcrExcelRow {
   slNo: number;
   employeeNo: string;
-  name: string;
   uan: string;
+  name: string;
   grossWages: number;
   epfWages: number;
   epsWages: number;
   edliWages: number;
-  eeShare: number;
-  epsShare: number;
-  erShare: number;
+  epfContribution?: number;
+  epsContribution?: number;
+  epfEpsDiff?: number;
+  eeShare?: number;
+  epsShare?: number;
+  erShare?: number;
   ncpDays: number;
   refundOfAdvances: number;
 }
@@ -131,91 +145,74 @@ export function generatePfEcrWorkbook(
   companyAddress: string,
   records: PfEcrExcelRow[],
   isDraft = false,
-): XLSX.WorkBook {
-  const wb = XLSX.utils.book_new();
+): ExcelJS.Workbook {
+  const wb = new ExcelJS.Workbook();
+  const ws = wb.addWorksheet("PF ECR");
 
-  const aoa: (string | number)[][] = [
-    [companyName],
-    [companyAddress],
-    [`Total Number of Employees : ${records.length}`],
-    ["Total Number of Excluded Employees : 0"],
-    ["Gross Wages of Excluded Employees : 0"],
-    [
-      "Sl.No",
-      "Employee No",
-      "Name",
-      "UAN",
-      "Gross Wages",
-      "EPF Wages",
-      "EPS Wages",
-      "EDLI Wages",
-      "EPF Contribution (EE Share) being remitted",
-      "EPS Contribution being remitted",
-      "Diff EPF and EPS Contribution (ER Share) being remitted",
-      "NCP Days",
-      "Refund of Advances",
-    ],
+  ws.addRow([sanitizeSpreadsheetCell(companyName)]);
+  ws.addRow([sanitizeSpreadsheetCell(companyAddress)]);
+  ws.addRow([
+    isDraft
+      ? "PF ECR Statement (DRAFT PREVIEW - NOT FOR OFFICIAL SUBMISSION)"
+      : "PF ECR Statement",
+  ]);
+  ws.addRow([]);
+
+  const headers = [
+    "Sl. No.",
+    "Employee No",
+    "UAN",
+    "Name",
+    "Gross Wages",
+    "EPF Wages",
+    "EPS Wages",
+    "EDLI Wages",
+    "EPF Contribution",
+    "EPS Contribution",
+    "EPF-EPS Diff",
+    "NCP Days",
+    "Refund of Advances",
   ];
+  ws.addRow(headers);
 
   for (const r of records) {
-    aoa.push([
+    ws.addRow([
       r.slNo,
-      r.employeeNo,
-      r.name,
-      r.uan || "",
+      sanitizeSpreadsheetCell(r.employeeNo),
+      sanitizeSpreadsheetCell(r.uan),
+      sanitizeSpreadsheetCell(r.name),
       r.grossWages,
       r.epfWages,
       r.epsWages,
       r.edliWages,
-      r.eeShare,
-      r.epsShare,
-      r.erShare,
+      r.epfContribution ?? r.eeShare ?? 0,
+      r.epsContribution ?? r.epsShare ?? 0,
+      r.epfEpsDiff ?? r.erShare ?? 0,
       r.ncpDays,
-      String(r.refundOfAdvances),
+      r.refundOfAdvances,
     ]);
   }
 
-  if (isDraft) {
-    aoa.push([
-      "DRAFT PREVIEW ONLY - NOT FOR OFFICIAL STATUTORY SUBMISSION",
-      "",
-      "",
-      "",
-      "",
-      "",
-      "",
-      "",
-      "",
-      "",
-      "",
-      "",
-      "",
-    ]);
-  }
-
-  const ws = XLSX.utils.aoa_to_sheet(aoa);
-
-  ws["!cols"] = [
-    { wch: 8 },
-    { wch: 15 },
-    { wch: 28 },
-    { wch: 16 },
-    { wch: 14 },
-    { wch: 14 },
-    { wch: 14 },
-    { wch: 14 },
-    { wch: 20 },
-    { wch: 20 },
-    { wch: 20 },
-    { wch: 12 },
-    { wch: 18 },
+  ws.columns = [
+    { width: 8 },
+    { width: 15 },
+    { width: 16 },
+    { width: 28 },
+    { width: 14 },
+    { width: 14 },
+    { width: 14 },
+    { width: 14 },
+    { width: 16 },
+    { width: 16 },
+    { width: 14 },
+    { width: 10 },
+    { width: 18 },
   ];
 
-  XLSX.utils.book_append_sheet(wb, ws, "Sheet0");
   return wb;
 }
 
-export function downloadPfEcrExcel(
+export async function downloadPfEcrExcel(
   companyName: string,
   companyAddress: string,
   records: PfEcrExcelRow[],
@@ -228,7 +225,7 @@ export function downloadPfEcrExcel(
     records,
     isDraft,
   );
-  const excelBuffer = XLSX.write(wb, { bookType: "xlsx", type: "array" });
+  const excelBuffer = await wb.xlsx.writeBuffer();
   const blob = new Blob([excelBuffer], {
     type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
   });
@@ -244,13 +241,10 @@ export function downloadPfEcrExcel(
 export function downloadPfEcrTxt(
   txtContent: string,
   periodMonth: string,
-  establishmentCode?: string,
+  _companyName?: string,
   isDraft = false,
 ) {
-  const cleanEst = (establishmentCode || "EST").replace(/[^A-Za-z0-9]/g, "");
   const draftSuffix = isDraft ? "_DRAFT_PREVIEW" : "";
-  const fileName = `PF_ECR_${periodMonth}_${cleanEst}${draftSuffix}.txt`;
-
   const blob = new Blob([txtContent], { type: "text/plain;charset=utf-8" });
-  triggerBlobDownload(blob, fileName);
+  triggerBlobDownload(blob, `PF_ECR_${periodMonth}${draftSuffix}.txt`);
 }

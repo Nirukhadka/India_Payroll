@@ -1,0 +1,209 @@
+================================================================================
+INDIAPAY — DETAILED MIDDAY ENGINEERING, QA & DEPLOYMENT REPORT
+================================================================================
+Date            : 2026-12-02
+Prepared For    : Engineering Leadership / Management
+Project         : IndiaPay (Unified Marketing + Enterprise HRMS & Payroll)
+Local Staging   : http://127.0.0.1:3000 (Next.js 14.2.35 Production Build)
+VMware Staging  : http://192.168.0.140 (indiapay-staging.service, Port 3000)
+Backend         : Convex Staging (dev:cheerful-herring-749)
+Git Branch      : main (local commits created; NOT pushed to GitHub)
+================================================================================
+
+1. EXECUTIVE SUMMARY
+--------------------------------------------------------------------------------
+Today's engineering and QA effort resolved four critical functional, navigation,
+and branding issues in the unified IndiaPay application (`apps/app`), verified
+each fix end-to-end in the browser, ran TypeScript/unit-test/production-build
+checks, created two clean local Git commits (`0214812` and `ea950e7`), and
+synchronized, rebuilt, and restarted the VMware staging environment
+(`192.168.0.140`).
+
+Key Outcomes:
+- Logout Redirect 404 & Homepage Landing: Resolved. Both Admin and Employee
+  logouts now terminate the session cleanly and redirect to `/` (HTTP 200).
+- Company Logo Upload, Replacement & Persistence: Resolved. Logos now upload
+  to Convex storage, update `companyLogoStorageId`, persist across page
+  reloads and logout/login, and render in the Admin topbar.
+- Admin & Employee Internal Navigation: Resolved. Admin App Launcher
+  (`Homepage` -> `/admin`, `Engage` -> `/admin/engage`) and Employee Sidebar
+  (`Home` -> `/employee`) no longer redirect authenticated users to `/`.
+- Admin Engage Module (`/admin/engage`): Implemented with GreytHR-level
+  layout and full Convex workspace integration, isolated from Employee
+  `/engage` via Admin RBAC.
+
+================================================================================
+2. DETAILED TECHNICAL WORK & VERIFICATION
+================================================================================
+
+2.1 LOGOUT REDIRECT 404 & PUBLIC HOMEPAGE REDIRECT
+--------------------------------------------------------------------------------
+Problem:
+- Clicking Logout previously redirected to `/marketing` (HTTP 404 after
+  consolidating `apps/web` into `apps/app`), and client-side `performLogout`
+  defaulted to `/login` instead of the public IndiaPay homepage (`/`).
+
+Root Cause:
+- `apps/app/src/app/[locale]/(dashboard)/layout.tsx` still contained
+  `return redirect("/marketing");` for unauthenticated requests.
+- `apps/app/src/lib/logout.ts` and 5 UI callers (`admin-topbar.tsx`,
+  `topbar.tsx`, `sidebar.tsx`, `sign-out.tsx`, `settings/page.tsx`)
+  hardcoded `redirectTo: "/login"`.
+
+Resolution:
+- Updated `(dashboard)/layout.tsx` unauthenticated redirect to `"/"`.
+- Updated `performLogout` default `redirectTo` in `src/lib/logout.ts` and all
+  5 callers to `"/"`.
+- Updated `src/lib/logout.test.ts` with a `document.cookie` polyfill for Bun's
+  non-DOM test runner and `/` redirect expectations.
+
+Verification:
+- Unit Tests (`bun test src/lib/logout.test.ts`): 6 pass, 0 fail (35 assertions).
+- Browser E2E (`http://127.0.0.1:3000`):
+  * Admin Header "Sign Out": Redirected to `/` (HTTP 200), no "Leave site?"
+    dialog, 0 console errors; subsequent `/admin` access denied -> `/login`.
+  * Employee Header "Sign out": Redirected to `/` (HTTP 200), no "Leave site?"
+    dialog, 0 console errors; subsequent `/employee` access denied.
+  * Employee Sidebar "Log out": Redirected to `/` (HTTP 200), no "Leave site?"
+    dialog, 0 console errors; subsequent `/employee` access denied.
+
+2.2 COMPANY LOGO UPLOAD, REPLACEMENT & PERSISTENCE
+--------------------------------------------------------------------------------
+Problem:
+- Uploading or replacing the company logo on
+  `/admin/system-settings/general/company-info` did not persist after refresh
+  and did not update the Admin header branding.
+
+Root Cause:
+- Both **Replace** and **Upload Logo** handlers in `company-info/page.tsx`
+  called `updateSettings({ ..., companyLogoUrl: derivedLogoUrl })` with a
+  constructed `${NEXT_PUBLIC_CONVEX_URL}/api/storage/${storageId}` string
+  instead of calling `saveCompanyLogo({ logoStorageId: storageId, logoEnabled: true })`.
+- Because `companyLogoStorageId` was never updated in `systemCompanySettings`,
+  `getCompanySettings` in `packages/backend/convex/systemSettings.ts`
+  continued resolving `ctx.storage.getUrl(existing.companyLogoStorageId)` to
+  the previous storage object.
+
+Resolution:
+- Updated both **Replace** and **Upload Logo** handlers in
+  `apps/app/src/app/[locale]/(admin)/admin/system-settings/general/company-info/page.tsx`
+  to call `saveCompanyLogo({ logoStorageId: storageId, logoEnabled: true })`.
+
+Verification (`http://127.0.0.1:3000`):
+- Uploaded `indiapay-test-logo.png` (210x70 PNG) via **Replace**.
+- Confirmed Convex storage URL:
+  `https://cheerful-herring-749.convex.cloud/api/storage/af719e4a-6867-451a-bcb3-5f2494e6cf3c`
+- Verified `img[alt="Company Logo"]` rendered at 210x70, persisted after
+  clicking **Save Settings** and `page.reload()`.
+- Verified `/admin` `<header>` displayed `img[alt="IndiaPay Staging Workspace"]`
+  at 84x28 with the same Convex storage URL.
+- Verified persistence across **Sign Out** and **Sign In** (0 console errors).
+
+2.3 ADMIN & EMPLOYEE INTERNAL NAVIGATION
+--------------------------------------------------------------------------------
+Problem:
+- Clicking **Homepage** in the Admin App Launcher or **Home** in the Employee
+  Sidebar redirected authenticated users to the public marketing homepage `/`.
+
+Root Cause:
+- `quick-launcher-modal.tsx` had `Homepage` `href: "/"`.
+- `sidebar.tsx` had HR `Dashboard` `href: "/"` and Employee `Home` `href: "/"`.
+
+Resolution:
+- Updated `quick-launcher-modal.tsx`: `Homepage` -> `href: "/admin"`.
+- Updated `sidebar.tsx`: HR `Dashboard` -> `href: "/admin"`, Employee `Home` ->
+  `href: "/employee"`.
+
+Verification (`http://127.0.0.1:3000`, 0 console errors):
+- Admin App Launcher:
+  * Homepage             -> `/admin` (Pass)
+  * Employee             -> `/admin/employee/main/overview` (Pass)
+  * Payroll              -> `/admin/payroll` (Pass)
+  * Workforce Management -> `/admin/leave/overview` (Pass)
+  * Workflow             -> `/admin/workflow/leave` (Pass)
+  * Reports              -> `/reports` (Pass)
+  * Engage               -> `/admin/engage` (Pass — see Section 2.4)
+- Employee Sidebar:
+  * Home                 -> `/employee` (Pass)
+  * Engage               -> `/engage` (Pass)
+  * My Worklife          -> `/worklife/kudos` (Pass)
+  * To do                -> `/todo` (Pass)
+  * Salary               -> `/salary` (Pass)
+- RBAC Security:
+  * Employee navigating directly to `/admin` or `/admin/engage` was denied
+    access and redirected away from the Admin portal.
+
+2.4 ADMIN ENGAGE MODULE (`/admin/engage`) — GREYTHR-LEVEL REPLICATION
+--------------------------------------------------------------------------------
+Reference Inspection:
+- Inspected GreytHR Engage (`https://victorchasex.greythr.com/ngxa/feeds/all`):
+  Welcome banner (`Give Kudos`, `Create Polls`, `Create Posts`), left filter
+  panel (`Filters`, `Activities`, `All Activities`, `Kudos`, `Polls`, `Search`,
+  `Groups`, `Location`, `Department`), and main activity feed (`Sort: Newest
+  first`, activity cards, reactions).
+
+Implementation:
+- Extracted shared `EngageView` component into
+  `apps/app/src/components/engage/engage-view.tsx` (using `useWorkspace()`
+  and `api.engage.*` queries/mutations).
+- Preserved Employee Engage at
+  `apps/app/src/app/[locale]/(dashboard)/engage/page.tsx`.
+- Created dedicated Admin Engage route at
+  `apps/app/src/app/[locale]/(admin)/admin/engage/page.tsx` under the
+  `(admin)` layout and RBAC guard.
+- Updated `Engage` in `quick-launcher-modal.tsx` to `href: "/admin/engage"`.
+
+Verification (`http://127.0.0.1:3000`):
+- `bun run typecheck` and `bunx next build`: Passed (exit code 0, 507/507 pages).
+- App Launcher -> **Engage** opened `/admin/engage` with Welcome banner,
+  **Give Kudos**, **Create Polls**, and **Create Posts** tiles/modals, left
+  filter panel, and activity feed (`Sort: Newest first`), with 0 console errors.
+- RBAC: Employee navigating directly to `/admin/engage` was denied access
+  (redirected to `/`), while Employee `/engage` continued working (HTTP 200).
+
+================================================================================
+3. GIT STATUS & COMMITS (LOCAL ONLY — NOT PUSHED TO GITHUB)
+================================================================================
+Branch: `main`
+
+Local Commits Created Today:
+1. `0214812` — `feat: unify marketing and HRMS app, improve OTP authentication, and update security controls` (147 files)
+2. `ea950e7` — `fix: persist company logo and correct logout redirects` (9 files)
+
+Uncommitted Changes in Working Tree (on top of `ea950e7`):
+- `apps/app/src/components/engage/engage-view.tsx` (new)
+- `apps/app/src/app/[locale]/(admin)/admin/engage/page.tsx` (new)
+- `apps/app/src/app/[locale]/(dashboard)/engage/page.tsx` (modified)
+- `apps/app/src/app/[locale]/(dashboard)/_components/quick-launcher-modal.tsx` (modified)
+
+Security Audit:
+- `git diff --cached --check` and `git show --name-only 0214812` confirmed
+  zero `.env*` files, API keys, passwords, certificates, or private keys
+  were staged or committed.
+
+================================================================================
+4. VMWARE STAGING DEPLOYMENT (192.168.0.140)
+================================================================================
+- Synchronized `apps/app/src/` to `nirmala@192.168.0.140:~/indiapay-staging/apps/app/src/`.
+- Executed `npm run typecheck` (`tsc --noEmit`) and `npx next build` on VM:
+  Passed (exit code 0, 507/507 static pages).
+- Restarted `indiapay-staging.service` (`systemctl --user restart indiapay-staging.service`):
+  Status is `active` (`Ready in 835ms` on `127.0.0.1:3000`).
+- Safeguards: `~/indiapay`, `~/apps`, Nginx default config, and production
+  data/credentials were not modified.
+- Known Limitation on Plain HTTP (`http://192.168.0.140`):
+  Public routes (`/`, `/login`) return HTTP 200, but authenticated browser
+  flows on plain HTTP `192.168.0.140` are blocked because Next.js middleware
+  `307` redirects resolve against `localhost:3000` and `Secure` auth cookies
+  do not persist over plain HTTP. HTTPS (e.g., Cloudflare Tunnel) is required
+  for full authenticated browser testing on the VM.
+
+================================================================================
+5. RECOMMENDED NEXT STEPS
+================================================================================
+1. Commit the 4 Engage files (`engage-view.tsx`, `admin/engage/page.tsx`,
+   `(dashboard)/engage/page.tsx`, `quick-launcher-modal.tsx`) locally on `main`.
+2. Push `main` to GitHub upon management approval.
+3. Complete Cloudflare Named Tunnel (`indiapay-staging`) HTTPS authorization
+   for end-to-end authenticated browser testing against VMware staging.
+================================================================================

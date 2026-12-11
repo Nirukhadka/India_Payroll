@@ -209,10 +209,15 @@ export default function ContactPage() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                    <label
+                      htmlFor="inquiry-category"
+                      className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1"
+                    >
                       Inquiry Category *
                     </label>
                     <select
+                      id="inquiry-category"
+                      aria-label="Inquiry Category"
                       value={formData.subject}
                       onChange={(e) =>
                         setFormData({ ...formData, subject: e.target.value })

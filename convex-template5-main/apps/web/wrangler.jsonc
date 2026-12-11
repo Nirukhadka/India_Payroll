@@ -1,0 +1,11 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "indiapay-web-staging",
+  "compatibility_date": "2026-11-27",
+  "pages_build_output_dir": "out",
+  "vars": {
+    "NEXT_PUBLIC_CONVEX_URL": "https://staging-convex.indiapay.com",
+    "NEXT_PUBLIC_WEB_URL": "https://staging.indiapay.com",
+    "NEXT_PUBLIC_APP_URL": "https://staging-app.indiapay.com"
+  }
+}
