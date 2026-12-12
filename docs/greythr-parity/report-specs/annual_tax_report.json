@@ -1,0 +1,31 @@
+{
+  "id": "annual_tax_report",
+  "name": "Annual Tax Report",
+  "category": "Income Tax",
+  "fields": [
+    {
+      "label": "Financial year",
+      "required": true,
+      "kind": "select",
+      "options": [
+        "2026",
+        "2025"
+      ],
+      "error": "Please select financial year"
+    }
+  ],
+  "options": [
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "HTML",
+        "PDF",
+        "Excel (.xls)"
+      ],
+      "default": "Excel (.xls)"
+    }
+  ],
+  "notes": "Bottom bar: Generate | Options | Cancel. Options panel shows Save | Cancel (opens in place of the form)."
+}

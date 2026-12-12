@@ -1,0 +1,66 @@
+{
+  "id": "form_xvi_muster_roll_clra_act_rules_central",
+  "name": "Form XVI - Muster Roll - CLRA Act & Rules - Central",
+  "category": "CLRA Act & Rules - Central",
+  "fields": [
+    {
+      "label": "Payroll",
+      "required": true,
+      "kind": "select",
+      "options": [
+        "Dec 2026",
+        "Nov 2026",
+        "Oct 2026",
+        "Sep 2026",
+        "Aug 2026",
+        "Jul 2026",
+        "Jun 2026",
+        "May 2026",
+        "Apr 2026"
+      ],
+      "error": "Please select payroll"
+    },
+    {
+      "label": "Company",
+      "required": true,
+      "kind": "text",
+      "error": "Please select the Company",
+      "note": "static/unknown control: "
+    },
+    {
+      "label": "Principal Employer",
+      "required": true,
+      "kind": "text",
+      "error": "Please select the Principal Employer",
+      "note": "static/unknown control: "
+    },
+    {
+      "label": "Establishment",
+      "required": true,
+      "kind": "text",
+      "error": "Please select the Establishment",
+      "note": "static/unknown control: "
+    },
+    {
+      "label": "Nature Of Work",
+      "required": true,
+      "kind": "text",
+      "error": "Please select the Nature of Work",
+      "note": "static/unknown control: "
+    }
+  ],
+  "options": [
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "HTML",
+        "PDF",
+        "Excel (.xls)"
+      ],
+      "default": "Excel (.xls)"
+    }
+  ],
+  "notes": "Bottom bar: Generate | Options | Cancel. Options panel shows Save | Cancel (opens in place of the form)."
+}

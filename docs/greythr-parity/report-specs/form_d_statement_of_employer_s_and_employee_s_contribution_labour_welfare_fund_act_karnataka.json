@@ -1,0 +1,66 @@
+{
+  "id": "form_d_statement_of_employer_s_and_employee_s_contribution_labour_welfare_fund_act_karnataka",
+  "name": "FORM D - Statement of Employer's and Employee's Contribution - Labour Welfare Fund Act - Karnataka",
+  "category": "Labour Welfare Fund Act - Karnataka",
+  "fields": [
+    {
+      "label": "Last Date Of Payment",
+      "required": true,
+      "kind": "date",
+      "error": "Please select last Date of Payment"
+    },
+    {
+      "label": "No. of Employees at the end of",
+      "required": true,
+      "kind": "date",
+      "error": "Please select No. of Employees at the end of Date"
+    },
+    {
+      "label": "Bank Draft Details",
+      "required": false,
+      "kind": "text"
+    }
+  ],
+  "options": [
+    {
+      "label": "Labour Welfare Pay Item",
+      "required": false,
+      "kind": "select",
+      "options": [],
+      "default": "BASIC",
+      "note": "219 options (pay items list, e.g. ACCUMULATED MEDICAL, ACCUMULATED MEDICAL BILLS, ACCUMULATED PT KERALA)"
+    },
+    {
+      "label": "Employer Labour Welfare Pay Item",
+      "required": false,
+      "kind": "select",
+      "options": [],
+      "default": "BASIC",
+      "note": "219 options (pay items list, e.g. ACCUMULATED MEDICAL, ACCUMULATED MEDICAL BILLS, ACCUMULATED PT KERALA)"
+    },
+    {
+      "label": "Report Title",
+      "required": false,
+      "kind": "text",
+      "default": "KARNATAKA LABOUR  WELFARE RULES FORM D"
+    },
+    {
+      "label": "Currency Symbol",
+      "required": false,
+      "kind": "text",
+      "default": "@ Rs."
+    },
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "PDF",
+        "Excel (.xls)",
+        "HTML"
+      ],
+      "default": "PDF"
+    }
+  ],
+  "notes": "Bottom bar: Generate | Options | Cancel. Options panel shows Save | Cancel (opens in place of the form)."
+}

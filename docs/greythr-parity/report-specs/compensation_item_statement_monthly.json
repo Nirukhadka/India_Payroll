@@ -1,0 +1,31 @@
+{
+  "id": "compensation_item_statement_monthly",
+  "name": "Compensation Item Statement - Monthly",
+  "category": "MIS Reports",
+  "fields": [
+    {
+      "label": "Sort Order",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "Employee No",
+        "Name"
+      ],
+      "default": "Employee No"
+    }
+  ],
+  "options": [
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "HTML",
+        "PDF",
+        "Excels (.xlsx)"
+      ],
+      "default": "PDF"
+    }
+  ],
+  "notes": "Footer buttons: Generate | Options | Cancel. Uses the global Payroll Month selector in the header. Payroll month comes from the global header selector."
+}

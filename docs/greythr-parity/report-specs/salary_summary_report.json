@@ -1,0 +1,103 @@
+{
+  "id": "salary_summary_report",
+  "name": "Salary Summary Report",
+  "category": "MIS Reports",
+  "fields": [
+    {
+      "label": "Component Name",
+      "required": true,
+      "kind": "select",
+      "optionsNote": "Truncated list: ~240 total (all pay items)",
+      "options": [
+        "ACCUMULATED MEDICAL",
+        "ACTUAL WORKDAYS",
+        "BASIC",
+        "BONUS",
+        "CONVEYANCE",
+        "DA",
+        "GROSS",
+        "HRA",
+        "NET PAY",
+        "SPECIAL ALLOWANCE"
+      ],
+      "error": "Please select Component Name"
+    },
+    {
+      "label": "Group Level 1",
+      "required": true,
+      "kind": "groupBy",
+      "options": [
+        "Location",
+        "Grade",
+        "Division",
+        "Designation",
+        "Department",
+        "Cost Center"
+      ],
+      "placeholder": "--Select Group By--",
+      "error": "Please select Group Category1"
+    },
+    {
+      "label": "Group Level 2",
+      "required": false,
+      "kind": "groupBy",
+      "options": [
+        "Location",
+        "Grade",
+        "Division",
+        "Designation",
+        "Department",
+        "Cost Center"
+      ],
+      "placeholder": "--Select Group By--"
+    },
+    {
+      "label": "Group Level 3",
+      "required": false,
+      "kind": "groupBy",
+      "options": [
+        "Location",
+        "Grade",
+        "Division",
+        "Designation",
+        "Department",
+        "Cost Center"
+      ],
+      "placeholder": "--Select Group By--"
+    },
+    {
+      "label": "Include Resigned Employees",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    }
+  ],
+  "options": [
+    {
+      "label": "Column Category",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "Department",
+        "Cost Center",
+        "Designation",
+        "Division",
+        "Grade",
+        "Location"
+      ],
+      "placeholder": "--Select--"
+    },
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "HTML",
+        "PDF",
+        "Excels (.xlsx)"
+      ],
+      "default": "Excels (.xlsx)"
+    }
+  ],
+  "notes": "Footer buttons: Generate | Options | Cancel. Payroll month comes from the global header selector."
+}

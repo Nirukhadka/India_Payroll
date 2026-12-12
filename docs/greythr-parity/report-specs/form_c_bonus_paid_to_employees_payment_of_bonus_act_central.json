@@ -1,0 +1,123 @@
+{
+  "id": "form_c_bonus_paid_to_employees_payment_of_bonus_act_central",
+  "name": "Form C - Bonus Paid To Employees - Payment of Bonus Act - Central",
+  "category": "Payment of Bonus Act - Central",
+  "fields": [
+    {
+      "label": "From",
+      "required": true,
+      "kind": "date",
+      "error": "Please specify valid From Date."
+    },
+    {
+      "label": "To",
+      "required": true,
+      "kind": "date",
+      "error": "Please specify valid To Date."
+    },
+    {
+      "label": "Employees",
+      "required": false,
+      "kind": "employees",
+      "options": [
+        "All Employees",
+        "Selected Employees"
+      ],
+      "default": "All Employees"
+    }
+  ],
+  "options": [
+    {
+      "label": "Due Date",
+      "required": false,
+      "kind": "text",
+      "default": "Yes/No"
+    },
+    {
+      "label": "Bonus Basic Item",
+      "required": false,
+      "kind": "multiselect",
+      "optionsNote": "Truncated list: 220 total",
+      "options": [
+        "ACCUMULATED MEDICAL",
+        "ACCUMULATED MEDICAL BILLS",
+        "ACTUAL DAYS IN MONTH",
+        "ACTUAL WORKDAYS",
+        "ACTUAL PF BASIC",
+        "BASIC"
+      ],
+      "default": "BASIC",
+      "placeholder": "--Select--"
+    },
+    {
+      "label": "Bonus Basic Comparison Item",
+      "required": false,
+      "kind": "select",
+      "optionsNote": "Truncated list: 220 total",
+      "options": [
+        "ACCUMULATED MEDICAL",
+        "ACCUMULATED MEDICAL BILLS",
+        "ACTUAL DAYS IN MONTH",
+        "ACTUAL WORKDAYS",
+        "ACTUAL PF BASIC"
+      ],
+      "placeholder": "--Select--"
+    },
+    {
+      "label": "Bonus Eligible Amount",
+      "required": false,
+      "kind": "number",
+      "default": "10000"
+    },
+    {
+      "label": "Bonus Base Limit",
+      "required": false,
+      "kind": "number",
+      "default": "3500"
+    },
+    {
+      "label": "Bonus Percentage",
+      "required": false,
+      "kind": "number",
+      "default": "20"
+    },
+    {
+      "label": "Bonus Eligible Workdays",
+      "required": false,
+      "kind": "number",
+      "default": "30"
+    },
+    {
+      "label": "Interim bonus / Bonus paid in advance",
+      "required": false,
+      "kind": "select",
+      "optionsNote": "Truncated list: 220 total",
+      "options": [
+        "ACCUMULATED MEDICAL",
+        "ACCUMULATED MEDICAL BILLS",
+        "ACTUAL DAYS IN MONTH",
+        "ACTUAL WORKDAYS",
+        "ACTUAL PF BASIC"
+      ],
+      "placeholder": "--Select--"
+    },
+    {
+      "label": "Supress zero values in Bonus column",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    },
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "HTML",
+        "PDF",
+        "Excel (.xls)"
+      ],
+      "default": "PDF"
+    }
+  ],
+  "notes": "Footer buttons: Generate | Options | Cancel. 'Selected Employees' reveals an employee search/picker. Payroll month comes from the global header selector."
+}

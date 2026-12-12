@@ -1,0 +1,106 @@
+{
+  "id": "profession_tax_monthly_statement_any_state",
+  "name": "Profession Tax Monthly Statement (Any State)",
+  "category": "PT - Profession Tax",
+  "fields": [
+    {
+      "label": "Select Location",
+      "required": true,
+      "kind": "select",
+      "options": [
+        "Andhra Pradesh",
+        "Arunachal Pradesh",
+        "Assam",
+        "Bihar",
+        "Chandigarh",
+        "Chhattisgarh",
+        "Custom PT Slab-1",
+        "Custom PT Slab-10",
+        "Custom PT Slab-2",
+        "Custom PT Slab-3",
+        "Custom PT Slab-4",
+        "Custom PT Slab-5",
+        "Custom PT Slab-6",
+        "Custom PT Slab-7",
+        "Custom PT Slab-8",
+        "Custom PT Slab-9",
+        "Goa",
+        "Gujarat",
+        "Haryana",
+        "Himachal Pradesh",
+        "Jammu and Kashmir",
+        "Jharkhand",
+        "Karnataka",
+        "Kerala",
+        "Kerala (Other Establishments)",
+        "Kerala Non Monthly",
+        "Kerala(IT)",
+        "Madhya Pradesh",
+        "Maharashtra",
+        "Manipur",
+        "Meghalaya",
+        "Mizoram",
+        "Nagaland",
+        "New Delhi",
+        "Orissa",
+        "Punjab",
+        "Rajasthan",
+        "Sikkim",
+        "TamilNadu",
+        "Telangana"
+      ],
+      "error": "Please enter a valid value"
+    },
+    {
+      "label": "Include employees who have left the organization",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    }
+  ],
+  "options": [
+    {
+      "label": "Group By",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "Division",
+        "Cost Center",
+        "Grade",
+        "Designation",
+        "Location",
+        "Department"
+      ],
+      "default": "Division"
+    },
+    {
+      "label": "Don't show Employees with Zero PT",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    },
+    {
+      "label": "Sort order",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "Default",
+        "Employee No",
+        "Employee Name"
+      ],
+      "default": "Default"
+    },
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "HTML",
+        "PDF",
+        "Excel (.xls)"
+      ],
+      "default": "PDF"
+    }
+  ],
+  "notes": "Footer buttons: Generate | Options | Cancel. Payroll month comes from the global header selector."
+}

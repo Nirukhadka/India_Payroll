@@ -1,0 +1,55 @@
+{
+  "id": "attrition_report",
+  "name": "Attrition Report",
+  "category": "Workforce Attrition Reports",
+  "fields": [
+    {
+      "label": "From Month",
+      "required": true,
+      "kind": "month",
+      "options": [],
+      "optionsNote": "Payroll months, newest first: Mar 2027 down to Dec 2023 and earlier",
+      "error": "Please specify valid From Month."
+    },
+    {
+      "label": "To Month",
+      "required": true,
+      "kind": "month",
+      "options": [],
+      "optionsNote": "Payroll months, newest first: Mar 2027 down to Dec 2023 and earlier",
+      "error": "Please specify valid To Month."
+    },
+    {
+      "label": "Category",
+      "required": false,
+      "kind": "multiselect",
+      "placeholder": "click to select values",
+      "note": "Pair: Category Type dropdown (placeholder '--Select--') + value picker 'click to select values'. Category types not read; elsewhere greytHR uses Location, Grade, Division, Designation, Department, Cost Center."
+    },
+    {
+      "label": "Gender",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "All",
+        "Male",
+        "Female",
+        "Other"
+      ],
+      "default": "All"
+    }
+  ],
+  "options": [
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "PDF",
+        "Excel (.xls)"
+      ],
+      "default": "PDF"
+    }
+  ],
+  "notes": "Footer buttons: Generate | Options | Cancel. Payroll month comes from the global header selector."
+}

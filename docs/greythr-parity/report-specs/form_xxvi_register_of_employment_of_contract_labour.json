@@ -1,0 +1,95 @@
+{
+  "id": "form_xxvi_register_of_employment_of_contract_labour",
+  "name": "Form XXVI Register Of Employment Of Contract Labour",
+  "category": "Labour Reports",
+  "fields": [
+    {
+      "label": "Payroll Month",
+      "required": true,
+      "kind": "select",
+      "options": [
+        "Dec 2026",
+        "Nov 2026",
+        "Oct 2026",
+        "Sep 2026",
+        "Aug 2026",
+        "Jul 2026",
+        "Jun 2026",
+        "May 2026",
+        "Apr 2026"
+      ],
+      "error": "Please select Payroll Month"
+    },
+    {
+      "label": "Principle Employer",
+      "required": true,
+      "kind": "select",
+      "options": [
+        "All"
+      ],
+      "error": "Please select the Principle Employer"
+    },
+    {
+      "label": "Contractor",
+      "required": true,
+      "kind": "select",
+      "options": [
+        "All"
+      ],
+      "error": "Please select the Contractor"
+    },
+    {
+      "label": "Employees",
+      "required": false,
+      "kind": "employees",
+      "options": [
+        "All Employees",
+        "Selected Employees"
+      ],
+      "default": "All Employees"
+    }
+  ],
+  "options": [
+    {
+      "label": "Permanet Home Address",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "Permanent Address",
+        "Present Address",
+        "Contact Address"
+      ],
+      "default": "Permanent Address"
+    },
+    {
+      "label": "Local Address",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "Permanent Address",
+        "Present Address",
+        "Contact Address"
+      ],
+      "default": "Present Address"
+    },
+    {
+      "label": "Rate Of Wages",
+      "required": false,
+      "kind": "select",
+      "options": [],
+      "note": "35 options (pay items list, e.g. BASIC, BASIC ARREARS, BASIC REVERSAL)"
+    },
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "HTML",
+        "PDF",
+        "Excel (.xls)"
+      ],
+      "default": "PDF"
+    }
+  ],
+  "notes": "Bottom bar: Generate | Options | Cancel. Options panel shows Save | Cancel (opens in place of the form)."
+}

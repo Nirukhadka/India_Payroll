@@ -1,0 +1,526 @@
+{
+  "id": "form_20_combined_annual_return_factories_act_karnataka",
+  "name": "Form 20 - Combined annual return - Factories Act - Karnataka",
+  "category": "Factories Act - Karnataka",
+  "fields": [
+    {
+      "label": "Year",
+      "required": true,
+      "kind": "select",
+      "options": [
+        "2026",
+        "2025",
+        "2024",
+        "2023",
+        "2022",
+        "2021",
+        "2020",
+        "2019",
+        "2018",
+        "2017",
+        "2016",
+        "2015",
+        "2014",
+        "2013",
+        "2012"
+      ],
+      "error": "Please select year"
+    }
+  ],
+  "options": [
+    {
+      "label": "Maternity Leave",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "Sick Leave",
+        "Loss Of Pay",
+        "Casual Leave",
+        "Maternity Leave",
+        "Annual Leave",
+        "Comp - Off",
+        "Restricted Holiday",
+        "Paternity Leave",
+        "Work From Home"
+      ],
+      "default": "Sick Leave"
+    },
+    {
+      "label": "Earned Leave Item",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "Sick Leave",
+        "Loss Of Pay",
+        "Casual Leave",
+        "Maternity Leave",
+        "Annual Leave",
+        "Comp - Off",
+        "Restricted Holiday",
+        "Paternity Leave",
+        "Work From Home"
+      ]
+    },
+    {
+      "label": "Leave Type Category",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "Casual Leave",
+        "Work From Home"
+      ],
+      "default": "Casual Leave"
+    },
+    {
+      "label": "Miscarriage Leave",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "Sick Leave",
+        "Loss Of Pay",
+        "Casual Leave",
+        "Maternity Leave",
+        "Annual Leave",
+        "Comp - Off",
+        "Restricted Holiday",
+        "Paternity Leave",
+        "Work From Home"
+      ],
+      "default": "Sick Leave"
+    },
+    {
+      "label": "Illness Leave Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "Sick Leave",
+        "Loss Of Pay",
+        "Casual Leave",
+        "Maternity Leave",
+        "Annual Leave",
+        "Comp - Off",
+        "Restricted Holiday",
+        "Paternity Leave",
+        "Work From Home"
+      ],
+      "default": "Sick Leave"
+    },
+    {
+      "label": "Nature/Type of Industry/Establishment",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "--Select--",
+        "Commercial establishment",
+        "Eating house",
+        "Factory of motor omni bus service",
+        "Residential hotel",
+        "Restaurant",
+        "Shop",
+        "Theatre or other place of public amusement or entertainment"
+      ],
+      "default": "--Select--"
+    },
+    {
+      "label": "Does the Factory carry on Hazardous Process under Section 2(cb) of Factories Act, 1948",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    },
+    {
+      "label": "Whether Health and Safety policy prepared and published",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    },
+    {
+      "label": "Whether Occupational Health Center Provided",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    },
+    {
+      "label": "Whether Medical Officer appointed",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    },
+    {
+      "label": "Whether Ambulance Van provided",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    },
+    {
+      "label": "No. of Man hours worked item",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "Actual Hours",
+        "Total Hours"
+      ],
+      "default": "Actual Hours"
+    },
+    {
+      "label": "Total amount of salary/wages Pay Item",
+      "required": false,
+      "kind": "select",
+      "options": [],
+      "default": "--Select--",
+      "note": "220 options (pay items list, e.g. --Select--, ACCUMULATED MEDICAL, ACCUMULATED MEDICAL BILLS)"
+    },
+    {
+      "label": "Whether Ambulance room as per section 45(4) Provided",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    },
+    {
+      "label": "Whether Canteen as per Section 46(1) Provided",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    },
+    {
+      "label": "Whether the canteen is run departmentally or through contractor",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    },
+    {
+      "label": "Whether Crèche as per section 48(1) Provided",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    },
+    {
+      "label": "Whether Shelters, Rest Rooms and Lunch Rooms as per section 47(1) Provided",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    },
+    {
+      "label": "Leave Encashment Pay Item",
+      "required": false,
+      "kind": "select",
+      "options": [],
+      "default": "--Select--",
+      "note": "220 options (pay items list, e.g. --Select--, ACCUMULATED MEDICAL, ACCUMULATED MEDICAL BILLS)"
+    },
+    {
+      "label": "Statutory bonus Pay Item",
+      "required": false,
+      "kind": "select",
+      "options": [],
+      "default": "--Select--",
+      "note": "220 options (pay items list, e.g. --Select--, ACCUMULATED MEDICAL, ACCUMULATED MEDICAL BILLS)"
+    },
+    {
+      "label": "Licence No.",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "Name of the Person Responsible for conduct and control of the Business",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "Designation of the Person Responsible for conduct and control of the Business",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "Residential Address of the Person Responsible for conduct and control of the Business",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "Telephone (O) of the Person Responsible for conduct and control of the Business",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "Telephone(R) of the Person Responsible for conduct and control of the Business",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "Mobile number of the Person Responsible for conduct and control of the Business",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "Email of the Person Responsible for conduct and control of the Business",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "Name of the Occupier",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "Designation of the Occupier",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "Residential Address of the Occupier",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "Telephone (O) of the Occupier",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "Telephone(R) of the Occupier",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "Mobile number of the Occupier",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "Email of the Occupier",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "Name of the Manager",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "Designation of the Manager",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "Residential Address of the Manager",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "Telephone (O) of the Manager",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "Telephone(R) of the Manager",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "Mobile number of the Person Responsible for conduct and control of the Business",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "Email of the Manager",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "Date of Commencement of Manufacturing Business",
+      "required": false,
+      "kind": "date"
+    },
+    {
+      "label": "No. of Days factory worked",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "Number of Safety Officers required to be appointed as per Sec. 40 B of Factories Act",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "Number of Welfare Officers required to be appointed as per Sec. 49(1) of Factories Act.",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "Number of Safety Officers actually appointed as per Sec. 40 B of Factories Act",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "Number of Welfare Officers actually appointed as per Sec. 49(1) of Factories Act.",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "Total Number of accidents that have taken place in the year",
+      "required": false,
+      "kind": "year"
+    },
+    {
+      "label": "Number of employees involved in such accidents",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "Total number of manday’s loss in such accidents",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "Number of employees returned to work within 48 hours of the accident",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "Number of employees returned to work after 48 hours of the accident without permanent/partial/total disablement",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "Number of employees returned to work after 48 hours of the accident with permanent/partial/total disablement",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "Number of employees involved in accidents which either immediately or later within 7 days resulted in death",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "No. of women workers for whom pre-natal confinement and post-natal confinement is provided by the employer with free of cost",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "No. of Women workers died before Delivery",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "No. of Women workers died after Delivery",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "No. of claims received for Confinement",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "No. of claims received for Miscarriage",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "No. of claims received for Illness",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "No. of claims received for Medical Bonus",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "No. of leaves sanctioned for Medical Bonus",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "No. of leaves rejected for Medical Bonus",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "Total benefit paid in Rupees for Medical Bonus",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "No. of Employees involved for Breach of contract",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "No. of Employees involved for Others(Particulars of Deductions)",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "Total amount of deduction made for Breach of contract",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "Total amount of deduction made for Others(Particulars of Deductions)",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "Percentage of bonus/ Ex-gratia declared",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "Date of Payment",
+      "required": false,
+      "kind": "date"
+    },
+    {
+      "label": "No. of days worked for contract labour",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "No. of man’ days worked for contract labour",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "No. of employees suspended during the year",
+      "required": false,
+      "kind": "year"
+    },
+    {
+      "label": "Amount of subsistence allowance paid",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "Place",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "Date",
+      "required": false,
+      "kind": "date"
+    },
+    {
+      "label": "Name of Authorise signatory",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "Designation of Authorise signatory",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "PDF",
+        "HTML",
+        "Excel (.xls)"
+      ],
+      "default": "Excel (.xls)"
+    }
+  ],
+  "notes": "Bottom bar: Generate | Options | Cancel. Options panel shows Save | Cancel (opens in place of the form). Options panel is very long (~85 fields): leave-type mappings, factory welfare yes/no checkboxes, pay-item mappings, and many free-text fields for occupier/manager details, accident and maternity statistics, signatory."
+}

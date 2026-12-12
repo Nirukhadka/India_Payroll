@@ -1,0 +1,55 @@
+{
+  "id": "form_12b",
+  "name": "FORM 12B",
+  "category": "MIS Reports",
+  "fields": [
+    {
+      "label": "Financial Year",
+      "required": true,
+      "kind": "select",
+      "options": [
+        "2026",
+        "2025",
+        "2024",
+        "2023",
+        "2022",
+        "2021",
+        "2020",
+        "2019",
+        "2018",
+        "2017"
+      ],
+      "error": "Please enter a valid value"
+    },
+    {
+      "label": "Employees",
+      "required": false,
+      "kind": "employees",
+      "options": [
+        "All Employees",
+        "Selected Employees"
+      ],
+      "default": "All Employees"
+    }
+  ],
+  "options": [
+    {
+      "label": "Display employees who are excluded from Settlement",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    },
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "HTML",
+        "PDF",
+        "Excel (.xls)"
+      ],
+      "default": "PDF"
+    }
+  ],
+  "notes": "Footer buttons: Generate | Generate Employee Wise | Options | Cancel. Note: This report will be downloaded for Resigned employees across all filter selection. If you are selecting current employee filter, then this report would be blank. 'Selected Employees' reveals an employee search/picker. Payroll month comes from the global header selector."
+}

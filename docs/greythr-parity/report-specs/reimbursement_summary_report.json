@@ -1,0 +1,53 @@
+{
+  "id": "reimbursement_summary_report",
+  "name": "Reimbursement Summary Report",
+  "category": "Reimbursement",
+  "fields": [
+    {
+      "label": "Reimbursement Items",
+      "required": true,
+      "kind": "multiselect",
+      "options": [],
+      "optionsNote": "Options loaded from tenant data (empty / no matches in reference tenant)",
+      "error": "Please select Reimbursement Item"
+    },
+    {
+      "label": "Group By",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "Employee",
+        "Item"
+      ],
+      "default": "Employee"
+    }
+  ],
+  "options": [
+    {
+      "label": "Transition Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "Cost Center",
+        "Department",
+        "Designation",
+        "Division",
+        "Grade",
+        "Location"
+      ],
+      "default": "Cost Center"
+    },
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "HTML",
+        "PDF",
+        "Excel (.xls)"
+      ],
+      "default": "PDF"
+    }
+  ],
+  "notes": "Footer buttons: Generate | Options | Cancel. Payroll month comes from the global header selector."
+}

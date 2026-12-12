@@ -1,0 +1,72 @@
+{
+  "id": "form_no_xxix_register_of_advances_deductions_for_damages_or_loss_and_fines",
+  "name": "Form No XXIX Register of Advances Deductions for Damages or Loss and Fines",
+  "category": "Labour Reports",
+  "fields": [
+    {
+      "label": "Month",
+      "required": true,
+      "kind": "select",
+      "options": [
+        "Dec 2026",
+        "Nov 2026",
+        "Oct 2026",
+        "Sep 2026",
+        "Aug 2026",
+        "Jul 2026",
+        "Jun 2026",
+        "May 2026",
+        "Apr 2026"
+      ],
+      "error": "Please enter a valid value"
+    },
+    {
+      "label": "Employees",
+      "required": false,
+      "kind": "employees",
+      "options": [
+        "All Employees",
+        "Selected Employees"
+      ],
+      "default": "All Employees"
+    }
+  ],
+  "options": [
+    {
+      "label": "Name and Address of the Establishment",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "Amount Paid",
+      "required": false,
+      "kind": "select",
+      "options": [],
+      "default": "None",
+      "note": "220 options (pay items list, e.g. None, ACCUMULATED MEDICAL, ACCUMULATED MEDICAL BILLS)"
+    },
+    {
+      "label": "Loan Item",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "LOAN PERQUISITE",
+        "LOAN",
+        "--Select--"
+      ],
+      "default": "--Select--"
+    },
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "HTML",
+        "PDF",
+        "Excels (.xlsx)"
+      ],
+      "default": "PDF"
+    }
+  ],
+  "notes": "Bottom bar: Generate | Options | Cancel. Options panel shows Save | Cancel (opens in place of the form)."
+}

@@ -1,0 +1,93 @@
+{
+  "id": "salary_revision_history",
+  "name": "Salary Revision History",
+  "category": "MIS Reports",
+  "fields": [
+    {
+      "label": "Employees",
+      "required": false,
+      "kind": "employees",
+      "options": [
+        "All Employees",
+        "Selected Employees"
+      ],
+      "default": "All Employees"
+    }
+  ],
+  "options": [
+    {
+      "label": "Category 1",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "None",
+        "Department",
+        "Cost Center",
+        "Designation",
+        "Division",
+        "Grade",
+        "Location"
+      ],
+      "default": "None"
+    },
+    {
+      "label": "Category 2",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "None",
+        "Department",
+        "Cost Center",
+        "Designation",
+        "Division",
+        "Grade",
+        "Location"
+      ],
+      "default": "None"
+    },
+    {
+      "label": "Number of revisions",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "All"
+      ],
+      "default": "2"
+    },
+    {
+      "label": "Show Modified Date",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    },
+    {
+      "label": "Show Modified By",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    },
+    {
+      "label": "Show Revision from Add Salary Page",
+      "required": false,
+      "kind": "checkbox",
+      "default": true
+    },
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "HTML",
+        "PDF",
+        "Excel (.xls)"
+      ],
+      "default": "Excel (.xls)"
+    }
+  ],
+  "notes": "Footer buttons: Generate | Options | Cancel. 'Selected Employees' reveals an employee search/picker. Payroll month comes from the global header selector."
+}

@@ -1,0 +1,79 @@
+{
+  "id": "form_11_register_of_adult_workers_factories_act_karnataka",
+  "name": "Form 11 - Register of Adult workers - Factories Act - Karnataka",
+  "category": "Factories Act - Karnataka",
+  "fields": [
+    {
+      "label": "Financial Year:",
+      "required": true,
+      "kind": "select",
+      "options": [
+        "2021",
+        "2022",
+        "2023",
+        "2024",
+        "2025",
+        "2026",
+        "2027",
+        "2028",
+        "2029",
+        "2030",
+        "2031"
+      ],
+      "error": "Please select Financial Year"
+    }
+  ],
+  "options": [
+    {
+      "label": "Employee Category1",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "Cost Center",
+        "Department",
+        "Designation",
+        "Division",
+        "Grade",
+        "Location"
+      ],
+      "default": "Designation"
+    },
+    {
+      "label": "Employee Category2",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "Cost Center",
+        "Department",
+        "Designation",
+        "Division",
+        "Grade",
+        "Location"
+      ],
+      "default": "Department"
+    },
+    {
+      "label": "Address",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "Permanent Address",
+        "Present Address",
+        "Contact Address"
+      ],
+      "default": "Contact Address"
+    },
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "HTML",
+        "PDF",
+        "Excel (.xls)"
+      ],
+      "default": "PDF"
+    }
+  ],
+  "notes": "Bottom bar: Generate | Options | Cancel. Options panel shows Save | Cancel (opens in place of the form)."
+}

@@ -1,0 +1,30 @@
+{
+  "id": "form_25_gratuity_nomination_form",
+  "name": "Form 25 - Gratuity Nomination Form",
+  "category": "MIS Reports",
+  "fields": [
+    {
+      "label": "Employees",
+      "required": false,
+      "kind": "employees",
+      "options": [
+        "All Employees",
+        "Selected Employees"
+      ],
+      "default": "All Employees"
+    }
+  ],
+  "options": [
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "HTML",
+        "PDF"
+      ],
+      "default": "PDF"
+    }
+  ],
+  "notes": "Footer buttons: Generate | Generate Employee Wise | Options | Cancel. Note: To download each employee's nomination as a separate PDF file, click 'Generate Employee wise'. 'Selected Employees' reveals an employee search/picker. Payroll month comes from the global header selector."
+}

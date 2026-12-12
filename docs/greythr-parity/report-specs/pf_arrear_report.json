@@ -1,0 +1,100 @@
+{
+  "id": "pf_arrear_report",
+  "name": "PF Arrear Report",
+  "category": "PF - Provident Fund",
+  "fields": [
+    {
+      "label": "Employees",
+      "required": false,
+      "kind": "employees",
+      "options": [
+        "All Employees",
+        "Selected Employees"
+      ],
+      "default": "All Employees"
+    }
+  ],
+  "options": [
+    {
+      "label": "Show Override Arrear Values",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    },
+    {
+      "label": "Arrear to be Paid",
+      "required": false,
+      "kind": "select",
+      "options": [],
+      "note": "219 options (pay items list, e.g. ACCUMULATED MEDICAL, ACCUMULATED MEDICAL BILLS, ACCUMULATED PT KERALA)"
+    },
+    {
+      "label": "Arrear Basic Paid",
+      "required": false,
+      "kind": "select",
+      "options": [],
+      "note": "219 options (pay items list, e.g. ACCUMULATED MEDICAL, ACCUMULATED MEDICAL BILLS, ACCUMULATED PT KERALA)"
+    },
+    {
+      "label": "Arrear Base Amount",
+      "required": false,
+      "kind": "select",
+      "options": [],
+      "note": "219 options (pay items list, e.g. ACCUMULATED MEDICAL, ACCUMULATED MEDICAL BILLS, ACCUMULATED PT KERALA)"
+    },
+    {
+      "label": "Employee PF",
+      "required": false,
+      "kind": "select",
+      "options": [],
+      "note": "219 options (pay items list, e.g. ACCUMULATED MEDICAL, ACCUMULATED MEDICAL BILLS, ACCUMULATED PT KERALA)"
+    },
+    {
+      "label": "Employer PF",
+      "required": false,
+      "kind": "select",
+      "options": [],
+      "note": "219 options (pay items list, e.g. ACCUMULATED MEDICAL, ACCUMULATED MEDICAL BILLS, ACCUMULATED PT KERALA)"
+    },
+    {
+      "label": "Family Pension Fund",
+      "required": false,
+      "kind": "select",
+      "options": [],
+      "note": "219 options (pay items list, e.g. ACCUMULATED MEDICAL, ACCUMULATED MEDICAL BILLS, ACCUMULATED PT KERALA)"
+    },
+    {
+      "label": "EPF Admin Charges",
+      "required": false,
+      "kind": "select",
+      "options": [],
+      "note": "219 options (pay items list, e.g. ACCUMULATED MEDICAL, ACCUMULATED MEDICAL BILLS, ACCUMULATED PT KERALA)"
+    },
+    {
+      "label": "EDLI Contribution",
+      "required": false,
+      "kind": "select",
+      "options": [],
+      "note": "219 options (pay items list, e.g. ACCUMULATED MEDICAL, ACCUMULATED MEDICAL BILLS, ACCUMULATED PT KERALA)"
+    },
+    {
+      "label": "EDLI Admin Charges",
+      "required": false,
+      "kind": "select",
+      "options": [],
+      "note": "219 options (pay items list, e.g. ACCUMULATED MEDICAL, ACCUMULATED MEDICAL BILLS, ACCUMULATED PT KERALA)"
+    },
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "HTML",
+        "PDF",
+        "Excel (.xls)"
+      ],
+      "default": "Excel (.xls)"
+    }
+  ],
+  "notes": "Bottom bar: Generate | Options | Cancel. Options panel shows Save | Cancel (opens in place of the form)."
+}

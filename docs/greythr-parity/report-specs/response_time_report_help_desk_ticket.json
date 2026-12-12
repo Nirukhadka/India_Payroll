@@ -1,0 +1,65 @@
+{
+  "id": "response_time_report_help_desk_ticket",
+  "name": "Response Time Report (Help Desk Ticket)",
+  "category": "Help Desk",
+  "fields": [
+    {
+      "label": "From Date",
+      "required": true,
+      "kind": "date",
+      "error": "Please Select From Date"
+    },
+    {
+      "label": "To Date",
+      "required": true,
+      "kind": "date",
+      "error": "Please Select To Date"
+    },
+    {
+      "label": "Ticket Status",
+      "required": true,
+      "kind": "select",
+      "options": [
+        "Accept",
+        "Closed",
+        "Resolve"
+      ],
+      "error": "Please Select Help Desk Ticket Status"
+    },
+    {
+      "label": "Ticket Category",
+      "required": true,
+      "kind": "select",
+      "options": [
+        "--Select Ticket Category --",
+        "All",
+        "Employee Information",
+        "Income Tax",
+        "Loans",
+        "Others",
+        "Payslip"
+      ],
+      "error": "Please Select Help Desk Ticket Category"
+    },
+    {
+      "label": "Show only tickets exceeding response time.",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    }
+  ],
+  "options": [
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "HTML",
+        "PDF",
+        "Excel (.xls)"
+      ],
+      "default": "PDF"
+    }
+  ],
+  "notes": "Bottom bar: Generate | Options | Cancel. Options panel shows Save | Cancel (opens in place of the form)."
+}

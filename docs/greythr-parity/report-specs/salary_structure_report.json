@@ -1,0 +1,26 @@
+{
+  "id": "salary_structure_report",
+  "name": "Salary Structure Report",
+  "category": "MIS Reports",
+  "fields": [
+    {
+      "label": "Pay Items",
+      "required": true,
+      "kind": "multiselect",
+      "error": "Please select Payroll Item",
+      "note": "Pay-item picker panel: buttons 'Mark Income', 'Mark Deduct', 'Payroll Group: All' filter, 'Clear All', then a checkbox list of every pay item (~240)."
+    }
+  ],
+  "options": [
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "Excel (.xls)"
+      ],
+      "default": "Excel (.xls)"
+    }
+  ],
+  "notes": "Footer buttons: Generate | Options | Cancel. Payroll month comes from the global header selector."
+}

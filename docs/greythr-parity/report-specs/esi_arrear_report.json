@@ -1,0 +1,30 @@
+{
+  "id": "esi_arrear_report",
+  "name": "ESI Arrear Report",
+  "category": "ESI - EMPLOYEES' STATE INSURANCE FUND",
+  "fields": [
+    {
+      "label": "Employees",
+      "required": false,
+      "kind": "employees",
+      "options": [
+        "All Employees",
+        "Selected Employees"
+      ],
+      "default": "All Employees"
+    }
+  ],
+  "options": [
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "HTML",
+        "PDF"
+      ],
+      "default": "PDF"
+    }
+  ],
+  "notes": "Footer buttons: Generate | Options | Cancel. 'Selected Employees' reveals an employee search/picker. Payroll month comes from the global header selector."
+}

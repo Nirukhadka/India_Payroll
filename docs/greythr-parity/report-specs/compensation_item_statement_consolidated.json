@@ -1,0 +1,56 @@
+{
+  "id": "compensation_item_statement_consolidated",
+  "name": "Compensation Item Statement - Consolidated",
+  "category": "MIS Reports",
+  "fields": [
+    {
+      "label": "Pay Item",
+      "required": true,
+      "kind": "select",
+      "optionsNote": "Truncated list: ~240 total (all pay items)",
+      "options": [
+        "ACCUMULATED MEDICAL",
+        "ACTUAL WORKDAYS",
+        "BASIC",
+        "BONUS",
+        "CONVEYANCE",
+        "DA",
+        "GROSS",
+        "HRA",
+        "NET PAY",
+        "SPECIAL ALLOWANCE"
+      ],
+      "error": "Please select Repository Item"
+    },
+    {
+      "label": "From Payroll",
+      "required": true,
+      "kind": "month",
+      "options": [],
+      "optionsNote": "Payroll months, newest first: Dec 2026 down to Apr 2026",
+      "error": "Please select From Payroll"
+    },
+    {
+      "label": "To Payroll",
+      "required": true,
+      "kind": "month",
+      "options": [],
+      "optionsNote": "Payroll months, newest first: Dec 2026 down to Apr 2026",
+      "error": "Please select To Payroll"
+    }
+  ],
+  "options": [
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "HTML",
+        "PDF",
+        "Excel (.xls)"
+      ],
+      "default": "PDF"
+    }
+  ],
+  "notes": "Footer buttons: Generate | Options | Cancel. Payroll month comes from the global header selector."
+}

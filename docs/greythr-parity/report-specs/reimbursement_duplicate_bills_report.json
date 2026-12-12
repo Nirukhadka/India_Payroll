@@ -1,0 +1,31 @@
+{
+  "id": "reimbursement_duplicate_bills_report",
+  "name": "Reimbursement Duplicate bills Report",
+  "category": "MIS Reports",
+  "fields": [
+    {
+      "label": "From Date",
+      "required": false,
+      "kind": "date"
+    },
+    {
+      "label": "To Date",
+      "required": false,
+      "kind": "date"
+    }
+  ],
+  "options": [
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "HTML",
+        "PDF",
+        "Excels (.xlsx)"
+      ],
+      "default": "Excels (.xlsx)"
+    }
+  ],
+  "notes": "Footer buttons: Generate | Options | Cancel. Payroll month comes from the global header selector."
+}

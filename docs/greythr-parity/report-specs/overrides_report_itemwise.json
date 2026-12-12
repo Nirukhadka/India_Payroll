@@ -1,0 +1,44 @@
+{
+  "id": "overrides_report_itemwise",
+  "name": "Overrides Report (ItemWise)",
+  "category": "MIS Reports",
+  "fields": [
+    {
+      "label": "Pay Items",
+      "required": true,
+      "kind": "multiselect",
+      "error": "Please select Repository Item",
+      "note": "Pay-item picker panel: buttons 'Mark Income', 'Mark Deduct', 'Payroll Group: All' filter, 'Clear All', then a checkbox list of every pay item (~240)."
+    },
+    {
+      "label": "Show only open override",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    },
+    {
+      "label": "Date Range",
+      "required": false,
+      "kind": "radio",
+      "options": [
+        "Current Month",
+        "All Months"
+      ],
+      "default": "Current Month"
+    }
+  ],
+  "options": [
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "HTML",
+        "PDF",
+        "Excel (.xls)"
+      ],
+      "default": "PDF"
+    }
+  ],
+  "notes": "Footer buttons: Generate | Options | Cancel. Payroll month comes from the global header selector."
+}

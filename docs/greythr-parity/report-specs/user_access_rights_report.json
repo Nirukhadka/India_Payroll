@@ -1,0 +1,37 @@
+{
+  "id": "user_access_rights_report",
+  "name": "User Access Rights Report",
+  "category": "HR Reports",
+  "fields": [
+    {
+      "label": "Report Type",
+      "required": true,
+      "kind": "select",
+      "options": [
+        "Summary report",
+        "Detailed report"
+      ],
+      "default": "Summary report"
+    }
+  ],
+  "options": [
+    {
+      "label": "Hide Inactive User",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    },
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "HTML",
+        "Excel (.xls)",
+        "PDF"
+      ],
+      "default": "Excel (.xls)"
+    }
+  ],
+  "notes": "Footer buttons: Generate | Options | Cancel. Payroll month comes from the global header selector."
+}

@@ -1,0 +1,54 @@
+{
+  "id": "exit_interview_checklist",
+  "name": "Exit Interview Checklist",
+  "category": "MIS Reports",
+  "fields": [
+    {
+      "label": "Employees",
+      "required": false,
+      "kind": "employees",
+      "options": [
+        "All Employees",
+        "Selected Employees"
+      ],
+      "default": "All Employees"
+    }
+  ],
+  "options": [
+    {
+      "label": "Hide Employee Signature",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    },
+    {
+      "label": "Hide Manager Signature",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    },
+    {
+      "label": "Hide HR Signature",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    },
+    {
+      "label": "Declaration Text",
+      "required": false,
+      "kind": "text",
+      "multiline": true
+    },
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "PDF",
+        "Excel (.xls)"
+      ],
+      "default": "PDF"
+    }
+  ],
+  "notes": "Footer buttons: Generate | Generate Employee Wise | Options | Cancel. Note: To generate the Exit Checklist Report for a specific resigned employee: Go to Selected Employees, move to Employee Search box, open the dropdown list and select the Resigned Employees filter, enter the employee's name or ID and choose the employee, then click Generate. 'Selected Employees' reveals an employee search/picker. Payroll month comes from the global header selector."
+}

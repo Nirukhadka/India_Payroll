@@ -1,0 +1,55 @@
+{
+  "id": "bonus_statement",
+  "name": "Bonus Statement",
+  "category": "MIS Reports",
+  "fields": [
+    {
+      "label": "Employees",
+      "required": false,
+      "kind": "employees",
+      "options": [
+        "All Employees",
+        "Selected Employees"
+      ],
+      "default": "All Employees"
+    }
+  ],
+  "options": [
+    {
+      "label": "Earned Wages Item",
+      "required": false,
+      "kind": "multiselect",
+      "optionsNote": "Truncated list: 219 total",
+      "options": [
+        "ACCUMULATED MEDICAL",
+        "ACCUMULATED MEDICAL BILLS",
+        "ACCUMULATED PT KERALA",
+        "ACCUMULATED PT TAMIL NADU",
+        "ACTUAL DAYS IN MONTH",
+        "ACTUAL PF BASIC",
+        "ACTUAL PT",
+        "ACTUAL WORKDAYS",
+        "ACUTAL MEDICAL EXEMPTION",
+        "AGE"
+      ]
+    },
+    {
+      "label": "Bonus Percent",
+      "required": false,
+      "kind": "number",
+      "default": "1.0"
+    },
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "HTML",
+        "PDF",
+        "Excel (.xls)"
+      ],
+      "default": "PDF"
+    }
+  ],
+  "notes": "Footer buttons: Generate | Options | Cancel. 'Selected Employees' reveals an employee search/picker. Payroll month comes from the global header selector."
+}

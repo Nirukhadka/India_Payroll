@@ -1,0 +1,77 @@
+{
+  "id": "esi_monthly_report_upload_format",
+  "name": "ESI Monthly Report Upload Format",
+  "category": "ESI - EMPLOYEES' STATE INSURANCE FUND",
+  "fields": [
+    {
+      "label": "ESI Filing Location",
+      "required": true,
+      "kind": "select",
+      "options": [],
+      "placeholder": "----ALL----",
+      "optionsNote": "Options loaded from tenant data (empty / no matches in reference tenant)",
+      "error": "Please select ESI filing location"
+    }
+  ],
+  "options": [
+    {
+      "label": "Show zero wages",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    },
+    {
+      "label": "Use decimals and comma separator for numerical values",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    },
+    {
+      "label": "Show Employer code",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    },
+    {
+      "label": "IP Number Column",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "ESI Number",
+        "Employee No"
+      ],
+      "default": "ESI Number"
+    },
+    {
+      "label": "Workdays component",
+      "required": false,
+      "kind": "select",
+      "optionsNote": "Truncated list: ~240 total (all pay items)",
+      "options": [
+        "ACCUMULATED MEDICAL",
+        "ACCUMULATED MEDICAL BILLS",
+        "ACTUAL DAYS IN MONTH",
+        "ACTUAL WORKDAYS",
+        "DAYS IN MONTH",
+        "EMP EFFECTIVE WORKDAYS",
+        "EMPLOYEE WORKDAYS",
+        "LEAVE DAYS",
+        "LOP",
+        "PAYROLL MONTH"
+      ],
+      "default": "ACCUMULATED MEDICAL"
+    },
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "HTML",
+        "PDF",
+        "Excel (.xls)"
+      ],
+      "default": "Excel (.xls)"
+    }
+  ],
+  "notes": "Footer buttons: Generate | Options | Cancel. Payroll month comes from the global header selector."
+}

@@ -1,0 +1,26 @@
+{
+  "id": "implementation_verification_report",
+  "name": "Implementation Verification Report",
+  "category": "MIS Reports",
+  "fields": [],
+  "options": [
+    {
+      "label": "Show Details",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    },
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "HTML",
+        "PDF",
+        "Excel (.xls)"
+      ],
+      "default": "Excel (.xls)"
+    }
+  ],
+  "notes": "Footer buttons: Generate | Options | Cancel. Form area is empty: only Generate | Options | Cancel. Form has no input fields; report runs for the current payroll month / whole organisation. Payroll month comes from the global header selector."
+}

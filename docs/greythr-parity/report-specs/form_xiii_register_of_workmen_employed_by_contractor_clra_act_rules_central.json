@@ -1,0 +1,82 @@
+{
+  "id": "form_xiii_register_of_workmen_employed_by_contractor_clra_act_rules_central",
+  "name": "Form XIII - Register of Workmen Employed by Contractor - CLRA Act & Rules - Central",
+  "category": "CLRA Act & Rules - Central",
+  "fields": [
+    {
+      "label": "Company",
+      "required": true,
+      "kind": "text",
+      "error": "Please select the Company",
+      "note": "static/unknown control: "
+    },
+    {
+      "label": "Principal Employer",
+      "required": true,
+      "kind": "select",
+      "options": [
+        "All"
+      ],
+      "error": "Please select the Principal Employer"
+    },
+    {
+      "label": "Establishment",
+      "required": true,
+      "kind": "select",
+      "options": [
+        "All"
+      ],
+      "error": "Please select the Establishment"
+    },
+    {
+      "label": "Nature Of Work",
+      "required": true,
+      "kind": "select",
+      "options": [
+        "All"
+      ],
+      "error": "Please select the Nature of Work"
+    },
+    {
+      "label": "Include employees who have left the organization",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    }
+  ],
+  "options": [
+    {
+      "label": "AGE ITEM",
+      "required": false,
+      "kind": "select",
+      "options": [],
+      "default": "TOTAL DEDUCTIONS",
+      "note": "219 options (pay items list, e.g. TOTAL DEDUCTIONS, ESI BASIC, GROSS)"
+    },
+    {
+      "label": "Employee Address Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "Contact Address",
+        "Present Address",
+        "Permanent Address",
+        "Spouse Address",
+        "Emergency Address"
+      ],
+      "default": "Contact Address"
+    },
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "HTML",
+        "PDF",
+        "Excel (.xls)"
+      ],
+      "default": "Excel (.xls)"
+    }
+  ],
+  "notes": "Bottom bar: Generate | Options | Cancel. Options panel shows Save | Cancel (opens in place of the form)."
+}

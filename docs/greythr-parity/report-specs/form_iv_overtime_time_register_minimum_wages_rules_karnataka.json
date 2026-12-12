@@ -1,0 +1,48 @@
+{
+  "id": "form_iv_overtime_time_register_minimum_wages_rules_karnataka",
+  "name": "Form IV - Overtime Time Register - Minimum Wages Rules - Karnataka",
+  "category": "Minimum Wages Rules - Karnataka",
+  "fields": [
+    {
+      "label": "Payroll",
+      "required": true,
+      "kind": "select",
+      "options": [
+        "Dec 2026",
+        "Nov 2026",
+        "Oct 2026",
+        "Sep 2026",
+        "Aug 2026",
+        "Jul 2026",
+        "Jun 2026",
+        "May 2026",
+        "Apr 2026"
+      ],
+      "error": "Please enter a valid value"
+    },
+    {
+      "label": "Employees",
+      "required": false,
+      "kind": "employees",
+      "options": [
+        "All Employees",
+        "Selected Employees"
+      ],
+      "default": "All Employees"
+    }
+  ],
+  "options": [
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "HTML",
+        "PDF",
+        "Excel (.xls)"
+      ],
+      "default": "Excel (.xls)"
+    }
+  ],
+  "notes": "Bottom bar: Generate | Options | Cancel. Options panel shows Save | Cancel (opens in place of the form)."
+}

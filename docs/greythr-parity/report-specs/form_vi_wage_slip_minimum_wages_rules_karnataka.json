@@ -1,0 +1,79 @@
+{
+  "id": "form_vi_wage_slip_minimum_wages_rules_karnataka",
+  "name": "Form VI - Wage slip - Minimum Wages Rules - Karnataka",
+  "category": "Minimum Wages Rules - Karnataka",
+  "fields": [
+    {
+      "label": "Payroll",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "Dec 2026",
+        "Nov 2026",
+        "Oct 2026",
+        "Sep 2026",
+        "Aug 2026",
+        "Jul 2026",
+        "Jun 2026",
+        "May 2026",
+        "Apr 2026"
+      ]
+    },
+    {
+      "label": "Employees",
+      "required": false,
+      "kind": "employees",
+      "options": [
+        "All Employees",
+        "Selected Employees"
+      ],
+      "default": "All Employees"
+    }
+  ],
+  "options": [
+    {
+      "label": "Mininum Rate Wages Item",
+      "required": false,
+      "kind": "select",
+      "options": [],
+      "default": "--Select--",
+      "note": "220 options (pay items list, e.g. --Select--, ACCUMULATED MEDICAL, ACCUMULATED MEDICAL BILLS)"
+    },
+    {
+      "label": "Gross Wages Item",
+      "required": false,
+      "kind": "select",
+      "options": [],
+      "default": "--Select--",
+      "note": "220 options (pay items list, e.g. --Select--, ACCUMULATED MEDICAL, ACCUMULATED MEDICAL BILLS)"
+    },
+    {
+      "label": "Deduction Wages Item",
+      "required": false,
+      "kind": "select",
+      "options": [],
+      "default": "--Select--",
+      "note": "220 options (pay items list, e.g. --Select--, ACCUMULATED MEDICAL, ACCUMULATED MEDICAL BILLS)"
+    },
+    {
+      "label": "Actual Wages Item",
+      "required": false,
+      "kind": "select",
+      "options": [],
+      "default": "--Select--",
+      "note": "220 options (pay items list, e.g. --Select--, ACCUMULATED MEDICAL, ACCUMULATED MEDICAL BILLS)"
+    },
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "HTML",
+        "PDF",
+        "Excel (.xls)"
+      ],
+      "default": "PDF"
+    }
+  ],
+  "notes": "Bottom bar: Generate | Options | Cancel. Options panel shows Save | Cancel (opens in place of the form)."
+}

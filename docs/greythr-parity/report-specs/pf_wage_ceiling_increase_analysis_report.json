@@ -1,0 +1,27 @@
+{
+  "id": "pf_wage_ceiling_increase_analysis_report",
+  "name": "PF Wage Ceiling Increase - Analysis Report",
+  "category": "PF - Provident Fund",
+  "fields": [
+    {
+      "label": "Display only employees whose PF deductions have changed",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    }
+  ],
+  "options": [
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "HTML",
+        "PDF",
+        "Excel (.xls)"
+      ],
+      "default": "Excel (.xls)"
+    }
+  ],
+  "notes": "Bottom bar: Generate | Options | Cancel. Options panel shows Save | Cancel (opens in place of the form)."
+}

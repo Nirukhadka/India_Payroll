@@ -1,0 +1,139 @@
+{
+  "id": "ctc_breakup_report",
+  "name": "CTC Breakup Report",
+  "category": "MIS Reports",
+  "fields": [
+    {
+      "label": "Revision Range",
+      "required": false,
+      "kind": "radio",
+      "options": [
+        "From",
+        "Latest",
+        "All"
+      ],
+      "default": "All"
+    },
+    {
+      "label": "Employees",
+      "required": false,
+      "kind": "employees",
+      "options": [
+        "All Employees",
+        "Selected Employees"
+      ],
+      "default": "All Employees"
+    }
+  ],
+  "options": [
+    {
+      "label": "Include revision percentage and difference",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    },
+    {
+      "label": "Calculate Difference & Percentage by Payout Date",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    },
+    {
+      "label": "Salary Item Group",
+      "required": false,
+      "kind": "multiselect",
+      "options": [
+        "NET PAY",
+        "GROSS",
+        "TOTAL DEDUCTIONS",
+        "SALARY MASTER",
+        "CALCULATION FIELDS",
+        "CTC ITEMS",
+        "PF RELATED ITEMS",
+        "ESI RELATED ITEMS",
+        "PROF TAX RELATED ITEMS",
+        "INCOME TAX RELATED ITEMS",
+        "PERQUISITE ITEMS",
+        "EXEMPTION ITEMS",
+        "OTHER PAYMENT ITEMS",
+        "SETTLEMENT RELATED ITEMS",
+        "PROJECTION ITEMS",
+        "MISCELLANEOUS ITEMS",
+        "REIMBURSEMENT ITEMS",
+        "LEAVE ENCASHMENT RELATED ITEMS",
+        "GRATUITY ITEMS",
+        "STATUTORY ITEMS",
+        "PF ARREAR RELATED ITEMS",
+        "EXCLUDE WEEKOFFS AND HOLIDAYS",
+        "ANNUAL ITEMS",
+        "EMPLOYEE WORKDAYS"
+      ]
+    },
+    {
+      "label": "Display Category 1",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "Cost Center",
+        "Department",
+        "Designation",
+        "Division",
+        "Grade",
+        "Location"
+      ],
+      "placeholder": "--Select--"
+    },
+    {
+      "label": "Display Category 2",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "Cost Center",
+        "Department",
+        "Designation",
+        "Division",
+        "Grade",
+        "Location"
+      ],
+      "placeholder": "--Select--"
+    },
+    {
+      "label": "Display Category 3",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "Cost Center",
+        "Department",
+        "Designation",
+        "Division",
+        "Grade",
+        "Location"
+      ],
+      "placeholder": "--Select--"
+    },
+    {
+      "label": "Show Modified Date",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    },
+    {
+      "label": "Show Modified By",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    },
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "HTML",
+        "PDF",
+        "Excel (.xls)"
+      ],
+      "default": "Excel (.xls)"
+    }
+  ],
+  "notes": "Footer buttons: Generate | Options | Cancel. 'Selected Employees' reveals an employee search/picker. Payroll month comes from the global header selector."
+}

@@ -1,0 +1,122 @@
+{
+  "id": "pf_monthly_statementv1",
+  "name": "PF - Monthly StatementV1",
+  "category": "PF - Provident Fund",
+  "fields": [
+    {
+      "label": "PF Filing Location",
+      "required": true,
+      "kind": "select",
+      "options": [
+        "----ALL----"
+      ],
+      "error": "Please select PF filing location"
+    },
+    {
+      "label": "Employee Category",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "Cost Center",
+        "Department",
+        "Designation",
+        "Division",
+        "Grade",
+        "Location"
+      ]
+    },
+    {
+      "label": "Sort Order",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "Employee No",
+        "Name",
+        "Pf No"
+      ],
+      "default": "Employee No"
+    },
+    {
+      "label": "Include employees who have left the organization",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    }
+  ],
+  "options": [
+    {
+      "label": "Show employees for whom PF is zero",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    },
+    {
+      "label": "Generate with PF arrears",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    },
+    {
+      "label": "Show With Admin Charge",
+      "required": false,
+      "kind": "checkbox",
+      "default": true
+    },
+    {
+      "label": "Calculate EPF inspection charges to PF exempted organization",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    },
+    {
+      "label": "Show Employee Work Days",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    },
+    {
+      "label": "Show LOP Days",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    },
+    {
+      "label": "Show Employee’s age",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    },
+    {
+      "label": "Wages Item",
+      "required": false,
+      "kind": "select",
+      "options": [],
+      "default": "GROSS",
+      "note": "219 options (pay items list, e.g. ACCUMULATED MEDICAL, ACCUMULATED MEDICAL BILLS, ACCUMULATED PT KERALA)"
+    },
+    {
+      "label": "Calculate Account No 2 PF Admin Charges on PF Basic",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    },
+    {
+      "label": "Compute minimum administrative charges for PF arrears separately",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    },
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "HTML",
+        "PDF",
+        "Excel (.xls)"
+      ],
+      "default": "PDF"
+    }
+  ],
+  "notes": "Bottom bar: Generate | Options | Cancel. Options panel shows Save | Cancel (opens in place of the form)."
+}

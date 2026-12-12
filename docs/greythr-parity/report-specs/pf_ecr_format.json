@@ -1,0 +1,88 @@
+{
+  "id": "pf_ecr_format",
+  "name": "PF - ECR Format",
+  "category": "PF - Provident Fund",
+  "fields": [
+    {
+      "label": "Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "Regular",
+        "New Joinees - With UAN",
+        "New Joinees - Without UAN",
+        "Exit Employees",
+        "Arrears",
+        "IW-1 Monthly Return"
+      ],
+      "default": "Regular"
+    },
+    {
+      "label": "Sort Order",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "Employee No",
+        "Name",
+        "UAN"
+      ],
+      "default": "UAN"
+    }
+  ],
+  "options": [
+    {
+      "label": "Show Employee No in Remarks",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    },
+    {
+      "label": "Show Employee Personal Email Address",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    },
+    {
+      "label": "Wages Item",
+      "required": false,
+      "kind": "select",
+      "options": [],
+      "default": "GROSS",
+      "note": "219 options (pay items list, e.g. ACCUMULATED MEDICAL, ACCUMULATED MEDICAL BILLS, ACCUMULATED PT KERALA)"
+    },
+    {
+      "label": "Refund of Advances",
+      "required": false,
+      "kind": "select",
+      "options": [],
+      "default": "--Select--",
+      "note": "220 options (pay items list, e.g. --Select--, ACCUMULATED MEDICAL, ACCUMULATED MEDICAL BILLS)"
+    },
+    {
+      "label": "Monthly Pay Component for IW",
+      "required": false,
+      "kind": "select",
+      "options": [],
+      "default": "GROSS",
+      "note": "219 options (pay items list, e.g. ACCUMULATED MEDICAL, ACCUMULATED MEDICAL BILLS, ACCUMULATED PT KERALA)"
+    },
+    {
+      "label": "Use Wages Item In PF ECR Text File",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    },
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "HTML",
+        "PDF",
+        "Excel (.xls)"
+      ],
+      "default": "Excel (.xls)"
+    }
+  ],
+  "notes": "Bottom bar: Generate | Options | Cancel. Options panel shows Save | Cancel (opens in place of the form). The form also has an inline 'Generate ECR File' button below Sort Order (produces the ECR text file); not clicked."
+}

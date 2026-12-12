@@ -1,0 +1,67 @@
+{
+  "id": "leave_encashment_report",
+  "name": "Leave Encashment Report",
+  "category": "Leave",
+  "fields": [
+    {
+      "label": "From",
+      "required": true,
+      "kind": "date",
+      "error": "Please select From Date"
+    },
+    {
+      "label": "To",
+      "required": true,
+      "kind": "date",
+      "error": "Please select To Date"
+    },
+    {
+      "label": "Leave Type",
+      "required": true,
+      "kind": "select",
+      "options": [
+        "ALL",
+        "Casual Leave",
+        "Work From Home"
+      ],
+      "error": "Please select Leave Type"
+    },
+    {
+      "label": "Employee Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "ALL",
+        "Current Employees",
+        "Past Employees",
+        "Selected Employees"
+      ],
+      "default": "ALL"
+    },
+    {
+      "label": "Sort Order",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "Employee No",
+        "Name"
+      ],
+      "default": "Employee No"
+    }
+  ],
+  "options": [
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "HTML",
+        "PDF",
+        "Excel (.xls)",
+        "Excels (.xlsx)"
+      ],
+      "default": "PDF"
+    }
+  ],
+  "notes": "Bottom bar: Generate | Options | Cancel. Options panel shows Save | Cancel (opens in place of the form)."
+}

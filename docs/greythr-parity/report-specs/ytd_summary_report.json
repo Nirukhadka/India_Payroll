@@ -1,0 +1,64 @@
+{
+  "id": "ytd_summary_report",
+  "name": "YTD Summary Report",
+  "category": "MIS Reports",
+  "fields": [
+    {
+      "label": "From Payroll",
+      "required": true,
+      "kind": "month",
+      "options": [],
+      "optionsNote": "Payroll months, newest first: Dec 2026 down to Apr 2026",
+      "error": "Please Select From Payroll"
+    },
+    {
+      "label": "To Payroll",
+      "required": true,
+      "kind": "month",
+      "options": [],
+      "optionsNote": "Payroll months, newest first: Dec 2026 down to Apr 2026",
+      "error": "Please select To Payroll"
+    },
+    {
+      "label": "Pay Items",
+      "required": true,
+      "kind": "multiselect",
+      "error": "Please Select Payroll Item",
+      "note": "Pay-item picker panel: buttons 'Mark Income', 'Mark Deduct', 'Payroll Group: All' filter, 'Clear All', then a checkbox list of every pay item (~240)."
+    },
+    {
+      "label": "Summary Type",
+      "required": false,
+      "kind": "radio",
+      "options": [
+        "Employee Wise Summary",
+        "Payroll Wise Summary"
+      ],
+      "default": "Employee Wise Summary"
+    },
+    {
+      "label": "Employees",
+      "required": false,
+      "kind": "employees",
+      "options": [
+        "All Employees",
+        "Selected Employees"
+      ],
+      "default": "All Employees"
+    }
+  ],
+  "options": [
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "HTML",
+        "PDF",
+        "Excels (.xlsx)"
+      ],
+      "default": "Excels (.xlsx)"
+    }
+  ],
+  "notes": "Footer buttons: Generate | Options | Cancel. 'Selected Employees' reveals an employee search/picker. Payroll month comes from the global header selector."
+}

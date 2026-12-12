@@ -1,0 +1,55 @@
+{
+  "id": "income_tax_statement",
+  "name": "Income Tax Statement",
+  "category": "Income Tax",
+  "fields": [
+    {
+      "label": "IT Statement As On",
+      "required": true,
+      "kind": "select",
+      "options": [
+        "Latest Payroll",
+        "Dec 2026",
+        "Nov 2026",
+        "Oct 2026",
+        "Sep 2026",
+        "Aug 2026",
+        "Jul 2026",
+        "Jun 2026",
+        "May 2026",
+        "Apr 2026"
+      ],
+      "error": "Please Select Payroll Month"
+    },
+    {
+      "label": "Employees",
+      "required": false,
+      "kind": "employees",
+      "options": [
+        "All Employees",
+        "Selected Employees"
+      ],
+      "default": "All Employees"
+    }
+  ],
+  "options": [
+    {
+      "label": "Display Employee Number and Name in the Header",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    },
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "HTML",
+        "PDF",
+        "Excels (.xlsx)"
+      ],
+      "default": "PDF"
+    }
+  ],
+  "notes": "Bottom bar: Generate | Generate Employee Wise | Email | Options | Cancel. Options panel shows Save | Cancel (opens in place of the form)."
+}

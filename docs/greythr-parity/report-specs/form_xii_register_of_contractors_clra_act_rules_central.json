@@ -1,0 +1,57 @@
+{
+  "id": "form_xii_register_of_contractors_clra_act_rules_central",
+  "name": "Form XII - Register of contractors - CLRA Act & Rules - Central",
+  "category": "CLRA Act & Rules - Central",
+  "fields": [
+    {
+      "label": "Contract Period From",
+      "required": true,
+      "kind": "date",
+      "error": "Please select the date"
+    },
+    {
+      "label": "Contract Period To",
+      "required": true,
+      "kind": "date",
+      "error": "Please select the date"
+    },
+    {
+      "label": "Principal Employer",
+      "required": true,
+      "kind": "text",
+      "error": "Please select the Principal Employer",
+      "note": "static/unknown control: "
+    },
+    {
+      "label": "Establishment",
+      "required": true,
+      "kind": "text",
+      "error": "Please select the Establishment",
+      "note": "static/unknown control: "
+    }
+  ],
+  "options": [
+    {
+      "label": "Place",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "Date",
+      "required": false,
+      "kind": "date"
+    },
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "HTML",
+        "PDF",
+        "Excel (.xls)"
+      ],
+      "default": "PDF"
+    }
+  ],
+  "notes": "Bottom bar: Generate | Options | Cancel. Options panel shows Save | Cancel (opens in place of the form)."
+}

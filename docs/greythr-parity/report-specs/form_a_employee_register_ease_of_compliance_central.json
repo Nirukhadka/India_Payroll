@@ -1,0 +1,64 @@
+{
+  "id": "form_a_employee_register_ease_of_compliance_central",
+  "name": "Form A - Employee Register - Ease of Compliance - Central",
+  "category": "Ease of Compliance - Central",
+  "fields": [
+    {
+      "label": "Month",
+      "required": true,
+      "kind": "month",
+      "options": [],
+      "optionsNote": "Payroll months, newest first: Dec 2026 down to Apr 2026",
+      "error": "Please select Payroll"
+    },
+    {
+      "label": "Employees",
+      "required": false,
+      "kind": "employees",
+      "options": [
+        "All Employees",
+        "Selected Employees"
+      ],
+      "default": "All Employees"
+    }
+  ],
+  "options": [
+    {
+      "label": "Name of Owner",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "Employee Category",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "Cost Center",
+        "Department",
+        "Designation",
+        "Division",
+        "Grade",
+        "Location"
+      ],
+      "default": "Cost Center"
+    },
+    {
+      "label": "Show Bank Details in Signature Column",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    },
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "HTML",
+        "PDF",
+        "Excel (.xls)"
+      ],
+      "default": "Excel (.xls)"
+    }
+  ],
+  "notes": "Footer buttons: Generate | Options | Cancel. 'Selected Employees' reveals an employee search/picker. Payroll month comes from the global header selector."
+}

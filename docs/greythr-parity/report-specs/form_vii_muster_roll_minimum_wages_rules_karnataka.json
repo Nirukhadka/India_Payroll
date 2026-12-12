@@ -1,0 +1,63 @@
+{
+  "id": "form_vii_muster_roll_minimum_wages_rules_karnataka",
+  "name": "Form VII - Muster Roll - Minimum Wages Rules - Karnataka",
+  "category": "Minimum Wages Rules - Karnataka",
+  "fields": [
+    {
+      "label": "Month",
+      "required": true,
+      "kind": "select",
+      "options": [
+        "Dec 2026",
+        "Nov 2026",
+        "Oct 2026",
+        "Sep 2026",
+        "Aug 2026",
+        "Jul 2026",
+        "Jun 2026",
+        "May 2026",
+        "Apr 2026"
+      ],
+      "error": "Please enter a valid value"
+    },
+    {
+      "label": "Employees",
+      "required": false,
+      "kind": "employees",
+      "options": [
+        "All Employees",
+        "Selected Employees"
+      ],
+      "default": "All Employees"
+    }
+  ],
+  "options": [
+    {
+      "label": "Nature Of Work",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "--Select--",
+        "Department",
+        "Cost Center",
+        "Designation",
+        "Division",
+        "Grade",
+        "Location"
+      ],
+      "default": "--Select--"
+    },
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "Excel (.xls)",
+        "HTML",
+        "PDF"
+      ],
+      "default": "Excel (.xls)"
+    }
+  ],
+  "notes": "Bottom bar: Generate | Options | Cancel. Options panel shows Save | Cancel (opens in place of the form)."
+}

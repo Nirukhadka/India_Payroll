@@ -1,0 +1,55 @@
+{
+  "id": "form_xx_register_of_deductions_for_damage_or_loss_clra_act_rules_central",
+  "name": "Form XX - Register of Deductions for Damage or Loss - CLRA Act & Rules - Central",
+  "category": "CLRA Act & Rules - Central",
+  "fields": [
+    {
+      "label": "Company",
+      "required": true,
+      "kind": "text",
+      "error": "Please select the Company",
+      "note": "static/unknown control: "
+    },
+    {
+      "label": "Principal Employer",
+      "required": true,
+      "kind": "select",
+      "options": [
+        "All"
+      ],
+      "error": "Please select the Principal Employer"
+    },
+    {
+      "label": "Establishment",
+      "required": true,
+      "kind": "select",
+      "options": [
+        "All"
+      ],
+      "error": "Please select the Establishment"
+    },
+    {
+      "label": "Nature Of Work",
+      "required": true,
+      "kind": "select",
+      "options": [
+        "All"
+      ],
+      "error": "Please select the Nature of Work"
+    }
+  ],
+  "options": [
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "HTML",
+        "PDF",
+        "Excel (.xls)"
+      ],
+      "default": "PDF"
+    }
+  ],
+  "notes": "Bottom bar: Generate | Options | Cancel. Options panel shows Save | Cancel (opens in place of the form)."
+}

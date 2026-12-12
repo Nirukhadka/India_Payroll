@@ -1,0 +1,86 @@
+{
+  "id": "anniversary_report",
+  "name": "Anniversary Report",
+  "category": "HR Reports",
+  "fields": [
+    {
+      "label": "From",
+      "required": true,
+      "kind": "date",
+      "error": "Please select From Date"
+    },
+    {
+      "label": "To",
+      "required": true,
+      "kind": "date",
+      "error": "Please select To Date"
+    },
+    {
+      "label": "Type",
+      "required": true,
+      "kind": "select",
+      "options": [
+        "Marriage Anniversary",
+        "Joining Anniversary",
+        "Birth Anniversary"
+      ],
+      "default": "Marriage Anniversary"
+    }
+  ],
+  "options": [
+    {
+      "label": "Employee Transition 1",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "Cost Center",
+        "Department",
+        "Designation",
+        "Division",
+        "Grade",
+        "Location"
+      ],
+      "default": "Cost Center"
+    },
+    {
+      "label": "Employee Transition 2",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "Cost Center",
+        "Department",
+        "Designation",
+        "Division",
+        "Grade",
+        "Location"
+      ],
+      "default": "Cost Center"
+    },
+    {
+      "label": "Employee Transition 3",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "Cost Center",
+        "Department",
+        "Designation",
+        "Division",
+        "Grade",
+        "Location"
+      ],
+      "default": "Cost Center"
+    },
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "HTML",
+        "PDF",
+        "Excel (.xls)"
+      ],
+      "default": "PDF"
+    }
+  ],
+  "notes": "Footer buttons: Generate | Options | Cancel. Payroll month comes from the global header selector."
+}

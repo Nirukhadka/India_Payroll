@@ -1,0 +1,39 @@
+{
+  "id": "form_c_register_of_loan_recoveries_ease_of_compliance_central",
+  "name": "Form C - Register of Loan/Recoveries - Ease of Compliance - Central",
+  "category": "Ease of Compliance - Central",
+  "fields": [
+    {
+      "label": "Month",
+      "required": true,
+      "kind": "month",
+      "options": [],
+      "optionsNote": "Payroll months, newest first: Dec 2026 down to Apr 2026",
+      "error": "Please enter a valid value"
+    },
+    {
+      "label": "Employees",
+      "required": false,
+      "kind": "employees",
+      "options": [
+        "All Employees",
+        "Selected Employees"
+      ],
+      "default": "All Employees"
+    }
+  ],
+  "options": [
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "Excel (.xls)",
+        "HTML",
+        "PDF"
+      ],
+      "default": "PDF"
+    }
+  ],
+  "notes": "Footer buttons: Generate | Options | Cancel. 'Selected Employees' reveals an employee search/picker. Payroll month comes from the global header selector."
+}

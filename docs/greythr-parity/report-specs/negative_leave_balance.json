@@ -1,0 +1,68 @@
+{
+  "id": "negative_leave_balance",
+  "name": "Negative Leave Balance",
+  "category": "Leave",
+  "fields": [
+    {
+      "label": "Date",
+      "required": true,
+      "kind": "date",
+      "error": "Please select Date"
+    },
+    {
+      "label": "Leave Type",
+      "required": true,
+      "kind": "select",
+      "options": [
+        "All",
+        "Annual Leave",
+        "Casual Leave",
+        "Comp - Off",
+        "Loss Of Pay",
+        "Maternity Leave",
+        "Paternity Leave",
+        "Restricted Holiday",
+        "Sick Leave",
+        "Work From Home"
+      ],
+      "error": "Please select Leave Type"
+    },
+    {
+      "label": "Employee Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "All",
+        "Current Employees",
+        "Past Employees",
+        "Selected Employees"
+      ],
+      "default": "All"
+    },
+    {
+      "label": "Sort Order",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "Employee No",
+        "Name"
+      ],
+      "default": "Employee No"
+    }
+  ],
+  "options": [
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "HTML",
+        "PDF",
+        "Excel (.xls)",
+        "Excels (.xlsx)"
+      ],
+      "default": "PDF"
+    }
+  ],
+  "notes": "Bottom bar: Generate | Options | Cancel. Options panel shows Save | Cancel (opens in place of the form)."
+}

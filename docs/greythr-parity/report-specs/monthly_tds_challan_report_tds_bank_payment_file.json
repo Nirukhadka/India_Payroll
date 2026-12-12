@@ -1,0 +1,134 @@
+{
+  "id": "monthly_tds_challan_report_tds_bank_payment_file",
+  "name": "Monthly TDS challan report - TDS Bank Payment File",
+  "category": "Income Tax",
+  "fields": [
+    {
+      "label": "Select Payroll",
+      "required": true,
+      "kind": "select",
+      "options": [
+        "Dec 2026",
+        "Nov 2026",
+        "Oct 2026",
+        "Sep 2026",
+        "Aug 2026",
+        "Jul 2026",
+        "Jun 2026",
+        "May 2026",
+        "Apr 2026"
+      ],
+      "error": "Please Select Payroll Month"
+    },
+    {
+      "label": "Bank template",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "ICICI Bank",
+        "Citi Bank",
+        "HSBC Bank",
+        "Mizou Bank",
+        "BNP Bank",
+        "DBS Bank",
+        "Kotak Mahindra Bank"
+      ],
+      "default": "ICICI Bank"
+    },
+    {
+      "label": "Bank Template Output Format",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "Excel",
+        "CSV"
+      ],
+      "default": "Excel"
+    }
+  ],
+  "options": [
+    {
+      "label": "TAX PAYER NAME",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "Email address",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "Phone Number",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "Debit account number",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "Address line 1",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "Address line 2",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "Address line 3",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "Address line 4",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "State",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "District",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "City",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "PIN Code",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "Bank Fee",
+      "required": false,
+      "kind": "number",
+      "default": "0"
+    },
+    {
+      "label": "Show Section 234E",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    },
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "HTML",
+        "PDF"
+      ],
+      "default": "PDF"
+    }
+  ],
+  "notes": "Bottom bar: Generate | Options | Cancel. Options panel shows Save | Cancel (opens in place of the form). The form also has an inline 'Generate Bank Transfer' button below Bank Template Output Format (produces the bank payment file); not clicked."
+}

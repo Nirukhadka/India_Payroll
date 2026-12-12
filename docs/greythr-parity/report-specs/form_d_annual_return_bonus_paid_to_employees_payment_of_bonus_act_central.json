@@ -1,0 +1,106 @@
+{
+  "id": "form_d_annual_return_bonus_paid_to_employees_payment_of_bonus_act_central",
+  "name": "Form D - Annual Return bonus paid to employees - Payment of Bonus Act - Central",
+  "category": "Payment of Bonus Act - Central",
+  "fields": [
+    {
+      "label": "From Date",
+      "required": true,
+      "kind": "date",
+      "error": "Please enter a valid value"
+    },
+    {
+      "label": "To Date",
+      "required": true,
+      "kind": "date",
+      "error": "Please enter a valid value"
+    }
+  ],
+  "options": [
+    {
+      "label": "Due Date",
+      "required": false,
+      "kind": "text",
+      "default": "Yes/No"
+    },
+    {
+      "label": "Bonus Basic Item",
+      "required": false,
+      "kind": "multiselect",
+      "optionsNote": "Truncated list: ~219 pay items",
+      "options": [
+        "NET PAY",
+        "GROSS",
+        "BASIC",
+        "BASIC ARREARS",
+        "BASIC REVERSAL",
+        "DA"
+      ]
+    },
+    {
+      "label": "Bonus Eligible Amount",
+      "required": false,
+      "kind": "number",
+      "default": "10000"
+    },
+    {
+      "label": "Bonus Base Limit",
+      "required": false,
+      "kind": "number",
+      "default": "3500"
+    },
+    {
+      "label": "Bonus Percentage",
+      "required": false,
+      "kind": "number",
+      "default": "20"
+    },
+    {
+      "label": "Bonus Eligible Workdays",
+      "required": false,
+      "kind": "number",
+      "default": "30"
+    },
+    {
+      "label": "Whether bonus has been paid to all the employees, if not, reasons for non-payment",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "Settlement if any, reached under Section 18(1) or 12(3) of the Industrial Disputes Act, 1947 with date",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "Other Bonus Item",
+      "required": false,
+      "kind": "select",
+      "optionsNote": "Truncated list: ~219 pay items",
+      "options": [
+        "NET PAY",
+        "GROSS",
+        "BASIC",
+        "BASIC ARREARS",
+        "BASIC REVERSAL",
+        "DA",
+        "DA ARREARS",
+        "DA REVERSAL",
+        "HRA",
+        "HRA ARREARS"
+      ],
+      "default": "NET PAY"
+    },
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "HTML",
+        "PDF",
+        "Excel (.xls)"
+      ],
+      "default": "PDF"
+    }
+  ],
+  "notes": "Footer buttons: Generate | Options | Cancel. Payroll month comes from the global header selector."
+}

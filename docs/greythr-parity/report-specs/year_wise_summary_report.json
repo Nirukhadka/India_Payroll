@@ -1,0 +1,94 @@
+{
+  "id": "year_wise_summary_report",
+  "name": "Year Wise Summary Report",
+  "category": "Leave",
+  "fields": [
+    {
+      "label": "Period",
+      "required": false,
+      "kind": "radio",
+      "options": [
+        "Year",
+        "Date Range"
+      ],
+      "default": "Year"
+    },
+    {
+      "label": "Year:",
+      "required": true,
+      "kind": "select",
+      "options": [
+        "2021",
+        "2022",
+        "2023",
+        "2024",
+        "2025",
+        "2026",
+        "2027",
+        "2028",
+        "2029",
+        "2030",
+        "2031"
+      ],
+      "error": "Please enter a valid value"
+    },
+    {
+      "label": "Leave Type",
+      "required": true,
+      "kind": "select",
+      "options": [
+        "All",
+        "Annual Leave",
+        "Casual Leave",
+        "Comp - Off",
+        "Loss Of Pay",
+        "Maternity Leave",
+        "Paternity Leave",
+        "Restricted Holiday",
+        "Sick Leave",
+        "Work From Home"
+      ],
+      "error": "Please select leave type."
+    },
+    {
+      "label": "Employee Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "All",
+        "Current Employees",
+        "Past Employees",
+        "Selected Employees"
+      ],
+      "default": "All"
+    }
+  ],
+  "options": [
+    {
+      "label": "Display Category",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "Cost Center",
+        "Department",
+        "Designation",
+        "Division",
+        "Grade",
+        "Location"
+      ],
+      "default": "Cost Center"
+    },
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "HTML",
+        "PDF",
+        "Excel (.xls)"
+      ],
+      "default": "PDF"
+    }
+  ],
+  "notes": "Bottom bar: Generate | Options | Cancel. Options panel shows Save | Cancel (opens in place of the form). Top of form has two unlabelled radios 'Year' (default) and 'Date Range' (label 'Period' added here); choosing Date Range presumably swaps the Year picker for From/To dates (not toggled, read-only)."
+}

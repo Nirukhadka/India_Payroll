@@ -1,0 +1,62 @@
+{
+  "id": "income_tax_worksheet",
+  "name": "Income Tax Worksheet",
+  "category": "Income Tax",
+  "fields": [
+    {
+      "label": "Tax Regime",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "New Regime",
+        "Old Regime",
+        "ALL"
+      ],
+      "default": "New Regime"
+    },
+    {
+      "label": "Employees",
+      "required": false,
+      "kind": "employees",
+      "options": [
+        "All Employees",
+        "Selected Employees"
+      ],
+      "default": "All Employees"
+    }
+  ],
+  "options": [
+    {
+      "label": "Employee Category",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "Cost Center",
+        "Department",
+        "Designation",
+        "Division",
+        "Grade",
+        "Location"
+      ],
+      "default": "Cost Center"
+    },
+    {
+      "label": "Show Resigned Employees",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    },
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "HTML",
+        "PDF",
+        "Excels (.xlsx)"
+      ],
+      "default": "Excels (.xlsx)"
+    }
+  ],
+  "notes": "Bottom bar: Generate | Options | Cancel. Options panel shows Save | Cancel (opens in place of the form)."
+}

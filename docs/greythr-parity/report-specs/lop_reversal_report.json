@@ -1,0 +1,47 @@
+{
+  "id": "lop_reversal_report",
+  "name": "LOP Reversal Report",
+  "category": "MIS Reports",
+  "fields": [
+    {
+      "label": "From Payroll",
+      "required": true,
+      "kind": "month",
+      "options": [],
+      "optionsNote": "Payroll months, newest first: Dec 2026 down to Apr 2026",
+      "error": "Please Select From Payroll"
+    },
+    {
+      "label": "To Payroll",
+      "required": true,
+      "kind": "month",
+      "options": [],
+      "optionsNote": "Payroll months, newest first: Dec 2026 down to Apr 2026",
+      "error": "Please select To Payroll"
+    },
+    {
+      "label": "Employees",
+      "required": false,
+      "kind": "employees",
+      "options": [
+        "All Employees",
+        "Selected Employees"
+      ],
+      "default": "All Employees"
+    }
+  ],
+  "options": [
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "HTML",
+        "PDF",
+        "Excels (.xlsx)"
+      ],
+      "default": "Excels (.xlsx)"
+    }
+  ],
+  "notes": "Footer buttons: Generate | Options | Cancel. 'Selected Employees' reveals an employee search/picker. Payroll month comes from the global header selector."
+}

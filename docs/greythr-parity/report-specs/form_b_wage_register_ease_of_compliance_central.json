@@ -1,0 +1,229 @@
+{
+  "id": "form_b_wage_register_ease_of_compliance_central",
+  "name": "Form B - Wage Register - Ease of Compliance - Central",
+  "category": "Ease of Compliance - Central",
+  "fields": [
+    {
+      "label": "Month",
+      "required": true,
+      "kind": "month",
+      "options": [],
+      "optionsNote": "Payroll months, newest first: Dec 2026 down to Apr 2026",
+      "error": "Please select Payroll"
+    },
+    {
+      "label": "Date of Payment",
+      "required": false,
+      "kind": "date"
+    },
+    {
+      "label": "Employees",
+      "required": false,
+      "kind": "employees",
+      "options": [
+        "All Employees",
+        "Selected Employees"
+      ],
+      "default": "All Employees"
+    }
+  ],
+  "options": [
+    {
+      "label": "Name of Owner",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "Minimun wage Rate (Minimum Basic)",
+      "required": false,
+      "kind": "select",
+      "optionsNote": "Truncated list: ~219 pay items",
+      "options": [
+        "ACCUMULATED MEDICAL",
+        "ACCUMULATED MEDICAL BILLS",
+        "ACTUAL DAYS IN MONTH"
+      ]
+    },
+    {
+      "label": "Minimun wage Rate (DA)",
+      "required": false,
+      "kind": "select",
+      "optionsNote": "Truncated list: ~219 pay items",
+      "options": [
+        "ACCUMULATED MEDICAL",
+        "ACCUMULATED MEDICAL BILLS",
+        "ACTUAL DAYS IN MONTH"
+      ]
+    },
+    {
+      "label": "Optional Employer Share PF Welfare Fund item (in addition to Employer PF)",
+      "required": false,
+      "kind": "select",
+      "optionsNote": "Truncated list: ~220 pay items",
+      "options": [
+        "ACCUMULATED MEDICAL",
+        "ACCUMULATED MEDICAL BILLS",
+        "ACTUAL DAYS IN MONTH"
+      ],
+      "placeholder": "--Select--"
+    },
+    {
+      "label": "Minimun wage Rate (Overtime)",
+      "required": false,
+      "kind": "select",
+      "optionsNote": "Truncated list: ~219 pay items",
+      "options": [
+        "ACCUMULATED MEDICAL",
+        "ACCUMULATED MEDICAL BILLS",
+        "ACTUAL DAYS IN MONTH"
+      ],
+      "default": "ACCUMULATED MEDICAL"
+    },
+    {
+      "label": "Employee Skills",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "Cost Center",
+        "Department",
+        "Designation",
+        "Division",
+        "Grade",
+        "Location"
+      ],
+      "default": "Cost Center"
+    },
+    {
+      "label": "Rate of Wage",
+      "required": false,
+      "kind": "select",
+      "optionsNote": "Truncated list: ~219 pay items",
+      "options": [
+        "ACCUMULATED MEDICAL",
+        "ACCUMULATED MEDICAL BILLS",
+        "ACTUAL DAYS IN MONTH"
+      ],
+      "default": "ACCUMULATED MEDICAL"
+    },
+    {
+      "label": "Overtime Hours Worked",
+      "required": false,
+      "kind": "select",
+      "optionsNote": "Truncated list: ~219 pay items",
+      "options": [
+        "ACCUMULATED MEDICAL",
+        "ACCUMULATED MEDICAL BILLS",
+        "ACTUAL DAYS IN MONTH"
+      ],
+      "default": "ACCUMULATED MEDICAL"
+    },
+    {
+      "label": "Basic",
+      "required": false,
+      "kind": "select",
+      "optionsNote": "Truncated list: ~219 pay items",
+      "options": [
+        "ACCUMULATED MEDICAL",
+        "ACCUMULATED MEDICAL BILLS",
+        "ACTUAL DAYS IN MONTH"
+      ],
+      "default": "ACCUMULATED MEDICAL"
+    },
+    {
+      "label": "Special Basic",
+      "required": false,
+      "kind": "select",
+      "optionsNote": "Truncated list: ~219 pay items",
+      "options": [
+        "ACCUMULATED MEDICAL",
+        "ACCUMULATED MEDICAL BILLS",
+        "ACTUAL DAYS IN MONTH"
+      ],
+      "default": "ACCUMULATED MEDICAL"
+    },
+    {
+      "label": "DA",
+      "required": false,
+      "kind": "select",
+      "optionsNote": "Truncated list: ~219 pay items",
+      "options": [
+        "ACCUMULATED MEDICAL",
+        "ACCUMULATED MEDICAL BILLS",
+        "ACTUAL DAYS IN MONTH"
+      ],
+      "default": "ACCUMULATED MEDICAL"
+    },
+    {
+      "label": "Payments Overtime",
+      "required": false,
+      "kind": "select",
+      "optionsNote": "Truncated list: ~219 pay items",
+      "options": [
+        "ACCUMULATED MEDICAL",
+        "ACCUMULATED MEDICAL BILLS",
+        "ACTUAL DAYS IN MONTH"
+      ],
+      "default": "ACCUMULATED MEDICAL"
+    },
+    {
+      "label": "HRA",
+      "required": false,
+      "kind": "select",
+      "optionsNote": "Truncated list: ~219 pay items",
+      "options": [
+        "ACCUMULATED MEDICAL",
+        "ACCUMULATED MEDICAL BILLS",
+        "ACTUAL DAYS IN MONTH"
+      ],
+      "default": "ACCUMULATED MEDICAL"
+    },
+    {
+      "label": "Society",
+      "required": false,
+      "kind": "select",
+      "optionsNote": "Truncated list: ~219 pay items",
+      "options": [
+        "ACCUMULATED MEDICAL",
+        "ACCUMULATED MEDICAL BILLS",
+        "ACTUAL DAYS IN MONTH"
+      ],
+      "default": "ACCUMULATED MEDICAL"
+    },
+    {
+      "label": "Insurance",
+      "required": false,
+      "kind": "select",
+      "optionsNote": "Truncated list: ~219 pay items",
+      "options": [
+        "ACCUMULATED MEDICAL",
+        "ACCUMULATED MEDICAL BILLS",
+        "ACTUAL DAYS IN MONTH"
+      ],
+      "default": "ACCUMULATED MEDICAL"
+    },
+    {
+      "label": "Recoveries",
+      "required": false,
+      "kind": "select",
+      "optionsNote": "Truncated list: ~219 pay items",
+      "options": [
+        "ACCUMULATED MEDICAL",
+        "ACCUMULATED MEDICAL BILLS",
+        "ACTUAL DAYS IN MONTH"
+      ],
+      "default": "ACCUMULATED MEDICAL"
+    },
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "PDF",
+        "HTML",
+        "Excel (.xls)"
+      ],
+      "default": "PDF"
+    }
+  ],
+  "notes": "Footer buttons: Generate | Options | Cancel. 'Selected Employees' reveals an employee search/picker. Payroll month comes from the global header selector."
+}

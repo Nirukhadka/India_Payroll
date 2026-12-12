@@ -1,0 +1,88 @@
+{
+  "id": "form_v_register_of_wages_minimum_wages_rules_karnataka",
+  "name": "Form V - Register of wages - Minimum Wages Rules - Karnataka",
+  "category": "Minimum Wages Rules - Karnataka",
+  "fields": [
+    {
+      "label": "Month",
+      "required": true,
+      "kind": "select",
+      "options": [
+        "Dec 2026",
+        "Nov 2026",
+        "Oct 2026",
+        "Sep 2026",
+        "Aug 2026",
+        "Jul 2026",
+        "Jun 2026",
+        "May 2026",
+        "Apr 2026"
+      ],
+      "error": "Please enter a valid value"
+    },
+    {
+      "label": "Employees",
+      "required": false,
+      "kind": "employees",
+      "options": [
+        "All Employees",
+        "Selected Employees"
+      ],
+      "default": "All Employees"
+    }
+  ],
+  "options": [
+    {
+      "label": "Minimum rates of wages payable",
+      "required": false,
+      "kind": "select",
+      "options": [],
+      "default": "ACCUMULATED MEDICAL",
+      "note": "219 options (pay items list, e.g. ACCUMULATED MEDICAL, ACCUMULATED MEDICAL BILLS, ACCUMULATED PT KERALA)"
+    },
+    {
+      "label": "Show Wording ''As Per Minimum Wages Act'' in Minimum Rates Of Wages Column",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    },
+    {
+      "label": "Other Deductions",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "EDLI CONTRIBUTION.",
+        "EMPLOYER ESI CONTRIBUTION",
+        "EMPLOYER NPS DEDUCTION",
+        "EMPLOYER PF CON",
+        "EPF ADMIN CHARGES.",
+        "ESI",
+        "INCOME TAX",
+        "LABOUR WELFARE FUND",
+        "LOAN",
+        "NOTICE PERIOD RECOVERY",
+        "OTHER DEDUCTION",
+        "OTHER LOAN",
+        "PF",
+        "PF ARREARS",
+        "PROF TAX",
+        "SALARY ADVANCE",
+        "TOTAL DEDUCTIONS",
+        "VPF"
+      ],
+      "default": "EDLI CONTRIBUTION."
+    },
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "Excel (.xls)",
+        "HTML",
+        "PDF"
+      ],
+      "default": "PDF"
+    }
+  ],
+  "notes": "Bottom bar: Generate | Options | Cancel. Options panel shows Save | Cancel (opens in place of the form)."
+}

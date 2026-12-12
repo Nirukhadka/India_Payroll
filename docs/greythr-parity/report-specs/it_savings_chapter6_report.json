@@ -1,0 +1,91 @@
+{
+  "id": "it_savings_chapter6_report",
+  "name": "IT Savings Chapter6 Report",
+  "category": "Income Tax",
+  "fields": [
+    {
+      "label": "Tax Year",
+      "required": true,
+      "kind": "select",
+      "options": [
+        "2026",
+        "2025"
+      ],
+      "error": "Please select Tax Year"
+    },
+    {
+      "label": "Section",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "123",
+        "124(1)",
+        "124(3)",
+        "124(5)",
+        "126",
+        "127",
+        "128",
+        "129",
+        "130",
+        "131",
+        "132",
+        "133",
+        "135",
+        "137",
+        "153(2)(a)",
+        "153(2)(b)",
+        "154"
+      ]
+    },
+    {
+      "label": "Description",
+      "required": false,
+      "kind": "select",
+      "options": [],
+      "note": "82 options, e.g. 5 Years of Fixed Deposit in Schedule Bank, 5 Years of Fixed Deposit in Scheduled Bank, Additional Interest on Housing loan borrowed as on 1st Apr 2019"
+    },
+    {
+      "label": "Sort By",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "Description",
+        "Employee No",
+        "Name",
+        "Section"
+      ],
+      "default": "Description"
+    },
+    {
+      "label": "Employee Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "All",
+        "Current Employees",
+        "Past Employees"
+      ],
+      "default": "All"
+    }
+  ],
+  "options": [
+    {
+      "label": "Show Remarks",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    },
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "HTML",
+        "PDF",
+        "Excel (.xlsx)"
+      ],
+      "default": "Excel (.xlsx)"
+    }
+  ],
+  "notes": "Bottom bar: Generate | Options | Cancel. Options panel shows Save | Cancel (opens in place of the form). Section and Description are select2 pickers (likely multi-select; Description lists 82 IT savings items)."
+}

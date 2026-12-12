@@ -1,0 +1,105 @@
+{
+  "id": "loan_details_report",
+  "name": "Loan Details Report",
+  "category": "Loan",
+  "fields": [
+    {
+      "label": "From",
+      "required": true,
+      "kind": "month",
+      "options": [],
+      "optionsNote": "Payroll months, newest first: Dec 2026 down to Apr 2026",
+      "error": "Please Select From Payroll"
+    },
+    {
+      "label": "To",
+      "required": true,
+      "kind": "month",
+      "options": [],
+      "optionsNote": "Payroll months, newest first: Dec 2026 down to Apr 2026",
+      "error": "Please select To Payroll"
+    },
+    {
+      "label": "Loan",
+      "required": false,
+      "kind": "multiselect",
+      "options": [
+        "LOAN"
+      ]
+    },
+    {
+      "label": "Loan Details",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "Principal, Perquisite and Interest",
+        "Principal and Interest",
+        "Perquisite"
+      ],
+      "default": "Principal, Perquisite and Interest"
+    },
+    {
+      "label": "Group By",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "Grade",
+        "Designation",
+        "Cost Center",
+        "Employee No",
+        "Department",
+        "Location",
+        "Division",
+        "None"
+      ]
+    }
+  ],
+  "options": [
+    {
+      "label": "Do not show closed loans",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    },
+    {
+      "label": "Category 1",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "Department",
+        "Cost Center",
+        "Designation",
+        "Division",
+        "Grade",
+        "Location"
+      ],
+      "placeholder": "--Select--"
+    },
+    {
+      "label": "Category 2",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "Department",
+        "Cost Center",
+        "Designation",
+        "Division",
+        "Grade",
+        "Location"
+      ],
+      "placeholder": "--Select--"
+    },
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "HTML",
+        "PDF",
+        "Excels (.xlsx)"
+      ],
+      "default": "Excels (.xlsx)"
+    }
+  ],
+  "notes": "Footer buttons: Generate | Options | Cancel. Payroll month comes from the global header selector."
+}

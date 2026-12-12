@@ -1,0 +1,40 @@
+{
+  "id": "payroll_anomalies_report",
+  "name": "Payroll Anomalies Report",
+  "category": "MIS Reports",
+  "fields": [
+    {
+      "label": "Filter Criteria",
+      "required": true,
+      "kind": "select",
+      "options": [
+        "Employee Information",
+        "Position History"
+      ],
+      "default": "Employee Information"
+    },
+    {
+      "label": "Employees",
+      "required": false,
+      "kind": "employees",
+      "options": [
+        "All Employees",
+        "Selected Employees"
+      ],
+      "default": "All Employees"
+    }
+  ],
+  "options": [
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "HTML",
+        "Excels (.xlsx)"
+      ],
+      "default": "Excels (.xlsx)"
+    }
+  ],
+  "notes": "Footer buttons: Generate | Options | Cancel. Note: This report highlights employees with missing or invalid data across key statutory and operational fields (PF eligibility, ESI eligibility, bank details, PAN, Aadhaar linkage, etc.) to help payroll/HR teams fix data gaps that could cause statutory non-compliance (PF/UAN/ESI missing), payroll processing errors (bank or PAN missing) or inaccurate reporting/tax calculations. 'Selected Employees' reveals an employee search/picker. Payroll month comes from the global header selector."
+}

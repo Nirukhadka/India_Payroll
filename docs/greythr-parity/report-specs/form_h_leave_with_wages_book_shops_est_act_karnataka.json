@@ -1,0 +1,104 @@
+{
+  "id": "form_h_leave_with_wages_book_shops_est_act_karnataka",
+  "name": "Form H - Leave with wages book - Shops & Est. Act - Karnataka",
+  "category": "Shops & Est Act - Karnataka",
+  "fields": [
+    {
+      "label": "From Date",
+      "required": true,
+      "kind": "date",
+      "error": "Please select From Date"
+    },
+    {
+      "label": "To Date",
+      "required": true,
+      "kind": "date",
+      "error": "Please select To Date"
+    },
+    {
+      "label": "Employees",
+      "required": false,
+      "kind": "employees",
+      "options": [
+        "All Employees",
+        "Selected Employees"
+      ],
+      "default": "All Employees"
+    }
+  ],
+  "options": [
+    {
+      "label": "Earned Leave Catgegory",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "Sick Leave",
+        "Loss Of Pay",
+        "Casual Leave",
+        "Maternity Leave",
+        "Annual Leave",
+        "Comp - Off",
+        "Restricted Holiday",
+        "Paternity Leave",
+        "Work From Home"
+      ],
+      "default": "Sick Leave"
+    },
+    {
+      "label": "Sick Leave Catgegory",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "Sick Leave",
+        "Loss Of Pay",
+        "Casual Leave",
+        "Maternity Leave",
+        "Annual Leave",
+        "Comp - Off",
+        "Restricted Holiday",
+        "Paternity Leave",
+        "Work From Home"
+      ],
+      "default": "Sick Leave"
+    },
+    {
+      "label": "Work Days Component",
+      "required": false,
+      "kind": "select",
+      "optionsNote": "Truncated list: ~219 pay items",
+      "options": [
+        "TOTAL DEDUCTIONS",
+        "ESI BASIC",
+        "GROSS",
+        "BASIC ARREARS",
+        "HRA",
+        "CONVEYANCE"
+      ],
+      "default": "TOTAL DEDUCTIONS"
+    },
+    {
+      "label": "Leave Wages Pay Item",
+      "required": false,
+      "kind": "select",
+      "optionsNote": "Truncated list: ~219 pay items",
+      "options": [
+        "ACCUMULATED MEDICAL",
+        "ACCUMULATED MEDICAL BILLS",
+        "ACTUAL DAYS IN MONTH"
+      ],
+      "default": "ACCUMULATED MEDICAL"
+    },
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "HTML",
+        "PDF",
+        "Excel (.xls)"
+      ],
+      "default": "PDF"
+    }
+  ],
+  "notes": "Footer buttons: Generate | Options | Cancel. 'Selected Employees' reveals an employee search/picker. Payroll month comes from the global header selector."
+}

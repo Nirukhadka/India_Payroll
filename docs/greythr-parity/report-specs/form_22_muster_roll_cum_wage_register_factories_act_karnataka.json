@@ -1,0 +1,82 @@
+{
+  "id": "form_22_muster_roll_cum_wage_register_factories_act_karnataka",
+  "name": "Form 22 - Muster Roll cum Wage register - Factories Act - Karnataka",
+  "category": "Factories Act - Karnataka",
+  "fields": [
+    {
+      "label": "Attendance Cycle",
+      "required": true,
+      "kind": "select",
+      "options": [
+        "No Attendance Cycle",
+        "Default Attendance Cycle"
+      ],
+      "error": "Please Select The Attendance Cycle"
+    },
+    {
+      "label": "Month",
+      "required": true,
+      "kind": "select",
+      "options": [
+        "Dec 2026",
+        "Nov 2026",
+        "Oct 2026",
+        "Sep 2026",
+        "Aug 2026",
+        "Jul 2026",
+        "Jun 2026",
+        "May 2026",
+        "Apr 2026"
+      ],
+      "error": "Please select Payroll"
+    },
+    {
+      "label": "Company",
+      "required": true,
+      "kind": "select",
+      "options": [
+        "Not Available"
+      ],
+      "error": "Please select the Company"
+    },
+    {
+      "label": "Principal Employer",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "All"
+      ]
+    },
+    {
+      "label": "Establishment",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "All"
+      ]
+    },
+    {
+      "label": "Employees",
+      "required": false,
+      "kind": "employees",
+      "options": [
+        "All Employees",
+        "Selected Employees"
+      ],
+      "default": "All Employees"
+    }
+  ],
+  "options": [
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "HTML",
+        "Excel (.xls)"
+      ],
+      "default": "Excel (.xls)"
+    }
+  ],
+  "notes": "Bottom bar: Generate | Options | Cancel. Options panel shows Save | Cancel (opens in place of the form)."
+}

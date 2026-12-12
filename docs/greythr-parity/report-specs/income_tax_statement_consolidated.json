@@ -1,0 +1,41 @@
+{
+  "id": "income_tax_statement_consolidated",
+  "name": "Income Tax Statement - Consolidated",
+  "category": "Income Tax",
+  "fields": [
+    {
+      "label": "Tax Year",
+      "required": true,
+      "kind": "select",
+      "options": [
+        "2026",
+        "2025"
+      ],
+      "error": "Please select Tax Year"
+    },
+    {
+      "label": "Employee Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "All",
+        "Current Employees",
+        "Past Employees"
+      ],
+      "default": "All"
+    }
+  ],
+  "options": [
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "HTML",
+        "Excel (.xls)"
+      ],
+      "default": "Excel (.xls)"
+    }
+  ],
+  "notes": "Bottom bar: Generate | Options | Cancel. Options panel shows Save | Cancel (opens in place of the form)."
+}

@@ -1,0 +1,72 @@
+{
+  "id": "user_activity_log_report",
+  "name": "User Activity Log Report",
+  "category": "MIS Reports",
+  "fields": [
+    {
+      "label": "From Date",
+      "required": true,
+      "kind": "date",
+      "error": "Please specify valid From Date."
+    },
+    {
+      "label": "To Date",
+      "required": true,
+      "kind": "date",
+      "error": "Please specify valid To Date."
+    },
+    {
+      "label": "User",
+      "required": false,
+      "kind": "multiselect",
+      "optionsNote": "Truncated list: list of all users (login names / employee numbers)",
+      "options": [
+        "All",
+        "system",
+        "cadmin"
+      ]
+    },
+    {
+      "label": "Category",
+      "required": false,
+      "kind": "multiselect",
+      "optionsNote": "Truncated list: hundreds of activity categories (alphabetical)",
+      "options": [
+        "All",
+        "API Details",
+        "Aadhaar Card Details",
+        "Add Asset",
+        "Add Employee",
+        "Add Holiday",
+        "Add Payroll",
+        "Add Mail Template",
+        "Add Bulletin",
+        "Add Claims Item"
+      ]
+    },
+    {
+      "label": "Employees",
+      "required": false,
+      "kind": "employees",
+      "options": [
+        "All Employees",
+        "Selected Employees"
+      ],
+      "default": "All Employees"
+    }
+  ],
+  "options": [
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "HTML",
+        "PDF",
+        "Excels (.xlsx)"
+      ],
+      "default": "Excels (.xlsx)"
+    }
+  ],
+  "notes": "Footer buttons: Generate | Options | Cancel. Note: View detailed system activity logs with advanced filters to find relevant actions faster. If the report takes too long to generate, try downloading in smaller batches. 'Selected Employees' reveals an employee search/picker. Payroll month comes from the global header selector."
+}

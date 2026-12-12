@@ -1,0 +1,69 @@
+{
+  "id": "employee_master_information_report",
+  "name": "Employee Master information Report",
+  "category": "MIS Reports",
+  "fields": [
+    {
+      "label": "Employees",
+      "required": false,
+      "kind": "employees",
+      "options": [
+        "All Employees",
+        "Selected Employees"
+      ],
+      "default": "All Employees"
+    }
+  ],
+  "options": [
+    {
+      "label": "Employee Declaration Text",
+      "required": false,
+      "kind": "text",
+      "multiline": true,
+      "default": "I, (Employee Name), declare that all provided information is true. I have no criminal convictions and was not dismissed for misconduct in past jobs. False information may lead to termination or resignation. I understand my CTC and terms."
+    },
+    {
+      "label": "Signatory Title 1",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "Signatory Title 2",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "Signatory Title 3",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "Signatory Title 4",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "Include For Office Use - Documents collected section",
+      "required": false,
+      "kind": "checkbox",
+      "default": true
+    },
+    {
+      "label": "Hide field with no data",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    },
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "PDF",
+        "HTML"
+      ],
+      "default": "HTML"
+    }
+  ],
+  "notes": "Footer buttons: Generate | Generate Employee Wise | Options | Cancel. Note: To download each employee's nomination as a separate PDF file, click 'Generate Employee wise'. 'Selected Employees' reveals an employee search/picker. Payroll month comes from the global header selector."
+}

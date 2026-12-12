@@ -1,0 +1,50 @@
+{
+  "id": "transitionwise_head_count_report",
+  "name": "Transitionwise Head Count Report",
+  "category": "HR Reports",
+  "fields": [
+    {
+      "label": "Payroll",
+      "required": true,
+      "kind": "month",
+      "options": [],
+      "optionsNote": "Payroll months, newest first: Dec 2026 down to Apr 2026",
+      "error": "Please select payroll"
+    },
+    {
+      "label": "Employee Category",
+      "required": true,
+      "kind": "groupBy",
+      "options": [
+        "Location",
+        "Grade",
+        "Division",
+        "Designation",
+        "Department",
+        "Cost Center"
+      ],
+      "placeholder": "--Select Group By--",
+      "error": "Please select category"
+    }
+  ],
+  "options": [
+    {
+      "label": "Consider Multi Company Option",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    },
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "HTML",
+        "PDF",
+        "Excel (.xls)"
+      ],
+      "default": "PDF"
+    }
+  ],
+  "notes": "Footer buttons: Generate | Options | Cancel. Payroll month comes from the global header selector."
+}

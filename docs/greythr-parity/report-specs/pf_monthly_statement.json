@@ -1,0 +1,126 @@
+{
+  "id": "pf_monthly_statement",
+  "name": "PF - Monthly Statement",
+  "category": "PF - Provident Fund",
+  "fields": [
+    {
+      "label": "PF Filing Location",
+      "required": true,
+      "kind": "select",
+      "options": [
+        "----ALL----"
+      ],
+      "error": "Please select PF filing location"
+    },
+    {
+      "label": "Employee Category",
+      "required": true,
+      "kind": "select",
+      "options": [
+        "Cost Center",
+        "Department",
+        "Designation",
+        "Division",
+        "Grade",
+        "Location"
+      ],
+      "error": "Please select category type"
+    },
+    {
+      "label": "Sort Order",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "Employee No",
+        "Name",
+        "Pf No"
+      ]
+    },
+    {
+      "label": "Include employees who have left the organization",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    }
+  ],
+  "options": [
+    {
+      "label": "PF Admin Percentage",
+      "required": false,
+      "kind": "number",
+      "default": "1.10"
+    },
+    {
+      "label": "Percentage of EDLI",
+      "required": false,
+      "kind": "number",
+      "default": "0.50"
+    },
+    {
+      "label": "EDLI Admin Percentage",
+      "required": false,
+      "kind": "number",
+      "default": "0.005"
+    },
+    {
+      "label": "Calc EDLI on Full",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    },
+    {
+      "label": "Show employees for whom PF is zero",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    },
+    {
+      "label": "Calc PF Admin Percentage on EPS Gross",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    },
+    {
+      "label": "Calculate PF EDLI Admin Charges under Challan No. 22 on full PF Basic",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    },
+    {
+      "label": "Admin Percentage Item",
+      "required": false,
+      "kind": "select",
+      "options": [],
+      "default": "TOTAL DEDUCTIONS",
+      "note": "219 options (pay items list, e.g. TOTAL DEDUCTIONS, ESI BASIC, GROSS)"
+    },
+    {
+      "label": "EDLI Percentage Item",
+      "required": false,
+      "kind": "select",
+      "options": [],
+      "default": "TOTAL DEDUCTIONS",
+      "note": "219 options (pay items list, e.g. TOTAL DEDUCTIONS, ESI BASIC, GROSS)"
+    },
+    {
+      "label": "EDLI Admin Percentage Item",
+      "required": false,
+      "kind": "select",
+      "options": [],
+      "default": "TOTAL DEDUCTIONS",
+      "note": "219 options (pay items list, e.g. TOTAL DEDUCTIONS, ESI BASIC, GROSS)"
+    },
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "HTML",
+        "PDF",
+        "Excel (.xls)"
+      ],
+      "default": "PDF"
+    }
+  ],
+  "notes": "Bottom bar: Generate | Options | Cancel. Options panel shows Save | Cancel (opens in place of the form)."
+}

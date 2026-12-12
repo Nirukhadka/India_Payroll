@@ -1,0 +1,45 @@
+{
+  "id": "proof_of_investment_declaration",
+  "name": "Proof Of Investment Declaration",
+  "category": "Income Tax",
+  "fields": [
+    {
+      "label": "Financial Year",
+      "required": true,
+      "kind": "select",
+      "options": [
+        "2026",
+        "2025"
+      ],
+      "error": "Please select Financial Year"
+    },
+    {
+      "label": "Employees",
+      "required": false,
+      "kind": "employees",
+      "options": [
+        "All Employees",
+        "Selected Employees"
+      ],
+      "default": "All Employees"
+    }
+  ],
+  "options": [
+    {
+      "label": "List of employees who has declared POI with zero values",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    },
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "Excels (.xlsx)"
+      ],
+      "default": "Excels (.xlsx)"
+    }
+  ],
+  "notes": "Bottom bar: Generate | Options | Cancel. Options panel shows Save | Cancel (opens in place of the form)."
+}

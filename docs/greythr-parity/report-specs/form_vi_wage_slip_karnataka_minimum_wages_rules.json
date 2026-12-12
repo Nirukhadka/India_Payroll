@@ -1,0 +1,39 @@
+{
+  "id": "form_vi_wage_slip_karnataka_minimum_wages_rules",
+  "name": "Form VI - Wage Slip - Karnataka Minimum Wages Rules",
+  "category": "Labour Reports",
+  "fields": [
+    {
+      "label": "Employees",
+      "required": false,
+      "kind": "employees",
+      "options": [
+        "All Employees",
+        "Selected Employees"
+      ],
+      "default": "All Employees"
+    }
+  ],
+  "options": [
+    {
+      "label": "Rate Of Wages",
+      "required": false,
+      "kind": "select",
+      "options": [],
+      "default": "ACCUMULATED MEDICAL",
+      "note": "219 options (pay items list, e.g. ACCUMULATED MEDICAL, ACCUMULATED MEDICAL BILLS, ACCUMULATED PT KERALA)"
+    },
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "HTML",
+        "PDF",
+        "Excel (.xls)"
+      ],
+      "default": "PDF"
+    }
+  ],
+  "notes": "Bottom bar: Generate | Options | Cancel. Options panel shows Save | Cancel (opens in place of the form)."
+}

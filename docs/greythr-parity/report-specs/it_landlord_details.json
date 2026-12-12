@@ -1,0 +1,52 @@
+{
+  "id": "it_landlord_details",
+  "name": "IT Landlord Details",
+  "category": "Income Tax",
+  "fields": [
+    {
+      "label": "Financial Year",
+      "required": true,
+      "kind": "select",
+      "options": [
+        "2026",
+        "2025"
+      ],
+      "error": "Please select Financial Year"
+    },
+    {
+      "label": "Sort By",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "Employee No",
+        "Name"
+      ],
+      "default": "Employee No"
+    },
+    {
+      "label": "Employee Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "ALL",
+        "Current Employees",
+        "Past Employees"
+      ],
+      "default": "ALL"
+    }
+  ],
+  "options": [
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "HTML",
+        "PDF",
+        "Excel (.xls)"
+      ],
+      "default": "PDF"
+    }
+  ],
+  "notes": "Bottom bar: Generate | Options | Cancel. Options panel shows Save | Cancel (opens in place of the form)."
+}

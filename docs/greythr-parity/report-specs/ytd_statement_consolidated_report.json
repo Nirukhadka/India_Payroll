@@ -1,0 +1,127 @@
+{
+  "id": "ytd_statement_consolidated_report",
+  "name": "YTD Statement Consolidated Report",
+  "category": "MIS Reports",
+  "fields": [
+    {
+      "label": "Pay Item",
+      "required": true,
+      "kind": "multiselect",
+      "optionsNote": "Truncated list: ~240 total (all pay items)",
+      "options": [
+        "ACCUMULATED MEDICAL",
+        "ACTUAL WORKDAYS",
+        "BASIC",
+        "BONUS",
+        "CONVEYANCE",
+        "DA",
+        "GROSS",
+        "HRA",
+        "NET PAY",
+        "SPECIAL ALLOWANCE"
+      ],
+      "error": "Please select Pay Item"
+    },
+    {
+      "label": "From Payroll",
+      "required": true,
+      "kind": "month",
+      "options": [],
+      "optionsNote": "Payroll months, newest first: Dec 2026 down to Apr 2026",
+      "error": "Please Select From Payroll"
+    },
+    {
+      "label": "To Payroll",
+      "required": true,
+      "kind": "month",
+      "options": [],
+      "optionsNote": "Payroll months, newest first: Dec 2026 down to Apr 2026",
+      "error": "Please select To Payroll"
+    },
+    {
+      "label": "Employees",
+      "required": false,
+      "kind": "employees",
+      "options": [
+        "All Employees",
+        "Selected Employees"
+      ],
+      "default": "All Employees"
+    }
+  ],
+  "options": [
+    {
+      "label": "Category 1",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "Department",
+        "Cost Center",
+        "Designation",
+        "Division",
+        "Grade",
+        "Location"
+      ],
+      "placeholder": "--Select--"
+    },
+    {
+      "label": "Category 2",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "Department",
+        "Cost Center",
+        "Designation",
+        "Division",
+        "Grade",
+        "Location"
+      ],
+      "placeholder": "--Select--"
+    },
+    {
+      "label": "Category 3",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "Department",
+        "Cost Center",
+        "Designation",
+        "Division",
+        "Grade",
+        "Location"
+      ],
+      "placeholder": "--Select--"
+    },
+    {
+      "label": "Category 4",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "Department",
+        "Cost Center",
+        "Designation",
+        "Division",
+        "Grade",
+        "Location"
+      ],
+      "placeholder": "--Select--"
+    },
+    {
+      "label": "Show Total",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    },
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "HTML",
+        "Excels (.xlsx)"
+      ],
+      "default": "Excels (.xlsx)"
+    }
+  ],
+  "notes": "Footer buttons: Generate | Options | Cancel. 'Selected Employees' reveals an employee search/picker. Payroll month comes from the global header selector."
+}

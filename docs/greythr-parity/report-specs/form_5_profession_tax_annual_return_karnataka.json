@@ -1,0 +1,56 @@
+{
+  "id": "form_5_profession_tax_annual_return_karnataka",
+  "name": "FORM 5 - Profession Tax Annual Return - Karnataka",
+  "category": "PT - Profession Tax",
+  "fields": [
+    {
+      "label": "Location",
+      "required": true,
+      "kind": "select",
+      "options": [
+        "Karnataka"
+      ],
+      "error": "Please select Location"
+    },
+    {
+      "label": "Date",
+      "required": true,
+      "kind": "date",
+      "error": "Please select Date"
+    }
+  ],
+  "options": [
+    {
+      "label": "Form 5 Certificate Number",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "Form 5 Prof. Tax Authorized Signatory Name",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "Form 5 Prof. Tax Authorized Signatory Person Designation",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "Form 5 - PTO Circle No",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "HTML",
+        "PDF",
+        "Excel (.xls)"
+      ],
+      "default": "PDF"
+    }
+  ],
+  "notes": "Footer buttons: Generate | Options | Cancel. Payroll month comes from the global header selector."
+}

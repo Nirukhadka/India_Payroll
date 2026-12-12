@@ -1,0 +1,71 @@
+{
+  "id": "esi_challan_report",
+  "name": "ESI - Challan Report",
+  "category": "ESI - EMPLOYEES' STATE INSURANCE FUND",
+  "fields": [
+    {
+      "label": "ESI Challan Date",
+      "required": true,
+      "kind": "date",
+      "error": "Please select ESI Challan Date"
+    },
+    {
+      "label": "Transition",
+      "required": true,
+      "kind": "multiselect",
+      "error": "Please select Group by field"
+    },
+    {
+      "label": "Show Triplicate Report",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    }
+  ],
+  "options": [
+    {
+      "label": "ESI Bank Name",
+      "required": false,
+      "kind": "text",
+      "default": "STATE BANK OF INDIA"
+    },
+    {
+      "label": "ESI Challan Number",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "In Favour of ESI Fund",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "ESI Account Number1",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "Sl. No. Bank's Scroll",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "Include past employees",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    },
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "HTML",
+        "PDF",
+        "Excel (.xls)"
+      ],
+      "default": "PDF"
+    }
+  ],
+  "notes": "Footer buttons: Generate | Options | Cancel. Payroll month comes from the global header selector."
+}

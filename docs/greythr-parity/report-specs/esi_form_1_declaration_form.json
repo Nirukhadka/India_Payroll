@@ -1,0 +1,30 @@
+{
+  "id": "esi_form_1_declaration_form",
+  "name": "ESI Form 1 Declaration Form",
+  "category": "ESI - EMPLOYEES' STATE INSURANCE FUND",
+  "fields": [
+    {
+      "label": "Employees",
+      "required": false,
+      "kind": "employees",
+      "options": [
+        "All Employees",
+        "Selected Employees"
+      ],
+      "default": "All Employees"
+    }
+  ],
+  "options": [
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "HTML",
+        "PDF"
+      ],
+      "default": "PDF"
+    }
+  ],
+  "notes": "Footer buttons: Generate | Generate Employee Wise | Options | Cancel. Note: To download each employee's nomination as a separate PDF file, click 'Generate Employee wise' 'Selected Employees' reveals an employee search/picker. Payroll month comes from the global header selector."
+}

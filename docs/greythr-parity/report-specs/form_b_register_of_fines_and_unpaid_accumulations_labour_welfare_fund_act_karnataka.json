@@ -1,0 +1,78 @@
+{
+  "id": "form_b_register_of_fines_and_unpaid_accumulations_labour_welfare_fund_act_karnataka",
+  "name": "Form B - Register Of Fines And Unpaid Accumulations - Labour Welfare Fund Act - Karnataka",
+  "category": "Labour Welfare Fund Act - Karnataka",
+  "fields": [
+    {
+      "label": "Calendar Year",
+      "required": true,
+      "kind": "select",
+      "options": [
+        "2026",
+        "2025",
+        "2024",
+        "2023",
+        "2022",
+        "2021",
+        "2020",
+        "2019",
+        "2018",
+        "2017",
+        "2016",
+        "2015",
+        "2014",
+        "2013",
+        "2012"
+      ],
+      "error": "Please enter a valid value"
+    },
+    {
+      "label": "Employees",
+      "required": false,
+      "kind": "employees",
+      "options": [
+        "All Employees",
+        "Selected Employees"
+      ],
+      "default": "All Employees"
+    }
+  ],
+  "options": [
+    {
+      "label": "Basic Wages Item",
+      "required": false,
+      "kind": "select",
+      "options": [],
+      "default": "BASIC",
+      "note": "219 options (pay items list, e.g. ACCUMULATED MEDICAL, ACCUMULATED MEDICAL BILLS, ACCUMULATED PT KERALA)"
+    },
+    {
+      "label": "Overtime Wages Item",
+      "required": false,
+      "kind": "select",
+      "options": [],
+      "default": "ACCUMULATED MEDICAL",
+      "note": "219 options (pay items list, e.g. ACCUMULATED MEDICAL, ACCUMULATED MEDICAL BILLS, ACCUMULATED PT KERALA)"
+    },
+    {
+      "label": "Dearness and other allowance Item",
+      "required": false,
+      "kind": "select",
+      "options": [],
+      "default": "DA",
+      "note": "219 options (pay items list, e.g. ACCUMULATED MEDICAL, ACCUMULATED MEDICAL BILLS, ACCUMULATED PT KERALA)"
+    },
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "HTML",
+        "PDF",
+        "Excel (.xls)"
+      ],
+      "default": "PDF"
+    }
+  ],
+  "notes": "Bottom bar: Generate | Options | Cancel. Options panel shows Save | Cancel (opens in place of the form)."
+}

@@ -1,0 +1,56 @@
+{
+  "id": "form_i_register_of_fines_minimum_wages_rules_karnataka",
+  "name": "Form I - Register of Fines - Minimum Wages Rules - Karnataka",
+  "category": "Minimum Wages Rules - Karnataka",
+  "fields": [
+    {
+      "label": "Payroll",
+      "required": true,
+      "kind": "select",
+      "options": [
+        "Dec 2026",
+        "Nov 2026",
+        "Oct 2026",
+        "Sep 2026",
+        "Aug 2026",
+        "Jul 2026",
+        "Jun 2026",
+        "May 2026",
+        "Apr 2026"
+      ],
+      "error": "Please select payroll"
+    },
+    {
+      "label": "Employees",
+      "required": false,
+      "kind": "employees",
+      "options": [
+        "All Employees",
+        "Selected Employees"
+      ],
+      "default": "All Employees"
+    }
+  ],
+  "options": [
+    {
+      "label": "Rate of wages Item",
+      "required": false,
+      "kind": "select",
+      "options": [],
+      "default": "GROSS",
+      "note": "220 options (pay items list, e.g. --Select--, ACCUMULATED MEDICAL, ACCUMULATED MEDICAL BILLS)"
+    },
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "Excel (.xls)",
+        "HTML",
+        "PDF"
+      ],
+      "default": "PDF"
+    }
+  ],
+  "notes": "Bottom bar: Generate | Options | Cancel. Options panel shows Save | Cancel (opens in place of the form)."
+}

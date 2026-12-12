@@ -1,0 +1,55 @@
+{
+  "id": "reimbursement_balance_report",
+  "name": "Reimbursement Balance Report",
+  "category": "Reimbursement",
+  "fields": [
+    {
+      "label": "Financial Year",
+      "required": true,
+      "kind": "select",
+      "options": [
+        "2026",
+        "2025"
+      ],
+      "error": "Please select Financial Year"
+    },
+    {
+      "label": "Reimbursement Items",
+      "required": true,
+      "kind": "multiselect",
+      "options": [],
+      "optionsNote": "Options loaded from tenant data (empty / no matches in reference tenant)",
+      "error": "Please select Reimburement Item"
+    },
+    {
+      "label": "Employees",
+      "required": false,
+      "kind": "employees",
+      "options": [
+        "All Employees",
+        "Selected Employees"
+      ],
+      "default": "All Employees"
+    },
+    {
+      "label": "Include employees who have left the organization",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    }
+  ],
+  "options": [
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "HTML",
+        "PDF",
+        "Excels (.xlsx)"
+      ],
+      "default": "PDF"
+    }
+  ],
+  "notes": "Footer buttons: Generate | Options | Cancel. 'Selected Employees' reveals an employee search/picker. Payroll month comes from the global header selector."
+}

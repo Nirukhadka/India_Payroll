@@ -1,0 +1,105 @@
+{
+  "id": "form_xix_wages_slip_clra_rules_central",
+  "name": "Form XIX - Wages Slip - CLRA Rules - Central",
+  "category": "CLRA Act & Rules - Central",
+  "fields": [
+    {
+      "label": "Company",
+      "required": true,
+      "kind": "select",
+      "options": [
+        "Not Available"
+      ],
+      "error": "Please select the Company"
+    },
+    {
+      "label": "Principal Employer",
+      "required": true,
+      "kind": "select",
+      "options": [
+        "All"
+      ],
+      "error": "Please select the Principal Employer"
+    },
+    {
+      "label": "Establishment",
+      "required": true,
+      "kind": "select",
+      "options": [
+        "All"
+      ],
+      "error": "Please select the Establishment"
+    },
+    {
+      "label": "Nature Of Work",
+      "required": true,
+      "kind": "select",
+      "options": [
+        "All"
+      ],
+      "error": "Please select the Nature of Work"
+    },
+    {
+      "label": "Employees",
+      "required": false,
+      "kind": "employees",
+      "options": [
+        "All Employees",
+        "Selected Employees"
+      ],
+      "default": "All Employees"
+    }
+  ],
+  "options": [
+    {
+      "label": "Show Bank Details",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    },
+    {
+      "label": "Show Income Details",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    },
+    {
+      "label": "Show Deduction Details",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    },
+    {
+      "label": "Hide Father Name",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    },
+    {
+      "label": "Hide Sex and Identification Marks",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    },
+    {
+      "label": "Rate of daily wages/piece - rate",
+      "required": false,
+      "kind": "select",
+      "options": [],
+      "default": "--Select--",
+      "note": "220 options (pay items list, e.g. --Select--, ACCUMULATED MEDICAL, ACCUMULATED MEDICAL BILLS)"
+    },
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "HTML",
+        "PDF",
+        "Excel (.xls)"
+      ],
+      "default": "PDF"
+    }
+  ],
+  "notes": "Bottom bar: Generate | Options | Cancel. Options panel shows Save | Cancel (opens in place of the form)."
+}

@@ -1,0 +1,31 @@
+{
+  "id": "salary_payout_reconciliation_report",
+  "name": "Salary Payout Reconciliation Report",
+  "category": "MIS Reports",
+  "fields": [
+    {
+      "label": "Report Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "Detailed Report",
+        "Summary Report"
+      ],
+      "default": "Detailed Report"
+    }
+  ],
+  "options": [
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "PDF",
+        "HTML",
+        "Excel (.xls)"
+      ],
+      "default": "Excel (.xls)"
+    }
+  ],
+  "notes": "Footer buttons: Generate | Options | Cancel. Payroll month comes from the global header selector."
+}

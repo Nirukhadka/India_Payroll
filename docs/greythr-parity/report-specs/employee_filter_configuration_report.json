@@ -1,0 +1,20 @@
+{
+  "id": "employee_filter_configuration_report",
+  "name": "Employee Filter Configuration Report",
+  "category": "MIS Reports",
+  "fields": [],
+  "options": [
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "HTML",
+        "PDF",
+        "Excels"
+      ],
+      "default": "Excels"
+    }
+  ],
+  "notes": "Footer buttons: Generate | Options | Cancel. Form has no input fields; report runs for the current payroll month / whole organisation. Payroll month comes from the global header selector."
+}

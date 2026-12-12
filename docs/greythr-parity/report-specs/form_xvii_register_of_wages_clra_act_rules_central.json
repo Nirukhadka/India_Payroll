@@ -1,0 +1,111 @@
+{
+  "id": "form_xvii_register_of_wages_clra_act_rules_central",
+  "name": "Form XVII - Register of Wages - CLRA Act & Rules - Central",
+  "category": "CLRA Act & Rules - Central",
+  "fields": [
+    {
+      "label": "Company",
+      "required": true,
+      "kind": "text",
+      "error": "Please select the Company",
+      "note": "static/unknown control: "
+    },
+    {
+      "label": "Principal Employer",
+      "required": true,
+      "kind": "select",
+      "options": [
+        "All"
+      ],
+      "error": "Please select the Principal Employer"
+    },
+    {
+      "label": "Establishment",
+      "required": true,
+      "kind": "select",
+      "options": [
+        "All"
+      ],
+      "error": "Please select the Establishment"
+    },
+    {
+      "label": "Nature Of Work",
+      "required": true,
+      "kind": "select",
+      "options": [
+        "All"
+      ],
+      "error": "Please select the Nature of Work"
+    },
+    {
+      "label": "Group By",
+      "required": true,
+      "kind": "groupBy",
+      "options": [
+        "--Select Group By--",
+        "Location",
+        "Grade",
+        "Division",
+        "Designation",
+        "Department",
+        "Cost Center"
+      ],
+      "error": "Please select Group By Field"
+    },
+    {
+      "label": "Report Type",
+      "required": false,
+      "kind": "radio",
+      "options": [
+        "Form XVII",
+        "Form XVII Annexure"
+      ],
+      "default": "Form XVII"
+    }
+  ],
+  "options": [
+    {
+      "label": "OT Pay Item",
+      "required": false,
+      "kind": "select",
+      "options": [],
+      "note": "35 options (pay items list, e.g. BASIC, BASIC ARREARS, BASIC REVERSAL)"
+    },
+    {
+      "label": "Show Father’s Name",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    },
+    {
+      "label": "Show Location",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    },
+    {
+      "label": "Show Bank Name",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    },
+    {
+      "label": "Show Account number",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    },
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "HTML",
+        "PDF",
+        "Excel (.xls)"
+      ],
+      "default": "Excel (.xls)"
+    }
+  ],
+  "notes": "Bottom bar: Generate | Options | Cancel. Options panel shows Save | Cancel (opens in place of the form)."
+}

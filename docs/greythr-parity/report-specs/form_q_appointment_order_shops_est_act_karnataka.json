@@ -1,0 +1,118 @@
+{
+  "id": "form_q_appointment_order_shops_est_act_karnataka",
+  "name": "Form Q - Appointment Order - Shops & Est. Act - Karnataka",
+  "category": "Shops & Est Act - Karnataka",
+  "fields": [
+    {
+      "label": "Payroll",
+      "required": true,
+      "kind": "month"
+    },
+    {
+      "label": "Employees",
+      "required": false,
+      "kind": "employees",
+      "options": [
+        "All Employees",
+        "Selected Employees"
+      ],
+      "default": "All Employees"
+    }
+  ],
+  "options": [
+    {
+      "label": "Postal Address",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "Select",
+        "Contact Address",
+        "Present Address",
+        "Permanent Address",
+        "Spouse Address",
+        "Emergency Address"
+      ],
+      "default": "Select"
+    },
+    {
+      "label": "Basic Item",
+      "required": false,
+      "kind": "select",
+      "optionsNote": "Truncated list: ~219 pay items",
+      "options": [
+        "ACCUMULATED MEDICAL",
+        "ACCUMULATED MEDICAL BILLS",
+        "ACTUAL DAYS IN MONTH"
+      ],
+      "default": "ACCUMULATED MEDICAL"
+    },
+    {
+      "label": "VDA Item",
+      "required": false,
+      "kind": "select",
+      "optionsNote": "Truncated list: ~219 pay items",
+      "options": [
+        "ACCUMULATED MEDICAL",
+        "ACCUMULATED MEDICAL BILLS",
+        "ACTUAL DAYS IN MONTH"
+      ],
+      "default": "ACCUMULATED MEDICAL"
+    },
+    {
+      "label": "Other Allowance Item",
+      "required": false,
+      "kind": "select",
+      "optionsNote": "Truncated list: ~219 pay items",
+      "options": [
+        "ACCUMULATED MEDICAL",
+        "ACCUMULATED MEDICAL BILLS",
+        "ACTUAL DAYS IN MONTH"
+      ],
+      "default": "ACCUMULATED MEDICAL"
+    },
+    {
+      "label": "Gross/Total",
+      "required": false,
+      "kind": "select",
+      "optionsNote": "Truncated list: ~220 pay items",
+      "options": [
+        "ACCUMULATED MEDICAL",
+        "ACCUMULATED MEDICAL BILLS",
+        "ACTUAL DAYS IN MONTH",
+        "GROSS"
+      ]
+    },
+    {
+      "label": "Nature Of Work Transition",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "Cost Center",
+        "Department",
+        "Designation",
+        "Division",
+        "Grade",
+        "Location"
+      ],
+      "default": "Cost Center"
+    },
+    {
+      "label": "Show Join Date in Footer",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    },
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "HTML",
+        "PDF",
+        "Excel (.xls)"
+      ],
+      "default": "PDF"
+    }
+  ],
+  "notes": "Footer buttons: Generate | Options | Cancel. 'Selected Employees' reveals an employee search/picker. Payroll month comes from the global header selector."
+}

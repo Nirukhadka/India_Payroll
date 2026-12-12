@@ -1,0 +1,29 @@
+{
+  "id": "form_11_accident_book",
+  "name": "Form 11 Accident Book",
+  "category": "ESI - EMPLOYEES' STATE INSURANCE FUND",
+  "fields": [
+    {
+      "label": "Payroll",
+      "required": true,
+      "kind": "month",
+      "options": [],
+      "optionsNote": "Payroll months, newest first: Dec 2026 down to Apr 2026",
+      "error": "Please select payroll"
+    }
+  ],
+  "options": [
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "Excel (.xls)",
+        "HTML",
+        "PDF"
+      ],
+      "default": "PDF"
+    }
+  ],
+  "notes": "Footer buttons: Generate | Options | Cancel. Payroll month comes from the global header selector."
+}

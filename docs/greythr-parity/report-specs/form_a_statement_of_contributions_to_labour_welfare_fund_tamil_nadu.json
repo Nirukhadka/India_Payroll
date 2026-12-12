@@ -1,0 +1,70 @@
+{
+  "id": "form_a_statement_of_contributions_to_labour_welfare_fund_tamil_nadu",
+  "name": "Form A Statement of Contributions to Labour Welfare Fund Tamil Nadu",
+  "category": "Tamil Nadu Labour Welfare Fund Act, 1972",
+  "fields": [
+    {
+      "label": "Year",
+      "required": true,
+      "kind": "select",
+      "options": [
+        "2026",
+        "2025",
+        "2024",
+        "2023",
+        "2022",
+        "2021",
+        "2020",
+        "2019",
+        "2018",
+        "2017",
+        "2016",
+        "2015",
+        "2014",
+        "2013",
+        "2012"
+      ],
+      "error": "Please enter a valid value"
+    },
+    {
+      "label": "Report Type",
+      "required": false,
+      "kind": "radio",
+      "options": [
+        "Form A",
+        "Form A Annexure"
+      ],
+      "default": "Form A"
+    }
+  ],
+  "options": [
+    {
+      "label": "Employees LWF Contribution Item",
+      "required": false,
+      "kind": "select",
+      "options": [],
+      "default": "LABOUR WELFARE FUND",
+      "note": "220 options (pay items list, e.g. --Select--, ACCUMULATED MEDICAL, ACCUMULATED MEDICAL BILLS)"
+    },
+    {
+      "label": "Employer's LWF Contribution Item",
+      "required": false,
+      "kind": "select",
+      "options": [],
+      "default": "EMPLOYER LABOUR WELFARE CONTRIBUTION",
+      "note": "220 options (pay items list, e.g. --Select--, ACCUMULATED MEDICAL, ACCUMULATED MEDICAL BILLS)"
+    },
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "HTML",
+        "PDF",
+        "Excel (.xls)"
+      ],
+      "default": "PDF"
+    }
+  ],
+  "notes": "Bottom bar: Generate | Options | Cancel. Options panel shows Save | Cancel (opens in place of the form)."
+}

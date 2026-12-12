@@ -1,0 +1,68 @@
+{
+  "id": "loan_summary_report",
+  "name": "Loan Summary Report",
+  "category": "Loan",
+  "fields": [
+    {
+      "label": "From Date",
+      "required": false,
+      "kind": "date"
+    },
+    {
+      "label": "To Date",
+      "required": false,
+      "kind": "date"
+    },
+    {
+      "label": "Loan Status",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "Active Loans",
+        "Closed Loans",
+        "All Loans"
+      ],
+      "default": "Active Loans"
+    },
+    {
+      "label": "Employees",
+      "required": false,
+      "kind": "employees",
+      "options": [
+        "All Employees",
+        "Selected Employees"
+      ],
+      "default": "All Employees"
+    },
+    {
+      "label": "Group By",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "None",
+        "Employee"
+      ],
+      "default": "None"
+    }
+  ],
+  "options": [
+    {
+      "label": "Show future month loans",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    },
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "HTML",
+        "PDF",
+        "Excel (.xls)"
+      ],
+      "default": "Excel (.xls)"
+    }
+  ],
+  "notes": "Footer buttons: Generate | Options | Cancel. 'Selected Employees' reveals an employee search/picker. Payroll month comes from the global header selector."
+}

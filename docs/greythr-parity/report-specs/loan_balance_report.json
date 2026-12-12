@@ -1,0 +1,74 @@
+{
+  "id": "loan_balance_report",
+  "name": "Loan Balance Report",
+  "category": "Loan",
+  "fields": [
+    {
+      "label": "Loan Type",
+      "required": true,
+      "kind": "multiselect",
+      "options": [
+        "LOAN"
+      ],
+      "error": "Please select loan type"
+    },
+    {
+      "label": "Group By",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "Grade",
+        "Designation",
+        "Cost Center",
+        "Employee No",
+        "Department",
+        "Location",
+        "Division",
+        "None"
+      ]
+    },
+    {
+      "label": "Order By",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "Employee No",
+        "Item",
+        "Name"
+      ],
+      "default": "Employee No"
+    },
+    {
+      "label": "Summary",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    }
+  ],
+  "options": [
+    {
+      "label": "Do not show closed loans",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    },
+    {
+      "label": "Show future dated loans",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    },
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "HTML",
+        "PDF",
+        "Excel (.xls)"
+      ],
+      "default": "PDF"
+    }
+  ],
+  "notes": "Footer buttons: Generate | Options | Cancel. Payroll month comes from the global header selector."
+}

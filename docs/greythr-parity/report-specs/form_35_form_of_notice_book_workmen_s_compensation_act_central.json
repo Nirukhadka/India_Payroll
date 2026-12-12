@@ -1,0 +1,56 @@
+{
+  "id": "form_35_form_of_notice_book_workmen_s_compensation_act_central",
+  "name": "Form 35 - Form of Notice Book - Workmen's Compensation Act - Central",
+  "category": "Workmen's Compensation Act",
+  "fields": [
+    {
+      "label": "Name of Employee",
+      "required": true,
+      "kind": "select",
+      "options": [],
+      "optionsNote": "Options loaded from tenant data (empty / no matches in reference tenant)",
+      "error": "Please Select From Employee",
+      "note": "Options are the tenant's employees (name list)"
+    },
+    {
+      "label": "Date of Accident",
+      "required": false,
+      "kind": "date"
+    },
+    {
+      "label": "Date of Notice",
+      "required": false,
+      "kind": "date"
+    },
+    {
+      "label": "Cause of injury",
+      "required": false,
+      "kind": "text"
+    }
+  ],
+  "options": [
+    {
+      "label": "Address",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "Permanent Address",
+        "Present Address",
+        "Contact Address"
+      ],
+      "default": "Permanent Address"
+    },
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "HTML",
+        "PDF",
+        "Excel (.xls)"
+      ],
+      "default": "Excel (.xls)"
+    }
+  ],
+  "notes": "Footer buttons: Generate | Options | Cancel. Payroll month comes from the global header selector."
+}

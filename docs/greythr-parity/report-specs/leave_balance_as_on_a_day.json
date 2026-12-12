@@ -1,0 +1,75 @@
+{
+  "id": "leave_balance_as_on_a_day",
+  "name": "Leave Balance As On A Day",
+  "category": "Leave",
+  "fields": [
+    {
+      "label": "Date:",
+      "required": true,
+      "kind": "date",
+      "error": "Please select date"
+    },
+    {
+      "label": "Employee Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "ALL",
+        "Current Employees",
+        "Past Employees",
+        "Selected Employees"
+      ],
+      "default": "ALL"
+    },
+    {
+      "label": "Sort Order",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "Employee No",
+        "Name"
+      ],
+      "default": "Employee No"
+    }
+  ],
+  "options": [
+    {
+      "label": "Display Category",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "Cost Center",
+        "Department",
+        "Designation",
+        "Division",
+        "Grade",
+        "Location"
+      ]
+    },
+    {
+      "label": "Consider Availed Balance On Day Wise",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    },
+    {
+      "label": "Ignore Leave Year-end Transactions",
+      "required": false,
+      "kind": "checkbox",
+      "default": true
+    },
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "HTML",
+        "PDF",
+        "Excels (.xlsx)",
+        "Excel (.xls)"
+      ],
+      "default": "Excels (.xlsx)"
+    }
+  ],
+  "notes": "Bottom bar: Generate | Options | Cancel. Options panel shows Save | Cancel (opens in place of the form)."
+}

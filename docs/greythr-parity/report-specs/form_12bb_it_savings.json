@@ -1,0 +1,71 @@
+{
+  "id": "form_12bb_it_savings",
+  "name": "Form 12BB - IT Savings",
+  "category": "Income Tax",
+  "fields": [
+    {
+      "label": "Financial Year",
+      "required": true,
+      "kind": "select",
+      "options": [
+        "2026",
+        "2025",
+        "2024",
+        "2023",
+        "2022",
+        "2021",
+        "2020",
+        "2019",
+        "2018",
+        "2017"
+      ],
+      "error": "Please select year"
+    },
+    {
+      "label": "Pick Savings from",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "Considered in latest payroll",
+        "Latest Submitted IT Declaration",
+        "POI Declaration"
+      ],
+      "default": "Considered in latest payroll"
+    },
+    {
+      "label": "Employees",
+      "required": false,
+      "kind": "employees",
+      "options": [
+        "All Employees",
+        "Selected Employees"
+      ],
+      "default": "All Employees"
+    }
+  ],
+  "options": [
+    {
+      "label": "Password protect email",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    },
+    {
+      "label": "Include declarations details along with form 12BB for POI declaration",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    },
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "HTML",
+        "PDF"
+      ],
+      "default": "PDF"
+    }
+  ],
+  "notes": "Bottom bar: Generate | Generate Employee Wise | Email | Options | Cancel. Options panel shows Save | Cancel (opens in place of the form)."
+}

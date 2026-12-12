@@ -1,0 +1,97 @@
+{
+  "id": "form_ii_muster_roll_cum_wage_register",
+  "name": "Form II - Muster Roll Cum Wage Register",
+  "category": "Labour Reports",
+  "fields": [
+    {
+      "label": "Payroll",
+      "required": true,
+      "kind": "select",
+      "options": [
+        "Dec 2026",
+        "Nov 2026",
+        "Oct 2026",
+        "Sep 2026",
+        "Aug 2026",
+        "Jul 2026",
+        "Jun 2026",
+        "May 2026",
+        "Apr 2026"
+      ],
+      "error": "Please select payroll"
+    },
+    {
+      "label": "Employees",
+      "required": false,
+      "kind": "employees",
+      "options": [
+        "All Employees",
+        "Selected Employees"
+      ],
+      "default": "All Employees"
+    }
+  ],
+  "options": [
+    {
+      "label": "OT Pay Item",
+      "required": false,
+      "kind": "select",
+      "options": [],
+      "default": "--Select--",
+      "note": "220 options (pay items list, e.g. --Select--, ACCUMULATED MEDICAL, ACCUMULATED MEDICAL BILLS)"
+    },
+    {
+      "label": "Advances Pay Item",
+      "required": false,
+      "kind": "select",
+      "options": [],
+      "default": "--Select--",
+      "note": "220 options (pay items list, e.g. --Select--, ACCUMULATED MEDICAL, ACCUMULATED MEDICAL BILLS)"
+    },
+    {
+      "label": "MLWF Pay Item",
+      "required": false,
+      "kind": "select",
+      "options": [],
+      "default": "--Select--",
+      "note": "220 options (pay items list, e.g. --Select--, ACCUMULATED MEDICAL, ACCUMULATED MEDICAL BILLS)"
+    },
+    {
+      "label": "Leave with wages to be considered",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "Sick Leave",
+        "Loss Of Pay",
+        "Casual Leave",
+        "Maternity Leave",
+        "Annual Leave",
+        "Comp - Off",
+        "Restricted Holiday",
+        "Paternity Leave",
+        "Work From Home"
+      ],
+      "default": "Sick Leave"
+    },
+    {
+      "label": "Payment Day",
+      "required": false,
+      "kind": "select",
+      "options": [],
+      "default": "1",
+      "note": "31 options (pay items list, e.g. 1, 2, 3)"
+    },
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "Excel (.xls)",
+        "HTML",
+        "PDF"
+      ],
+      "default": "Excel (.xls)"
+    }
+  ],
+  "notes": "Bottom bar: Generate | Options | Cancel. Options panel shows Save | Cancel (opens in place of the form)."
+}

@@ -1,0 +1,72 @@
+{
+  "id": "leave_summary_report",
+  "name": "Leave Summary Report",
+  "category": "Leave",
+  "fields": [
+    {
+      "label": "Year:",
+      "required": true,
+      "kind": "select",
+      "options": [
+        "2021",
+        "2022",
+        "2023",
+        "2024",
+        "2025",
+        "2026",
+        "2027",
+        "2028",
+        "2029",
+        "2030",
+        "2031"
+      ],
+      "error": "Please enter a valid value"
+    },
+    {
+      "label": "Employee Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "All",
+        "Current Employees",
+        "Past Employees",
+        "Selected Employees"
+      ],
+      "default": "All"
+    }
+  ],
+  "options": [
+    {
+      "label": "Do not consider payroll LOP",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    },
+    {
+      "label": "HQ Transition Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "Cost Center",
+        "Department",
+        "Designation",
+        "Division",
+        "Grade",
+        "Location"
+      ],
+      "default": "Cost Center"
+    },
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "HTML",
+        "Excel (.xls)",
+        "Excels (.xlsx)"
+      ],
+      "default": "Excels (.xlsx)"
+    }
+  ],
+  "notes": "Bottom bar: Generate | Options | Cancel. Options panel shows Save | Cancel (opens in place of the form)."
+}

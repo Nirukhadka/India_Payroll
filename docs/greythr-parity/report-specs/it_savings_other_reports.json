@@ -1,0 +1,66 @@
+{
+  "id": "it_savings_other_reports",
+  "name": "IT Savings Other Reports",
+  "category": "Income Tax",
+  "fields": [
+    {
+      "label": "Report Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "All",
+        "Annual Rent",
+        "Monthly Rent",
+        "Other Income",
+        "Section 24 Items",
+        "TCS/TDS Deduction"
+      ],
+      "default": "Annual Rent"
+    },
+    {
+      "label": "Financial year",
+      "required": true,
+      "kind": "select",
+      "options": [
+        "2026",
+        "2025"
+      ],
+      "error": "Please select financial year"
+    },
+    {
+      "label": "Sort By",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "Employee No",
+        "Name"
+      ],
+      "default": "Employee No"
+    },
+    {
+      "label": "Employee Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "All",
+        "Current Employees",
+        "Past Employees"
+      ],
+      "default": "All"
+    }
+  ],
+  "options": [
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "HTML",
+        "PDF",
+        "Excel (.xls)"
+      ],
+      "default": "PDF"
+    }
+  ],
+  "notes": "Bottom bar: Generate | Options | Cancel. Options panel shows Save | Cancel (opens in place of the form)."
+}

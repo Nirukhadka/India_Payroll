@@ -1,0 +1,64 @@
+{
+  "id": "income_tax_monthly_statement",
+  "name": "Income Tax - Monthly Statement",
+  "category": "Income Tax",
+  "fields": [
+    {
+      "label": "Employee Category",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "--Select Group By--",
+        "Location",
+        "Grade",
+        "Division",
+        "Designation",
+        "Department",
+        "Cost Center"
+      ]
+    },
+    {
+      "label": "Sort Order",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "Employee No",
+        "Income Tax",
+        "Name"
+      ],
+      "default": "Employee No"
+    },
+    {
+      "label": "Include employees who have left the organization",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    },
+    {
+      "label": "Include zero income tax employees",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    }
+  ],
+  "options": [
+    {
+      "label": "Include Contract Employees",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    },
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "HTML",
+        "PDF",
+        "Excel (.xls)"
+      ],
+      "default": "PDF"
+    }
+  ],
+  "notes": "Bottom bar: Generate | Options | Cancel. Options panel shows Save | Cancel (opens in place of the form)."
+}

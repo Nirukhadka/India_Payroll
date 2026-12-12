@@ -1,0 +1,111 @@
+{
+  "id": "form_i_register_of_wages_overtime_fine_and_deduction_for_damage_and_loss",
+  "name": "Form I Register of Wages Overtime Fine and Deduction for damage and Loss",
+  "category": "Labour Reports",
+  "fields": [
+    {
+      "label": "Month",
+      "required": true,
+      "kind": "select",
+      "options": [
+        "Dec 2026",
+        "Nov 2026",
+        "Oct 2026",
+        "Sep 2026",
+        "Aug 2026",
+        "Jul 2026",
+        "Jun 2026",
+        "May 2026",
+        "Apr 2026"
+      ],
+      "error": "Please enter a valid value"
+    },
+    {
+      "label": "Date of Payment",
+      "required": false,
+      "kind": "date"
+    },
+    {
+      "label": "Employees",
+      "required": false,
+      "kind": "employees",
+      "options": [
+        "All Employees",
+        "Selected Employees"
+      ],
+      "default": "All Employees"
+    }
+  ],
+  "options": [
+    {
+      "label": "Name of the Establishment",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "Name of Owner",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "Rates of wages - Basic",
+      "required": false,
+      "kind": "select",
+      "options": [],
+      "default": "None",
+      "note": "220 options (pay items list, e.g. None, ACCUMULATED MEDICAL, ACCUMULATED MEDICAL BILLS)"
+    },
+    {
+      "label": "Rates of wages - DA",
+      "required": false,
+      "kind": "select",
+      "options": [],
+      "default": "None",
+      "note": "220 options (pay items list, e.g. None, ACCUMULATED MEDICAL, ACCUMULATED MEDICAL BILLS)"
+    },
+    {
+      "label": "Rates of wages - Other Allowances",
+      "required": false,
+      "kind": "select",
+      "options": [],
+      "default": "None",
+      "note": "220 options (pay items list, e.g. None, ACCUMULATED MEDICAL, ACCUMULATED MEDICAL BILLS)"
+    },
+    {
+      "label": "Overtime Earnings",
+      "required": false,
+      "kind": "select",
+      "options": [],
+      "default": "None",
+      "note": "220 options (pay items list, e.g. None, ACCUMULATED MEDICAL, ACCUMULATED MEDICAL BILLS)"
+    },
+    {
+      "label": "Amount of deduction from wages",
+      "required": false,
+      "kind": "select",
+      "options": [],
+      "default": "None",
+      "note": "220 options (pay items list, e.g. None, ACCUMULATED MEDICAL, ACCUMULATED MEDICAL BILLS)"
+    },
+    {
+      "label": "Total Wages paid",
+      "required": false,
+      "kind": "select",
+      "options": [],
+      "default": "None",
+      "note": "220 options (pay items list, e.g. None, ACCUMULATED MEDICAL, ACCUMULATED MEDICAL BILLS)"
+    },
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "HTML",
+        "PDF",
+        "Excels (.xlsx)"
+      ],
+      "default": "PDF"
+    }
+  ],
+  "notes": "Bottom bar: Generate | Options | Cancel. Options panel shows Save | Cancel (opens in place of the form)."
+}

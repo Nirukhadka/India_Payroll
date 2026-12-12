@@ -1,0 +1,129 @@
+{
+  "id": "form_d_register_to_be_maintained_by_the_employer_equal_remuneration_act_central",
+  "name": "Form D - Register To Be Maintained By The Employer - Equal Remuneration Act - Central",
+  "category": "Equal Remuneration Act - Central",
+  "fields": [
+    {
+      "label": "Payroll",
+      "required": true,
+      "kind": "month",
+      "options": [],
+      "optionsNote": "Payroll months, newest first: Dec 2026 down to Apr 2026",
+      "error": "Please select payroll"
+    },
+    {
+      "label": "Category of Workers",
+      "required": true,
+      "kind": "groupBy",
+      "options": [
+        "Location",
+        "Grade",
+        "Division",
+        "Designation",
+        "Department",
+        "Cost Center"
+      ],
+      "placeholder": "--Select Group By--",
+      "error": "Please enter a valid value"
+    },
+    {
+      "label": "Brief Description of Work",
+      "required": true,
+      "kind": "groupBy",
+      "options": [
+        "Location",
+        "Grade",
+        "Division",
+        "Designation",
+        "Department",
+        "Cost Center"
+      ],
+      "placeholder": "--Select Group By--",
+      "error": "Please enter a valid value"
+    },
+    {
+      "label": "Employees",
+      "required": false,
+      "kind": "employees",
+      "options": [
+        "All Employees",
+        "Selected Employees"
+      ],
+      "default": "All Employees"
+    }
+  ],
+  "options": [
+    {
+      "label": "Basic Wages Item",
+      "required": false,
+      "kind": "multiselect",
+      "optionsNote": "Truncated list: ~219 pay items",
+      "options": [
+        "ACCUMULATED MEDICAL",
+        "ACCUMULATED MEDICAL BILLS",
+        "ACTUAL DAYS IN MONTH",
+        "BASIC"
+      ]
+    },
+    {
+      "label": "Dearness Allowance Item",
+      "required": false,
+      "kind": "multiselect",
+      "optionsNote": "Truncated list: ~219 pay items",
+      "options": [
+        "ACCUMULATED MEDICAL",
+        "ACCUMULATED MEDICAL BILLS",
+        "ACTUAL DAYS IN MONTH",
+        "DA"
+      ]
+    },
+    {
+      "label": "House Rent Allowance Item",
+      "required": false,
+      "kind": "multiselect",
+      "optionsNote": "Truncated list: ~219 pay items",
+      "options": [
+        "ACCUMULATED MEDICAL",
+        "ACCUMULATED MEDICAL BILLS",
+        "ACTUAL DAYS IN MONTH",
+        "HRA"
+      ]
+    },
+    {
+      "label": "Other Allowance Item",
+      "required": false,
+      "kind": "multiselect",
+      "optionsNote": "Truncated list: ~219 pay items",
+      "options": [
+        "ACCUMULATED MEDICAL",
+        "ACCUMULATED MEDICAL BILLS",
+        "ACTUAL DAYS IN MONTH",
+        "SPECIAL ALLOWANCE"
+      ]
+    },
+    {
+      "label": "Concessional Supply Cash Item",
+      "required": false,
+      "kind": "select",
+      "optionsNote": "Truncated list: ~220 pay items",
+      "options": [
+        "ACCUMULATED MEDICAL",
+        "ACCUMULATED MEDICAL BILLS",
+        "ACTUAL DAYS IN MONTH"
+      ],
+      "placeholder": "--Select--"
+    },
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "Excel (.xls)",
+        "HTML",
+        "PDF"
+      ],
+      "default": "Excel (.xls)"
+    }
+  ],
+  "notes": "Footer buttons: Generate | Options | Cancel. 'Selected Employees' reveals an employee search/picker. Payroll month comes from the global header selector."
+}

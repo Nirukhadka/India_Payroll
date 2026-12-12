@@ -1,0 +1,69 @@
+{
+  "id": "help_desk_tickets_report",
+  "name": "Help Desk Tickets Report",
+  "category": "Help Desk",
+  "fields": [
+    {
+      "label": "From Date",
+      "required": true,
+      "kind": "date",
+      "error": "Please specify valid from date."
+    },
+    {
+      "label": "To Date",
+      "required": true,
+      "kind": "date",
+      "error": "Please specify valid to date."
+    },
+    {
+      "label": "Ticket Category",
+      "required": true,
+      "kind": "select",
+      "options": [
+        "--Select Ticket Category --",
+        "All",
+        "Employee Information",
+        "Income Tax",
+        "Loans",
+        "Others",
+        "Payslip"
+      ],
+      "error": "Please select ticket category."
+    },
+    {
+      "label": "Status",
+      "required": true,
+      "kind": "select",
+      "options": [
+        "All",
+        "Accepted",
+        "Closed",
+        "Escalated",
+        "Open",
+        "Reopened",
+        "Resolved"
+      ],
+      "error": "Please select status."
+    }
+  ],
+  "options": [
+    {
+      "label": "Show all comments",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    },
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "HTML",
+        "PDF",
+        "Excel (.xls)"
+      ],
+      "default": "PDF"
+    }
+  ],
+  "notes": "Bottom bar: Generate | Options | Cancel. Options panel shows Save | Cancel (opens in place of the form)."
+}

@@ -1,0 +1,101 @@
+{
+  "id": "salary_input_history",
+  "name": "Salary Input History",
+  "category": "MIS Reports",
+  "fields": [
+    {
+      "label": "Effective From",
+      "required": true,
+      "kind": "date",
+      "error": "Please select From Date"
+    },
+    {
+      "label": "Effective To",
+      "required": false,
+      "kind": "date"
+    },
+    {
+      "label": "Item",
+      "required": true,
+      "kind": "select",
+      "options": [
+        "ASSETS IN RESIDENCE",
+        "All",
+        "BONUS",
+        "DIRECT TDS",
+        "EDUCATION EXEMPT",
+        "EMPLOYER NPS DEDUCTION",
+        "ENCASHMENT DAYS",
+        "FULL DA",
+        "HOUSE PERQUISITE",
+        "INCENTIVE",
+        "JOINING BONUS",
+        "LTA EXEMPT",
+        "MEDICAL BILLS",
+        "MONTHLY CTC",
+        "NOTICE PERIOD",
+        "NOTICE PERIOD EXCESS DAYS",
+        "NOTICE PERIOD SHORTFALL DAYS",
+        "OT DAYS",
+        "OT HOURS",
+        "OT RATE",
+        "OTHER DEDUCTION",
+        "OTHER EARNINGS",
+        "OTHER LOAN",
+        "OVERTIME",
+        "PERFORMANCE BONUS",
+        "PERFORMANCE INCENTIVE",
+        "REFERRAL BONUS",
+        "RELOCATION BONUS",
+        "SALARY ADVANCE",
+        "TDS CESS",
+        "TDS RAW TAX",
+        "TDS SURCHARGE",
+        "VARIABLE BONUS",
+        "VEHICLE PERQ MONTHLY VALUE",
+        "VPF"
+      ],
+      "default": "All"
+    },
+    {
+      "label": "Sort Order",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "Employee No",
+        "Name"
+      ],
+      "default": "Employee No"
+    },
+    {
+      "label": "Employees",
+      "required": false,
+      "kind": "employees",
+      "options": [
+        "All Employees",
+        "Selected Employees"
+      ],
+      "default": "All Employees"
+    }
+  ],
+  "options": [
+    {
+      "label": "Show Effective To Date",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    },
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "HTML",
+        "PDF",
+        "Excel (.xls)"
+      ],
+      "default": "PDF"
+    }
+  ],
+  "notes": "Footer buttons: Generate | Options | Cancel. 'Selected Employees' reveals an employee search/picker. Payroll month comes from the global header selector."
+}

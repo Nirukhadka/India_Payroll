@@ -1,0 +1,61 @@
+{
+  "id": "resettlement_report",
+  "name": "ReSettlement Report",
+  "category": "MIS Reports",
+  "fields": [
+    {
+      "label": "Period",
+      "required": false,
+      "kind": "radio",
+      "options": [
+        "Current Month",
+        "All Months (In this financial year)",
+        "Date Range"
+      ],
+      "default": "Current Month"
+    },
+    {
+      "label": "Sort By",
+      "required": true,
+      "kind": "select",
+      "options": [
+        "Employee No",
+        "Name",
+        "Settlement Date"
+      ],
+      "default": "Employee No"
+    }
+  ],
+  "options": [
+    {
+      "label": "Show Net Pay in ReSettlement Report",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    },
+    {
+      "label": "Show salary component breakup",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    },
+    {
+      "label": "Show bank details",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    },
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "HTML",
+        "PDF",
+        "Excel (.xls)"
+      ],
+      "default": "PDF"
+    }
+  ],
+  "notes": "Footer buttons: Generate | Options | Cancel. Payroll month comes from the global header selector."
+}

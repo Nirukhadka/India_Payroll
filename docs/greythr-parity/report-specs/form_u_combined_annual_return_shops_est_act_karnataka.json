@@ -1,0 +1,87 @@
+{
+  "id": "form_u_combined_annual_return_shops_est_act_karnataka",
+  "name": "Form U - Combined annual return - Shops & Est. Act - Karnataka",
+  "category": "Shops & Est Act - Karnataka",
+  "fields": [
+    {
+      "label": "Group By",
+      "required": false,
+      "kind": "multiselect"
+    },
+    {
+      "label": "Year",
+      "required": true,
+      "kind": "year",
+      "error": "Please enter a valid value"
+    }
+  ],
+  "options": [
+    {
+      "label": "No. Of works hour per day",
+      "required": false,
+      "kind": "number",
+      "default": "0"
+    },
+    {
+      "label": "No Of Days Worked",
+      "required": false,
+      "kind": "number",
+      "default": "0"
+    },
+    {
+      "label": "Total Salary/Wages Pay Items",
+      "required": false,
+      "kind": "select",
+      "optionsNote": "Truncated list: ~219 pay items",
+      "options": [
+        "NET PAY",
+        "GROSS",
+        "BASIC",
+        "BASIC ARREARS",
+        "BASIC REVERSAL",
+        "DA",
+        "DA ARREARS",
+        "DA REVERSAL",
+        "HRA",
+        "HRA ARREARS"
+      ],
+      "default": "NET PAY"
+    },
+    {
+      "label": "Leave list",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "Sick Leave",
+        "Loss Of Pay",
+        "Casual Leave",
+        "Work From Home"
+      ],
+      "default": "Sick Leave"
+    },
+    {
+      "label": "Name and Residential Address of the Manager / Authorised Signatory",
+      "required": false,
+      "kind": "number",
+      "default": "0"
+    },
+    {
+      "label": "Nature of business of the Establishment",
+      "required": false,
+      "kind": "number",
+      "default": "0"
+    },
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "Excel (.xls)",
+        "PDF",
+        "HTML"
+      ],
+      "default": "Excel (.xls)"
+    }
+  ],
+  "notes": "Footer buttons: Generate | Options | Cancel. Payroll month comes from the global header selector."
+}

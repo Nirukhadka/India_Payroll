@@ -1,0 +1,33 @@
+{
+  "id": "excel_import_log_report",
+  "name": "Excel Import Log Report",
+  "category": "MIS Reports",
+  "fields": [
+    {
+      "label": "From Date",
+      "required": true,
+      "kind": "date",
+      "error": "Please specify valid From Date."
+    },
+    {
+      "label": "To Date",
+      "required": true,
+      "kind": "date",
+      "error": "Please specify valid To Date."
+    }
+  ],
+  "options": [
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "HTML",
+        "PDF",
+        "Excels (.xlsx)"
+      ],
+      "default": "Excels (.xlsx)"
+    }
+  ],
+  "notes": "Footer buttons: Generate | Options | Cancel. Note: Number of characters in log field would be restricted to 5000 characters. Payroll month comes from the global header selector."
+}

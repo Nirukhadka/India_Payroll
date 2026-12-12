@@ -1,0 +1,28 @@
+{
+  "id": "form_r_request_for_exemption_for_employing_women_in_night_shift_shops_est_act_karnataka",
+  "name": "Form R - Request for exemption for employing women in night shift - Shops & Est. Act - Karnataka",
+  "category": "Shops & Est Act - Karnataka",
+  "fields": [
+    {
+      "label": "Employees",
+      "required": false,
+      "kind": "checkbox",
+      "text": "All Employees",
+      "default": false,
+      "note": "Checkbox list (table) of female employees: columns #, Employee Number, Employee Name, each row with a checkbox, header 'All Employees' select-all checkbox; footer 'Total Items: N  Selected Items: 0'."
+    }
+  ],
+  "options": [
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "PDF",
+        "Excel (.xls)"
+      ],
+      "default": "Excel (.xls)"
+    }
+  ],
+  "notes": "Footer buttons: Generate | Options | Cancel. Form is a selectable table of (female) employees instead of the usual fields. Payroll month comes from the global header selector."
+}

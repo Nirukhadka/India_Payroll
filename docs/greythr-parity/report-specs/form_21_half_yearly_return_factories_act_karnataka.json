@@ -1,0 +1,95 @@
+{
+  "id": "form_21_half_yearly_return_factories_act_karnataka",
+  "name": "Form 21 - Half Yearly Return - Factories Act - Karnataka",
+  "category": "Factories Act - Karnataka",
+  "fields": [
+    {
+      "label": "Year",
+      "required": true,
+      "kind": "select",
+      "options": [
+        "2026",
+        "2025",
+        "2024",
+        "2023",
+        "2022",
+        "2021",
+        "2020",
+        "2019",
+        "2018",
+        "2017",
+        "2016",
+        "2015",
+        "2014",
+        "2013",
+        "2012"
+      ],
+      "error": "Please select year"
+    },
+    {
+      "label": "Period",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "First Half (Jan - June)",
+        "Second Half (Jul - Dec)"
+      ],
+      "default": "First Half (Jan - June)"
+    }
+  ],
+  "options": [
+    {
+      "label": "Factory Licence Number",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "Name of the Occupier",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "Name of the Manager",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "District",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "Nature Of Industry",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "--Select--",
+        "Commercial establishment",
+        "Eating house",
+        "Factory of motor omni bus service",
+        "Residential hotel",
+        "Restaurant",
+        "Shop",
+        "Theatre or other place of public amusement or entertainment"
+      ],
+      "default": "--Select--"
+    },
+    {
+      "label": "Maximum amount of H.P. installed",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "HTML",
+        "PDF",
+        "Excel (.xls)"
+      ],
+      "default": "PDF"
+    }
+  ],
+  "notes": "Bottom bar: Generate | Options | Cancel. Options panel shows Save | Cancel (opens in place of the form)."
+}

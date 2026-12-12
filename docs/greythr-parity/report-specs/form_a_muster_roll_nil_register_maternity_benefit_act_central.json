@@ -1,0 +1,64 @@
+{
+  "id": "form_a_muster_roll_nil_register_maternity_benefit_act_central",
+  "name": "Form A - Muster Roll - ( NIL Register ) - Maternity Benefit Act - Central",
+  "category": "Maternity Benefit Act - Central",
+  "fields": [
+    {
+      "label": "Payroll",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "Dec 2026",
+        "Nov 2026",
+        "Oct 2026",
+        "Sep 2026",
+        "Aug 2026",
+        "Jul 2026",
+        "Jun 2026",
+        "May 2026",
+        "Apr 2026"
+      ]
+    },
+    {
+      "label": "Employees",
+      "required": false,
+      "kind": "employees",
+      "options": [
+        "All Employees",
+        "Selected Employees"
+      ],
+      "default": "All Employees"
+    }
+  ],
+  "options": [
+    {
+      "label": "Maternity Leave Catgegory",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "Sick Leave",
+        "Loss Of Pay",
+        "Casual Leave",
+        "Maternity Leave",
+        "Annual Leave",
+        "Comp - Off",
+        "Restricted Holiday",
+        "Paternity Leave",
+        "Work From Home"
+      ],
+      "default": "Sick Leave"
+    },
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "HTML",
+        "PDF",
+        "Excel (.xls)"
+      ],
+      "default": "PDF"
+    }
+  ],
+  "notes": "Bottom bar: Generate | Options | Cancel. Options panel shows Save | Cancel (opens in place of the form)."
+}

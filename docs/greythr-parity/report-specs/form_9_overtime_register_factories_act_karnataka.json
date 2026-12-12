@@ -1,0 +1,64 @@
+{
+  "id": "form_9_overtime_register_factories_act_karnataka",
+  "name": "Form 9 - Overtime Register - Factories Act - Karnataka",
+  "category": "Factories Act - Karnataka",
+  "fields": [
+    {
+      "label": "Payroll",
+      "required": true,
+      "kind": "select",
+      "options": [
+        "Dec 2026",
+        "Nov 2026",
+        "Oct 2026",
+        "Sep 2026",
+        "Aug 2026",
+        "Jul 2026",
+        "Jun 2026",
+        "May 2026",
+        "Apr 2026"
+      ],
+      "error": "Please select payroll"
+    },
+    {
+      "label": "Company",
+      "required": true,
+      "kind": "text",
+      "error": "Please select the Company",
+      "note": "static/unknown control: "
+    },
+    {
+      "label": "Principal Employer",
+      "required": true,
+      "kind": "text",
+      "error": "Please select the Principal Employer",
+      "note": "static/unknown control: "
+    },
+    {
+      "label": "Establishment",
+      "required": true,
+      "kind": "text",
+      "error": "Please select the Establishment",
+      "note": "static/unknown control: "
+    }
+  ],
+  "options": [
+    {
+      "label": "Place",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "Excel (.xls)",
+        "HTML",
+        "PDF"
+      ],
+      "default": "Excel (.xls)"
+    }
+  ],
+  "notes": "Bottom bar: Generate | Options | Cancel. Options panel shows Save | Cancel (opens in place of the form). Company / Principal Employer / Establishment pickers showed no options in this tenant (no establishment masters configured)."
+}

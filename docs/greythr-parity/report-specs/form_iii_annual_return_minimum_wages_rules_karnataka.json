@@ -1,0 +1,64 @@
+{
+  "id": "form_iii_annual_return_minimum_wages_rules_karnataka",
+  "name": "Form III - Annual Return - Minimum Wages Rules - Karnataka",
+  "category": "Minimum Wages Rules - Karnataka",
+  "fields": [
+    {
+      "label": "Year:",
+      "required": true,
+      "kind": "select",
+      "options": [
+        "2021",
+        "2022",
+        "2023",
+        "2024",
+        "2025",
+        "2026",
+        "2027",
+        "2028",
+        "2029",
+        "2030",
+        "2031"
+      ],
+      "error": "Please enter a valid value"
+    }
+  ],
+  "options": [
+    {
+      "label": "Number of days worked during the year",
+      "required": false,
+      "kind": "year",
+      "default": "0"
+    },
+    {
+      "label": "Number of men/days worked during the year",
+      "required": false,
+      "kind": "year",
+      "default": "0"
+    },
+    {
+      "label": "Average daily number of persons employed during the year (Adults)",
+      "required": false,
+      "kind": "year",
+      "default": "0"
+    },
+    {
+      "label": "Average daily number of persons employed during the year (Children)",
+      "required": false,
+      "kind": "year",
+      "default": "0"
+    },
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "HTML",
+        "Excel (.xls)",
+        "PDF"
+      ],
+      "default": "PDF"
+    }
+  ],
+  "notes": "Bottom bar: Generate | Options | Cancel. Options panel shows Save | Cancel (opens in place of the form)."
+}

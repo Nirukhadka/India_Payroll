@@ -264,39 +264,7 @@ export const generateReportData = query({
       args.reportId.includes("payment_register") ||
       args.reportId.includes("payroll_payout")
     ) {
-      const salaries = await ctx.db
-        .query("salaries")
-        .withIndex("by_workspace", (q) => q.eq("workspaceId", args.workspaceId))
-        .collect();
-      const salaryMap = new Map(salaries.map((s) => [s.employeeId, s]));
-
-      return employees.map((emp) => {
-        const sal = salaryMap.get(emp._id);
-        const basic = sal?.basicSalary ?? 35000;
-        const gross = sal?.grossSalary ?? (basic * 1.6);
-        const epf = Math.min(basic, 15000) * 0.12;
-        const esi = gross <= 21000 ? gross * 0.0075 : 0;
-        const pt = 200;
-        const deductions = epf + esi + pt;
-        const net = gross - deductions;
-
-        return {
-          employeeCode: emp.employeeIdNumber ?? emp._id.slice(-6).toUpperCase(),
-          employeeName: `${emp.firstName} ${emp.lastName}`,
-          department: emp.department ?? "General",
-          designation: emp.designation ?? "Associate",
-          bankName: isAdmin ? (emp.bankName || null) : "Restricted",
-          bankAccount: isAdmin ? (emp.bankAccountNumber ? `••••${emp.bankAccountNumber.slice(-4)}` : null) : "Restricted",
-          ifsc: isAdmin ? (emp.ifscCode || null) : "Restricted",
-          basicSalary: Math.round(basic),
-          grossSalary: Math.round(gross),
-          epfDeduction: Math.round(epf),
-          esiDeduction: Math.round(esi),
-          ptDeduction: pt,
-          totalDeductions: Math.round(deductions),
-          netSalary: Math.round(net),
-        };
-      });
+      return await calculateSalaryRegister(ctx, pCtx);
     }
 
     // 2. STATUTORY PF / ESI / PT REPORTS
@@ -356,12 +324,10 @@ export const generateReportData = query({
         return {
           employeeCode: emp.employeeIdNumber ?? emp._id.slice(-6).toUpperCase(),
           employeeName: `${emp.firstName} ${emp.lastName}`,
-          department: emp.department ?? "General",
-          joiningDate: emp.joiningDate ?? "2025-06-01",
-          totalAnnualQuota: 24,
+          department: emp.department ?? null,
+          joiningDate: emp.joiningDate ?? null,
           leavesConsumed: approvedDays,
           leavesPending: pendingDays,
-          currentBalance: Math.max(0, 24 - approvedDays),
           status: emp.status.toUpperCase(),
         };
       });
@@ -371,11 +337,11 @@ export const generateReportData = query({
     return employees.map((emp) => ({
       employeeCode: emp.employeeIdNumber ?? emp._id.slice(-6).toUpperCase(),
       employeeName: `${emp.firstName} ${emp.lastName}`,
-      department: emp.department ?? "General",
-      designation: emp.designation ?? "Associate",
+      department: emp.department ?? null,
+      designation: emp.designation ?? null,
       email: emp.email,
-      phone: emp.phone ?? "N/A",
-      joiningDate: emp.joiningDate ?? "2025-06-01",
+      phone: emp.phone ?? null,
+      joiningDate: emp.joiningDate ?? null,
       status: emp.status.toUpperCase(),
     }));
   },

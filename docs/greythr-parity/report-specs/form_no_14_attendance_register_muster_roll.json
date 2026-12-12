@@ -1,0 +1,172 @@
+{
+  "id": "form_no_14_attendance_register_muster_roll",
+  "name": "Form No. 14 - Attendance Register (Muster Roll)",
+  "category": "Labour Reports",
+  "fields": [
+    {
+      "label": "Payroll",
+      "required": true,
+      "kind": "select",
+      "options": [
+        "Dec 2026",
+        "Nov 2026",
+        "Oct 2026",
+        "Sep 2026",
+        "Aug 2026",
+        "Jul 2026",
+        "Jun 2026",
+        "May 2026",
+        "Apr 2026"
+      ],
+      "error": "Please select a payroll"
+    },
+    {
+      "label": "Employees",
+      "required": false,
+      "kind": "employees",
+      "options": [
+        "All Employees",
+        "Selected Employees"
+      ],
+      "default": "All Employees"
+    }
+  ],
+  "options": [
+    {
+      "label": "Leave type as Strike",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "-- None --",
+        "Annual Leave",
+        "Casual Leave",
+        "Comp - Off",
+        "Loss Of Pay",
+        "Maternity Leave",
+        "Paternity Leave",
+        "Restricted Holiday",
+        "Sick Leave",
+        "Work From Home"
+      ],
+      "default": "-- None --"
+    },
+    {
+      "label": "Leave type as Lay off",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "-- None --",
+        "Annual Leave",
+        "Casual Leave",
+        "Comp - Off",
+        "Loss Of Pay",
+        "Maternity Leave",
+        "Paternity Leave",
+        "Restricted Holiday",
+        "Sick Leave",
+        "Work From Home"
+      ],
+      "default": "-- None --"
+    },
+    {
+      "label": "Leave type as Lockout",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "-- None --",
+        "Annual Leave",
+        "Casual Leave",
+        "Comp - Off",
+        "Loss Of Pay",
+        "Maternity Leave",
+        "Paternity Leave",
+        "Restricted Holiday",
+        "Sick Leave",
+        "Work From Home"
+      ],
+      "default": "-- None --"
+    },
+    {
+      "label": "Leave with pay",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "Sick Leave",
+        "Loss Of Pay",
+        "Casual Leave",
+        "Maternity Leave",
+        "Annual Leave",
+        "Comp - Off",
+        "Restricted Holiday",
+        "Paternity Leave",
+        "Work From Home"
+      ]
+    },
+    {
+      "label": "Leave type as Any other",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "-- None --",
+        "Annual Leave",
+        "Casual Leave",
+        "Comp - Off",
+        "Loss Of Pay",
+        "Maternity Leave",
+        "Paternity Leave",
+        "Restricted Holiday",
+        "Sick Leave",
+        "Work From Home"
+      ],
+      "default": "-- None --"
+    },
+    {
+      "label": "Holiday type counted as festival & national holidays",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "-- None --",
+        "HalfDay",
+        "Holiday",
+        "OffDay",
+        "PlantShutDown",
+        "RestDay"
+      ],
+      "default": "-- None --"
+    },
+    {
+      "label": "Holiday type as weekly holidays paid for",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "-- None --",
+        "HalfDay",
+        "Holiday",
+        "OffDay",
+        "PlantShutDown",
+        "RestDay"
+      ],
+      "default": "-- None --"
+    },
+    {
+      "label": "Total man days paid for",
+      "required": false,
+      "kind": "select",
+      "options": [],
+      "default": "-- None --",
+      "note": "220 options (pay items list, e.g. -- None --, ACCUMULATED MEDICAL, ACCUMULATED MEDICAL BILLS)"
+    },
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "HTML",
+        "PDF",
+        "Excels (.xlsx)"
+      ],
+      "default": "PDF"
+    }
+  ],
+  "notes": "Bottom bar: Generate | Options | Cancel. Options panel shows Save | Cancel (opens in place of the form)."
+}

@@ -1,0 +1,119 @@
+{
+  "id": "form_t_combined_muster_roll_cum_register_of_wages_shops_est_act_karnataka",
+  "name": "Form T - Combined Muster Roll cum Register of Wages - Shops & Est. Act - Karnataka",
+  "category": "Shops & Est Act - Karnataka",
+  "fields": [
+    {
+      "label": "Company",
+      "required": true,
+      "kind": "select",
+      "options": [],
+      "optionsNote": "Options loaded from tenant data (empty / no matches in reference tenant)",
+      "error": "Please enter a valid value"
+    },
+    {
+      "label": "Establishment",
+      "required": true,
+      "kind": "select",
+      "options": [
+        "All"
+      ],
+      "default": "All",
+      "error": "Please enter a valid value"
+    },
+    {
+      "label": "Payment Date",
+      "required": false,
+      "kind": "date"
+    },
+    {
+      "label": "Employees",
+      "required": false,
+      "kind": "employees",
+      "options": [
+        "All Employees",
+        "Selected Employees"
+      ],
+      "default": "All Employees"
+    }
+  ],
+  "options": [
+    {
+      "label": "Select Wages Pay Item",
+      "required": false,
+      "kind": "select",
+      "optionsNote": "Truncated list: ~219 pay items",
+      "options": [
+        "ACCUMULATED MEDICAL",
+        "ACCUMULATED MEDICAL BILLS",
+        "ACTUAL DAYS IN MONTH"
+      ],
+      "default": "ACCUMULATED MEDICAL"
+    },
+    {
+      "label": "Select OT Hours Item",
+      "required": false,
+      "kind": "select",
+      "optionsNote": "Truncated list: ~219 pay items",
+      "options": [
+        "ACCUMULATED MEDICAL",
+        "ACCUMULATED MEDICAL BILLS",
+        "ACTUAL DAYS IN MONTH",
+        "OT HOURS"
+      ],
+      "default": "ACCUMULATED MEDICAL"
+    },
+    {
+      "label": "Income",
+      "required": false,
+      "kind": "multiselect",
+      "optionsNote": "Truncated list: 35+ income items",
+      "options": [
+        "BASIC",
+        "BASIC ARREARS",
+        "BASIC REVERSAL",
+        "DA",
+        "DA ARREARS",
+        "DA REVERSAL"
+      ]
+    },
+    {
+      "label": "Deductions",
+      "required": false,
+      "kind": "multiselect",
+      "optionsNote": "Truncated list: 17+ deduction items",
+      "options": [
+        "PF",
+        "PF ARREARS",
+        "VPF",
+        "ESI",
+        "PROF TAX",
+        "INCOME TAX"
+      ]
+    },
+    {
+      "label": "Show Employees with Zero Salary",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    },
+    {
+      "label": "If ESI Number NOT Exists show as 'NA'",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    },
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "HTML",
+        "PDF",
+        "Excel (.xls)"
+      ],
+      "default": "Excel (.xls)"
+    }
+  ],
+  "notes": "Footer buttons: Generate | Options | Cancel. Info box 'Important Instructions for Accurate Report Generation': Unlock Payroll; Unlock Payroll Inputs if required to update/refresh data; Lock Payroll Input again after changes; wait 10-15 minutes for the system to update; then check data. 'Selected Employees' reveals an employee search/picker. Payroll month comes from the global header selector."
+}

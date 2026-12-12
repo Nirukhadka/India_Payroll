@@ -1,0 +1,86 @@
+{
+  "id": "pf_summary_report",
+  "name": "PF - Summary Report",
+  "category": "PF - Provident Fund",
+  "fields": [
+    {
+      "label": "PF Filing Location",
+      "required": true,
+      "kind": "select",
+      "options": [
+        "----ALL----"
+      ],
+      "error": "Please select PF filing location"
+    },
+    {
+      "label": "Group Order",
+      "required": true,
+      "kind": "select",
+      "options": [
+        "Cost Center",
+        "Department",
+        "Designation",
+        "Division",
+        "Grade",
+        "Location"
+      ],
+      "error": "Please select transition type"
+    },
+    {
+      "label": "Include employees who have left the organization",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    }
+  ],
+  "options": [
+    {
+      "label": "PF Admin Percentage",
+      "required": false,
+      "kind": "number",
+      "default": "1.10"
+    },
+    {
+      "label": "Percentage of EDLI",
+      "required": false,
+      "kind": "number",
+      "default": "0.50"
+    },
+    {
+      "label": "EDLI Admin Percentage",
+      "required": false,
+      "kind": "number",
+      "default": "0.005"
+    },
+    {
+      "label": "Calc EDLI on Full",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    },
+    {
+      "label": "Show employees for whom PF is zero",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    },
+    {
+      "label": "Calculate PF Inspection Charges on PF Basic",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    },
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "HTML",
+        "PDF",
+        "Excel (.xls)"
+      ],
+      "default": "PDF"
+    }
+  ],
+  "notes": "Bottom bar: Generate | Options | Cancel. Options panel shows Save | Cancel (opens in place of the form)."
+}

@@ -1,0 +1,108 @@
+{
+  "id": "pf_form_r1_monthly_return_for_employees",
+  "name": "PF - Form R1 - Monthly Return for Employees",
+  "category": "PF - Provident Fund",
+  "fields": [
+    {
+      "label": "PF Filing Location",
+      "required": true,
+      "kind": "select",
+      "options": [
+        "----ALL----"
+      ],
+      "error": "Please select PF filing location"
+    },
+    {
+      "label": "Include Past Employees",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    }
+  ],
+  "options": [
+    {
+      "label": "Labour Welfare Pay Item",
+      "required": false,
+      "kind": "select",
+      "options": [],
+      "default": "TOTAL DEDUCTIONS",
+      "note": "219 options (pay items list, e.g. TOTAL DEDUCTIONS, ESI BASIC, GROSS)"
+    },
+    {
+      "label": "PF Admin Percentage",
+      "required": false,
+      "kind": "number",
+      "default": "1.10"
+    },
+    {
+      "label": "Percentage of EDLI",
+      "required": false,
+      "kind": "number",
+      "default": "0.50"
+    },
+    {
+      "label": "EDLI Admin Percentage",
+      "required": false,
+      "kind": "number",
+      "default": "0.005"
+    },
+    {
+      "label": "Calc EDLI on Full",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    },
+    {
+      "label": "Employer Name",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "Employer Designation",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "Filer License No.",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "Base Branch Name",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "Base Branch Code",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "Branch Name",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "Branch Address",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "Challan Ref. No.",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "HTML",
+        "PDF",
+        "Excel (.xls)"
+      ],
+      "default": "PDF"
+    }
+  ],
+  "notes": "Bottom bar: Generate | Options | Cancel. Options panel shows Save | Cancel (opens in place of the form)."
+}

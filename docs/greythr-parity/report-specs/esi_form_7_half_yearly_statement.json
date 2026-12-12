@@ -1,0 +1,67 @@
+{
+  "id": "esi_form_7_half_yearly_statement",
+  "name": "ESI - Form 7 - Half Yearly Statement",
+  "category": "ESI - EMPLOYEES' STATE INSURANCE FUND",
+  "fields": [
+    {
+      "label": "From",
+      "required": true,
+      "kind": "month",
+      "options": [],
+      "optionsNote": "Payroll months, newest first: Dec 2026 down to Apr 2026",
+      "error": "Please select From Date"
+    },
+    {
+      "label": "Location",
+      "required": true,
+      "kind": "multiselect",
+      "options": [
+        "Bangalore"
+      ],
+      "error": "Please select Location"
+    },
+    {
+      "label": "Company",
+      "required": false,
+      "kind": "multiselect",
+      "options": [],
+      "optionsNote": "Options loaded from tenant data (empty / no matches in reference tenant)"
+    },
+    {
+      "label": "Order By",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "Employee No",
+        "ESI",
+        "Name"
+      ],
+      "default": "Employee No"
+    },
+    {
+      "label": "Group By Location",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    }
+  ],
+  "options": [
+    {
+      "label": "EXCLUDE ZERO ESI SUM",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    },
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "HTML",
+        "PDF"
+      ],
+      "default": "PDF"
+    }
+  ],
+  "notes": "Footer buttons: Generate | Options | Cancel. Payroll month comes from the global header selector."
+}

@@ -1,0 +1,53 @@
+{
+  "id": "claim_bank_transfer_statement",
+  "name": "Claim bank transfer statement",
+  "category": "Claims",
+  "fields": [
+    {
+      "label": "Claims Batch",
+      "required": true,
+      "kind": "select",
+      "options": [],
+      "optionsNote": "Options loaded from tenant data (empty / no matches in reference tenant)",
+      "error": "Please select Claims Batch"
+    },
+    {
+      "label": "Claims Form",
+      "required": true,
+      "kind": "select",
+      "options": [
+        "All"
+      ],
+      "error": "Please select Claims Form"
+    },
+    {
+      "label": "Claims Element",
+      "required": true,
+      "kind": "select",
+      "options": [],
+      "placeholder": "--All--",
+      "optionsNote": "Options loaded from tenant data (empty / no matches in reference tenant)",
+      "error": "Please select Claims Element"
+    }
+  ],
+  "options": [
+    {
+      "label": "Show Only Payout Pending Batch",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    },
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "HTML",
+        "Excels (.xlsx)",
+        "PDF"
+      ],
+      "default": "PDF"
+    }
+  ],
+  "notes": "Footer buttons: Generate | Options | Cancel. Payroll month comes from the global header selector."
+}

@@ -1,0 +1,50 @@
+{
+  "id": "statement_of_international_workers_iw_1_with_cover_letter",
+  "name": "Statement of International Workers (IW) - 1 with cover letter",
+  "category": "PF - Provident Fund",
+  "fields": [
+    {
+      "label": "PF Filing Location",
+      "required": true,
+      "kind": "select",
+      "options": [
+        "----ALL----"
+      ],
+      "error": "Please select PF Filing Location"
+    },
+    {
+      "label": "Report",
+      "required": false,
+      "kind": "radio",
+      "options": [
+        "Cover Letter",
+        "Statement of International Workers IW - 1"
+      ],
+      "default": "Cover Letter"
+    }
+  ],
+  "options": [
+    {
+      "label": "Authorized Signatory",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "Authorized Designation",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "HTML",
+        "PDF",
+        "Excel (.xls)"
+      ],
+      "default": "PDF"
+    }
+  ],
+  "notes": "Bottom bar: Generate | Options | Cancel. Options panel shows Save | Cancel (opens in place of the form). The Cover Letter / IW-1 radio group has no label in greytHR (label 'Report' added here)."
+}

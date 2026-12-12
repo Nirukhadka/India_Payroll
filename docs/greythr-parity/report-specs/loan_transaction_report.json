@@ -1,0 +1,81 @@
+{
+  "id": "loan_transaction_report",
+  "name": "Loan Transaction Report",
+  "category": "Loan",
+  "fields": [
+    {
+      "label": "From",
+      "required": true,
+      "kind": "month",
+      "error": "Please select From Payroll"
+    },
+    {
+      "label": "To",
+      "required": true,
+      "kind": "month",
+      "error": "Please select To Payroll"
+    },
+    {
+      "label": "Loan Item",
+      "required": true,
+      "kind": "multiselect",
+      "options": [
+        "LOAN"
+      ],
+      "error": "Please select Loan Item"
+    },
+    {
+      "label": "Group By",
+      "required": true,
+      "kind": "select",
+      "options": [
+        "Department",
+        "division",
+        "Employee No",
+        "costcenter",
+        "location",
+        "grade",
+        "None",
+        "designation"
+      ],
+      "error": "Please select Transition"
+    },
+    {
+      "label": "Sort Order",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "Employee No",
+        "Item",
+        "Name"
+      ],
+      "default": "Employee No"
+    },
+    {
+      "label": "Summary",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    }
+  ],
+  "options": [
+    {
+      "label": "Do not show closed loans",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    },
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "HTML",
+        "PDF",
+        "Excel (.xls)"
+      ],
+      "default": "PDF"
+    }
+  ],
+  "notes": "Footer buttons: Generate | Options | Cancel. Payroll month comes from the global header selector."
+}

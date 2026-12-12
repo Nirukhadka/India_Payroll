@@ -1,0 +1,43 @@
+{
+  "id": "nomination_details_report",
+  "name": "Nomination Details Report",
+  "category": "MIS Reports",
+  "fields": [
+    {
+      "label": "Nomination For",
+      "required": true,
+      "kind": "select",
+      "options": [
+        "EPF",
+        "EPS",
+        "ESI",
+        "Gratuity"
+      ],
+      "error": "Please enter a valid value"
+    },
+    {
+      "label": "Employees",
+      "required": false,
+      "kind": "employees",
+      "options": [
+        "All Employees",
+        "Selected Employees"
+      ],
+      "default": "All Employees"
+    }
+  ],
+  "options": [
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "HTML",
+        "PDF",
+        "Excel (.xls)"
+      ],
+      "default": "Excel (.xls)"
+    }
+  ],
+  "notes": "Footer buttons: Generate | Options | Cancel. 'Selected Employees' reveals an employee search/picker. Payroll month comes from the global header selector."
+}

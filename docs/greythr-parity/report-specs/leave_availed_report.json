@@ -1,0 +1,80 @@
+{
+  "id": "leave_availed_report",
+  "name": "Leave Availed Report",
+  "category": "Leave",
+  "fields": [
+    {
+      "label": "From Date",
+      "required": true,
+      "kind": "date",
+      "error": "Please select From Date"
+    },
+    {
+      "label": "To Date",
+      "required": true,
+      "kind": "date",
+      "error": "Please select To Date"
+    },
+    {
+      "label": "Leave Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "All",
+        "Annual Leave",
+        "Casual Leave",
+        "Comp - Off",
+        "Loss Of Pay",
+        "Maternity Leave",
+        "Paternity Leave",
+        "Restricted Holiday",
+        "Sick Leave",
+        "Work From Home"
+      ]
+    },
+    {
+      "label": "Employee Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "All",
+        "Current Employees",
+        "Past Employees",
+        "Selected Employees"
+      ],
+      "default": "All"
+    },
+    {
+      "label": "Sort Order",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "Employee No",
+        "Name",
+        "Leave Date"
+      ],
+      "default": "Employee No"
+    }
+  ],
+  "options": [
+    {
+      "label": "Show Session Details",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    },
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "HTML",
+        "PDF",
+        "Excel (.xls)",
+        "Excels (.xlsx)"
+      ],
+      "default": "PDF"
+    }
+  ],
+  "notes": "Bottom bar: Generate | Options | Cancel. Options panel shows Save | Cancel (opens in place of the form)."
+}

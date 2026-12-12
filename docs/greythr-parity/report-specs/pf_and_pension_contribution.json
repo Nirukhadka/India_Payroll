@@ -1,0 +1,72 @@
+{
+  "id": "pf_and_pension_contribution",
+  "name": "PF And Pension Contribution",
+  "category": "PF - Provident Fund",
+  "fields": [
+    {
+      "label": "Include employees who have left the organization",
+      "required": false,
+      "kind": "checkbox",
+      "default": false
+    }
+  ],
+  "options": [
+    {
+      "label": "PF Code for Institution",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "Trust Name",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "Trust Address",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "Trust Vide Cheque No",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "Trust Cheque Date",
+      "required": false,
+      "kind": "date"
+    },
+    {
+      "label": "PF Office Vide Cheque No",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "PF Office Cheque Date",
+      "required": false,
+      "kind": "date"
+    },
+    {
+      "label": "PF Trust Name",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "Managing Committee Name",
+      "required": false,
+      "kind": "text"
+    },
+    {
+      "label": "Report Output Type",
+      "required": false,
+      "kind": "select",
+      "options": [
+        "HTML",
+        "PDF",
+        "Excel (.xls)"
+      ],
+      "default": "PDF"
+    }
+  ],
+  "notes": "Bottom bar: Generate | Options | Cancel. Options panel shows Save | Cancel (opens in place of the form)."
+}
