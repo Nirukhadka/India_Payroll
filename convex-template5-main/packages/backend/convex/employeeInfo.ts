@@ -305,6 +305,53 @@ export const addRegistration = mutation({
   },
 });
 
+export const updateRegistration = mutation({
+  args: {
+    workspaceId: v.id("workspaces"),
+    registrationId: v.id("employeeRegistrations"),
+    registrationNumber: v.string(),
+    issuingAuthority: v.string(),
+    validTill: v.optional(v.string()),
+    status: v.string(),
+  },
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new ConvexError("Not authenticated");
+    await requireActiveSession(ctx);
+    await requireRole(ctx, userId, args.workspaceId, ["admin"]);
+
+    const existing = await ctx.db.get(args.registrationId);
+    if (!existing || existing.workspaceId !== args.workspaceId) {
+      throw new ConvexError("Registration record not found");
+    }
+
+    if (!args.registrationNumber.trim() || !args.issuingAuthority.trim()) {
+      throw new ConvexError(
+        "Registration Number and Issuing Authority are required",
+      );
+    }
+
+    await ctx.db.patch(args.registrationId, {
+      registrationNumber: args.registrationNumber.trim(),
+      issuingAuthority: args.issuingAuthority.trim(),
+      validTill: args.validTill?.trim() || undefined,
+      status: args.status.trim() || "Active",
+      updatedAt: Date.now(),
+    });
+    await audit(
+      ctx,
+      args.workspaceId,
+      userId,
+      "employee.registration_updated",
+      {
+        employeeId: existing.employeeId,
+        registrationId: args.registrationId,
+      },
+    );
+    return { success: true };
+  },
+});
+
 export const deleteRegistration = mutation({
   args: {
     workspaceId: v.id("workspaces"),
