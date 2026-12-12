@@ -13,6 +13,7 @@ import {
   Eye,
   EyeOff,
   Landmark,
+  Loader2,
   Lock,
   Mail,
   MapPin,
@@ -21,6 +22,7 @@ import {
   ShieldAlert,
   ShieldCheck,
   User,
+  X,
 } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
@@ -44,6 +46,9 @@ export default function EmployeeProfilePage() {
   const updateEmployee = useMutation(api.employees.update);
   const [showEditModal, setShowEditModal] = useState(false);
   const [editError, setEditError] = useState<string | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
+  const [successMsg, setSuccessMsg] = useState<string | null>(null);
+  const [selectedEmpId, setSelectedEmpId] = useState<string>("");
   const [editForm, setEditForm] = useState({
     firstName: "",
     lastName: "",
@@ -52,8 +57,9 @@ export default function EmployeeProfilePage() {
     phone: "",
   });
 
+  const effectiveEmpId = selectedEmpId || employeeId || "";
   const selectedEmployee =
-    (employees ?? []).find((e) => e._id === employeeId) || employees?.[0];
+    (employees ?? []).find((e) => e._id === effectiveEmpId) || employees?.[0];
 
   const [activeTab, setActiveTab] = useState<
     "personal" | "employment" | "contact" | "statutory" | "banking"
@@ -81,7 +87,61 @@ export default function EmployeeProfilePage() {
         currentPageTitle="Employee Profile"
       />
 
+      {employees === undefined ? (
+        <div className="flex h-[50vh] items-center justify-center">
+          <Loader2 className="h-6 w-6 animate-spin text-blue-600" />
+        </div>
+      ) : employees.length === 0 ? (
+        <div className="mx-4 sm:mx-8 mt-4 rounded-lg border border-[#E2E8F0] bg-white p-8 text-center">
+          <User className="h-8 w-8 mx-auto mb-2 text-slate-300" />
+          <p className="text-sm font-semibold text-slate-700">
+            No employees found
+          </p>
+          <p className="text-xs text-slate-500 mt-1">
+            Add an employee first to view and manage their profile details.
+          </p>
+        </div>
+      ) : (
+      <>
       <div className="mx-4 sm:mx-8 mt-4 space-y-4 pb-12">
+        {successMsg && (
+          <div className="flex items-center justify-between rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs text-emerald-800">
+            <span>{successMsg}</span>
+            <button
+              type="button"
+              onClick={() => setSuccessMsg(null)}
+              aria-label="Dismiss success message"
+              className="text-emerald-600 hover:text-emerald-800"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        )}
+
+        {/* Employee Selector */}
+        <div className="rounded-lg border border-[#E2E8F0] bg-white p-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <label className="text-xs font-semibold text-slate-600">
+              Employee:
+            </label>
+            <select
+              value={selectedEmployee?._id ?? ""}
+              onChange={(e) => {
+                setSelectedEmpId(e.target.value);
+                setSuccessMsg(null);
+                setShowSensitive(false);
+              }}
+              className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs bg-white"
+            >
+              {employees.map((emp: any) => (
+                <option key={emp._id} value={emp._id}>
+                  {emp.firstName} {emp.lastName} ({emp.employeeIdNumber || emp.employeeId || "EMP"})
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
         {/* Profile Header Banner */}
         <div className="rounded-lg border border-[#E2E8F0] bg-white p-5 shadow-2xs">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -533,22 +593,27 @@ export default function EmployeeProfilePage() {
             <div className="flex justify-end gap-2">
               <button
                 type="button"
+                disabled={isSaving}
                 onClick={() => {
                   setShowEditModal(false);
                   setEditError(null);
                 }}
-                className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium"
+                className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium disabled:opacity-50"
               >
                 Cancel
               </button>
               <button
                 type="button"
+                disabled={isSaving}
                 onClick={async () => {
+                  if (isSaving) return;
                   if (!editForm.firstName.trim() || !editForm.lastName.trim()) {
                     setEditError("First Name and Last Name are required.");
                     return;
                   }
                   setEditError(null);
+                  setSuccessMsg(null);
+                  setIsSaving(true);
                   try {
                     await updateEmployee({
                       workspaceId: effectiveWorkspaceId,
@@ -560,17 +625,23 @@ export default function EmployeeProfilePage() {
                       phone: editForm.phone.trim() || undefined,
                     });
                     setShowEditModal(false);
+                    setSuccessMsg("Employee profile updated successfully.");
                   } catch (err: any) {
                     setEditError(err?.message ?? "Failed to update profile");
+                  } finally {
+                    setIsSaving(false);
                   }
                 }}
-                className="rounded-lg bg-[#3E5ECA] px-3 py-1.5 text-xs font-semibold text-white"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#3E5ECA] px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
               >
-                Save Changes
+                {isSaving && <Loader2 className="h-3 w-3 animate-spin" />}
+                {isSaving ? "Saving..." : "Save Changes"}
               </button>
             </div>
           </div>
         </div>
+      )}
+      </>
       )}
     </div>
   );
