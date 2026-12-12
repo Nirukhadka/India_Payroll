@@ -25,7 +25,7 @@ function isIpRateLimited(ip: string, now: number = Date.now()): boolean {
   return false;
 }
 
-function __resetIpRateLimitForTest() {
+export function __resetIpRateLimitForTest() {
   ipBuckets.clear();
 }
 

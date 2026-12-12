@@ -1,6 +1,6 @@
 /// <reference types="vite/client" />
 import { convexTest } from "convex-test";
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { api, internal } from "./_generated/api";
 import schema from "./schema";
 import crypto from "node:crypto";
@@ -22,6 +22,19 @@ const modules: Record<string, () => Promise<any>> =
       };
 
 describe("Biometric Webhook End-to-End Route Logic & Integration Audit", () => {
+  const originalBiometricKey = process.env.BIOMETRIC_ENCRYPTION_KEY;
+
+  beforeAll(() => {
+    process.env.BIOMETRIC_ENCRYPTION_KEY = "test-only-biometric-key-32-bytes!";
+  });
+
+  afterAll(() => {
+    if (originalBiometricKey === undefined) {
+      delete process.env.BIOMETRIC_ENCRYPTION_KEY;
+    } else {
+      process.env.BIOMETRIC_ENCRYPTION_KEY = originalBiometricKey;
+    }
+  });
   async function setupAuditEnvironment() {
     const t = convexTest(schema, modules);
 

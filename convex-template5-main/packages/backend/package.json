@@ -23,7 +23,9 @@
     "standardwebhooks": "^1.0.0"
   },
   "devDependencies": {
+    "@edge-runtime/vm": "^5.0.0",
     "@types/nodemailer": "^8.0.1",
-    "convex-test": "0.0.37"
+    "convex-test": "0.0.37",
+    "vitest": "^2.1.8"
   }
 }

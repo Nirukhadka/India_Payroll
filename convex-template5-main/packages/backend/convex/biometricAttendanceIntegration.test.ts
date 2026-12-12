@@ -1,6 +1,6 @@
 /// <reference types="vite/client" />
 import { convexTest } from "convex-test";
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { api, internal } from "./_generated/api";
 import schema from "./schema";
 
@@ -21,6 +21,19 @@ const modules: Record<string, () => Promise<any>> =
       };
 
 describe("Biometric Ingestion to Shift Cycle Attendance Integration", () => {
+  const originalBiometricKey = process.env.BIOMETRIC_ENCRYPTION_KEY;
+
+  beforeAll(() => {
+    process.env.BIOMETRIC_ENCRYPTION_KEY = "test-only-biometric-key-32-bytes!";
+  });
+
+  afterAll(() => {
+    if (originalBiometricKey === undefined) {
+      delete process.env.BIOMETRIC_ENCRYPTION_KEY;
+    } else {
+      process.env.BIOMETRIC_ENCRYPTION_KEY = originalBiometricKey;
+    }
+  });
   it("ingests punch pair and automatically calculates present status", async () => {
     const t = convexTest(schema, modules);
     const now = Date.now();
