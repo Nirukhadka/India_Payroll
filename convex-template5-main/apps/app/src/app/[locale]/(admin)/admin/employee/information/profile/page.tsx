@@ -18,6 +18,7 @@ import {
   Mail,
   MapPin,
   Phone,
+  Search,
   Shield,
   ShieldAlert,
   ShieldCheck,
@@ -49,6 +50,8 @@ export default function EmployeeProfilePage() {
   const [isSaving, setIsSaving] = useState(false);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [selectedEmpId, setSelectedEmpId] = useState<string>("");
+  const [empSearch, setEmpSearch] = useState<string>("");
+  const [showEmpDropdown, setShowEmpDropdown] = useState(false);
   const [editForm, setEditForm] = useState({
     firstName: "",
     lastName: "",
@@ -58,8 +61,9 @@ export default function EmployeeProfilePage() {
   });
 
   const effectiveEmpId = selectedEmpId || employeeId || "";
-  const selectedEmployee =
-    (employees ?? []).find((e) => e._id === effectiveEmpId) || employees?.[0];
+  const selectedEmployee = effectiveEmpId
+    ? (employees ?? []).find((e) => e._id === effectiveEmpId)
+    : undefined;
 
   const [activeTab, setActiveTab] = useState<
     "personal" | "employment" | "contact" | "statutory" | "banking"
@@ -118,29 +122,106 @@ export default function EmployeeProfilePage() {
           </div>
         )}
 
-        {/* Employee Selector */}
-        <div className="rounded-lg border border-[#E2E8F0] bg-white p-4 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <label className="text-xs font-semibold text-slate-600">
-              Employee:
-            </label>
-            <select
-              value={selectedEmployee?._id ?? ""}
-              onChange={(e) => {
-                setSelectedEmpId(e.target.value);
-                setSuccessMsg(null);
-                setShowSensitive(false);
-              }}
-              className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs bg-white"
-            >
-              {employees.map((emp: any) => (
-                <option key={emp._id} value={emp._id}>
-                  {emp.firstName} {emp.lastName} ({emp.employeeIdNumber || emp.employeeId || "EMP"})
-                </option>
-              ))}
-            </select>
+        {/* Searchable Employee Pill Bar */}
+        <div className="rounded-lg border border-[#E2E8F0] bg-white p-3 flex flex-wrap items-center justify-between gap-3">
+          <div className="relative flex-1 max-w-md">
+            {selectedEmployee ? (
+              <div className="flex items-center justify-between rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs">
+                <div className="flex items-center gap-2">
+                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-sky-100 text-sky-700 text-[10px] font-bold">
+                    {selectedEmployee.firstName?.charAt(0) || "E"}
+                    {selectedEmployee.lastName?.charAt(0) || ""}
+                  </span>
+                  <div>
+                    <span className="font-semibold text-slate-900">
+                      {selectedEmployee.firstName} {selectedEmployee.lastName}
+                    </span>
+                    <span className="ml-2 text-[11px] text-slate-500 font-mono">
+                      #{selectedEmployee.employeeIdNumber || "EMP"}
+                    </span>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedEmpId("");
+                    setEmpSearch("");
+                    setSuccessMsg(null);
+                    setShowSensitive(false);
+                  }}
+                  aria-label="Clear selected employee"
+                  className="text-slate-400 hover:text-slate-700"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            ) : (
+              <div>
+                <div className="relative">
+                  <Search className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={empSearch}
+                    onFocus={() => setShowEmpDropdown(true)}
+                    onChange={(e) => {
+                      setEmpSearch(e.target.value);
+                      setShowEmpDropdown(true);
+                    }}
+                    placeholder="Search employee by name or ID..."
+                    className="w-full rounded-full border border-slate-200 pl-8 pr-3 py-1.5 text-xs focus:border-[#3E5ECA] focus:outline-none"
+                  />
+                </div>
+                {showEmpDropdown && (
+                  <div className="absolute left-0 right-0 mt-1 max-h-60 overflow-y-auto rounded-lg border border-slate-200 bg-white shadow-lg z-30">
+                    {employees
+                      .filter((emp: any) => {
+                        const q = empSearch.trim().toLowerCase();
+                        if (!q) return true;
+                        const name = `${emp.firstName ?? ""} ${emp.lastName ?? ""}`.toLowerCase();
+                        return (
+                          name.includes(q) ||
+                          (emp.employeeIdNumber ?? "").toLowerCase().includes(q) ||
+                          (emp.employeeId ?? "").toLowerCase().includes(q)
+                        );
+                      })
+                      .map((emp: any) => (
+                        <button
+                          key={emp._id}
+                          type="button"
+                          onClick={() => {
+                            setSelectedEmpId(emp._id);
+                            setShowEmpDropdown(false);
+                            setEmpSearch("");
+                            setSuccessMsg(null);
+                            setShowSensitive(false);
+                          }}
+                          className="w-full text-left px-3 py-2 text-xs hover:bg-slate-50 flex items-center justify-between border-b border-slate-100 last:border-0"
+                        >
+                          <span className="font-medium text-slate-800">
+                            {emp.firstName} {emp.lastName}
+                          </span>
+                          <span className="text-[11px] font-mono text-slate-500">
+                            {emp.employeeIdNumber || emp.employeeId || "EMP"}
+                          </span>
+                        </button>
+                      ))}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </div>
+
+        {!selectedEmployee ? (
+          <div className="rounded-lg border border-[#E2E8F0] bg-white p-16 text-center">
+            <User className="h-10 w-10 mx-auto mb-3 text-slate-300" />
+            <p className="text-sm font-bold text-slate-800">Get going!</p>
+            <p className="text-xs text-slate-500 mt-1">
+              Start searching to see specific employee details!
+            </p>
+          </div>
+        ) : (
+        <>
 
         {/* Profile Header Banner */}
         <div className="rounded-lg border border-[#E2E8F0] bg-white p-5 shadow-2xs">
@@ -509,6 +590,8 @@ export default function EmployeeProfilePage() {
               </div>
             </div>
           </div>
+        )}
+        </>
         )}
       </div>
 

@@ -153,7 +153,29 @@ export function ModuleHeader({
             Home
           </Link>
           <span className="text-slate-400">&gt;</span>
-          <span className="text-slate-800">{crumb}</span>
+          {crumb.startsWith("Employee > ") ? (
+            <>
+              <Link
+                href="/admin/employee/main/overview"
+                className="text-slate-400 hover:text-slate-700"
+              >
+                Employee
+              </Link>
+              <span className="text-slate-400">&gt;</span>
+              <span className="text-slate-800">
+                {crumb.slice("Employee > ".length)}
+              </span>
+            </>
+          ) : crumb === "Employee" ? (
+            <Link
+              href="/admin/employee/main/overview"
+              className="text-slate-800 hover:text-slate-900"
+            >
+              Employee
+            </Link>
+          ) : (
+            <span className="text-slate-800">{crumb}</span>
+          )}
         </div>
         <ContextControls />
       </div>

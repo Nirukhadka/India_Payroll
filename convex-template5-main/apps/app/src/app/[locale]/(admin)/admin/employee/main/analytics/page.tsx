@@ -13,10 +13,12 @@ import {
   Plus,
   Search,
   Shield,
+  Star,
   Users,
 } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { EmployeeHeader } from "../../employee-header";
 
 type SheetPresetId =
   | "all_employee_info"
@@ -86,8 +88,10 @@ export default function AnalyticsHubPage() {
       return (
         name.includes(q) ||
         (emp.employeeId ?? "").toLowerCase().includes(q) ||
+        (emp.employeeIdNumber ?? "").toLowerCase().includes(q) ||
         (emp.email ?? "").toLowerCase().includes(q) ||
         (emp.department ?? "").toLowerCase().includes(q) ||
+        (emp.designation ?? "").toLowerCase().includes(q) ||
         (emp.location ?? "").toLowerCase().includes(q)
       );
     });
@@ -185,61 +189,27 @@ export default function AnalyticsHubPage() {
   const currentPreset = PRESETS.find((p) => p.id === activePreset) ?? PRESETS[0]!;
 
   return (
-    <div className="space-y-4">
-      {/* Breadcrumb & Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <div className="flex items-center gap-1.5 text-xs text-slate-500 mb-1">
-            <Link href="/admin" className="hover:text-blue-600">
-              Home
-            </Link>
-            <ChevronRight className="h-3 w-3" />
-            <Link
-              href="/admin/employee/main/overview"
-              className="hover:text-blue-600"
-            >
-              Employee
-            </Link>
-            <ChevronRight className="h-3 w-3" />
-            <span className="font-medium text-slate-700">Analytics Hub</span>
-          </div>
-          <h1 className="text-xl font-bold text-[#171E25]">Analytics Hub</h1>
-        </div>
-
-        <div className="flex items-center gap-2">
+    <div className="flex min-h-screen w-full flex-col bg-[#F8FAFC] text-slate-800">
+      <EmployeeHeader
+        currentCategory="main"
+        currentPageTitle="Analytics Hub"
+      />
+      <div className="mx-4 sm:mx-8 mt-4 space-y-4 pb-12">
+        {/* Recent Presets Strip */}
+      <div className="rounded-xl border border-slate-200 bg-white p-4">
+        <div className="flex items-center justify-between mb-3">
+          <span className="text-xs font-semibold text-slate-500">
+            {viewAllMode ? "All Analytics Sheets" : "Recent"}
+          </span>
           <button
             type="button"
             onClick={() => setViewAllMode((v) => !v)}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition"
+            className="text-xs font-semibold text-[#3E5ECA] hover:underline"
           >
-            {viewAllMode ? (
-              <>
-                <ArrowLeft className="h-3.5 w-3.5" /> Go Back
-              </>
-            ) : (
-              "View All"
-            )}
+            {viewAllMode ? "Go Back" : "View All"}
           </button>
-          <Link
-            href="/admin/employee/admin-ops/add-employee"
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#3E5ECA] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#324EB0] transition"
-          >
-            <Plus className="h-3.5 w-3.5" /> Add Employee
-          </Link>
         </div>
-      </div>
-
-      {/* Recent Presets Strip */}
-      <div className="rounded-xl border border-slate-200 bg-white p-4">
-        <div className="flex items-center justify-between mb-3">
-          <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-            {viewAllMode ? "All Analytics Sheets" : "Recent"}
-          </span>
-          <span className="text-xs text-slate-500">
-            Live Convex Data · Total Employees: {employees.length}
-          </span>
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {PRESETS.map((preset) => {
             const isActive = activePreset === preset.id;
             return (
@@ -250,61 +220,54 @@ export default function AnalyticsHubPage() {
                   setActivePreset(preset.id);
                   setViewAllMode(false);
                 }}
-                className={`text-left rounded-xl border p-3 transition ${
+                className={`text-left rounded-lg border px-3 py-2.5 transition flex items-start gap-2 ${
                   isActive
-                    ? "border-[#3E5ECA] bg-[#EEF2FF]"
-                    : "border-slate-200 bg-slate-50/50 hover:bg-slate-50"
+                    ? "border-[#3E5ECA] bg-[#EEF2FF] text-[#1E293B]"
+                    : "border-slate-200 bg-white hover:bg-slate-50 text-slate-700"
                 }`}
               >
-                <div className="flex items-center justify-between mb-1">
-                  <FileSpreadsheet
-                    className={`h-4 w-4 ${
-                      isActive ? "text-[#3E5ECA]" : "text-slate-500"
-                    }`}
-                  />
-                  <span className="text-[10px] font-medium text-slate-500">
-                    {preset.folder}
-                  </span>
-                </div>
-                <div className="text-xs font-semibold text-[#171E25]">
+                <Star
+                  className={`h-3.5 w-3.5 mt-0.5 shrink-0 ${
+                    isActive ? "text-[#3E5ECA]" : "text-slate-400"
+                  }`}
+                />
+                <span className="text-xs font-medium leading-snug">
                   {preset.title}
-                </div>
-                <div className="text-[11px] text-slate-500 mt-0.5 line-clamp-2">
-                  {preset.description}
-                </div>
+                </span>
               </button>
             );
           })}
         </div>
       </div>
 
+      {/* Active Sheet Title + Add Employee */}
+      <div className="flex items-center justify-between">
+        <h2 className="text-sm font-bold text-slate-900">
+          {currentPreset.title}
+        </h2>
+        <Link
+          href="/admin/employee/admin-ops/add-employee"
+          className="inline-flex items-center gap-1.5 rounded-lg bg-[#3E5ECA] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#324EB0] transition"
+        >
+          <Plus className="h-3.5 w-3.5" /> Add Employee
+        </Link>
+      </div>
+
       {/* Active Sheet Toolbar */}
       <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
-          <div className="flex items-center gap-2">
-            <Users className="h-4 w-4 text-[#3E5ECA]" />
-            <h2 className="text-sm font-semibold text-[#171E25]">
-              {currentPreset.title}
-            </h2>
-            {activePreset === "personal_pii" && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 border border-amber-200 px-2 py-0.5 text-[10px] font-medium text-amber-800">
-                <Shield className="h-3 w-3" /> Admin PII View
-              </span>
-            )}
+          <div className="relative">
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search"
+              className="h-8 w-52 rounded-full border border-slate-200 pl-3.5 pr-8 text-xs focus:border-[#3E5ECA] focus:outline-none"
+            />
+            <Search className="h-3.5 w-3.5 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2" />
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="relative">
-              <Search className="h-3.5 w-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search sheet..."
-                className="h-8 w-48 rounded-lg border border-slate-200 pl-8 pr-2.5 text-xs focus:border-[#3E5ECA] focus:outline-none"
-              />
-            </div>
-
+          <div className="flex flex-wrap items-center gap-3">
             <div className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2 h-8">
               <Filter className="h-3.5 w-3.5 text-slate-400" />
               <select
@@ -321,8 +284,20 @@ export default function AnalyticsHubPage() {
 
             <button
               type="button"
+              onClick={() => {
+                setSearch("");
+                setStatusFilter("all");
+              }}
+              className="text-xs font-medium text-slate-600 hover:text-slate-900 transition"
+            >
+              Restore
+            </button>
+
+            <button
+              type="button"
               onClick={handleExportCsv}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 h-8 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition"
+              title="Export CSV"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 h-8 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition"
             >
               <Download className="h-3.5 w-3.5" /> Export CSV
             </button>
@@ -475,6 +450,7 @@ export default function AnalyticsHubPage() {
               : filteredEmployees.length}
           </span>
         </div>
+      </div>
       </div>
     </div>
   );
